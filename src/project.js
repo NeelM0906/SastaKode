@@ -18,7 +18,7 @@ export async function checkRoot(root) {
 }
 
 const exec = promisify(execFile);
-async function git(root, ...args) {
+export async function git(root, ...args) {
   const { stdout } = await exec(
     '/usr/bin/git',
     [
@@ -47,13 +47,13 @@ async function git(root, ...args) {
   return stdout;
 }
 
-async function repository(root) {
+export async function repository(root) {
   try {
     const prefix = (await git(root, 'rev-parse', '--show-prefix')).trimEnd();
     const [branch, head, filters] = await Promise.all([
       git(root, 'symbolic-ref', '--quiet', '--short', 'HEAD').catch(() => 'Detached HEAD'),
       git(root, 'rev-parse', '--verify', 'HEAD').catch(() => null),
-      git(root, 'config', '--name-only', '--get-regexp', '^filter\\..*\\.(clean|process)$').catch(
+      git(root, 'config', '--name-only', '--get-regexp', '^filter\\..*\\.(clean|smudge|process)$').catch(
         (e) => {
           if (e.code !== 1) throw e;
           return '';

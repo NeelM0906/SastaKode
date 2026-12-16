@@ -11,20 +11,25 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme
 function hideMenu() {
   pop.hidden = true;
   menu = '';
+  closeFlyout();
 }
-function popup(name, anchor, body) {
+function popup(name, anchor, body, above = false) {
   if (menu === name && !pop.hidden && popup.anchor === anchor) return hideMenu();
   popup.anchor = anchor;
   menu = name;
   pop.dataset.menu = name;
   pop.innerHTML = body;
   pop.hidden = false;
+  placePopup(anchor, above);
+}
+// Use the preferred side when the menu fits there.
+function placePopup(anchor, above) {
   const box = anchor.getBoundingClientRect(),
     width = pop.offsetWidth,
     height = pop.offsetHeight;
   pop.style.left = Math.min(innerWidth - width - 12, Math.max(10, box.left)) + 'px';
-  pop.style.top =
-    Math.max(8, box.bottom + height + 8 > innerHeight ? box.top - height - 6 : box.bottom + 5) + 'px';
+  above = (above && box.top - height >= 14) || box.bottom + height + 8 > innerHeight;
+  pop.style.top = Math.max(8, above ? box.top - height - 6 : box.bottom + 5) + 'px';
 }
 function hideModal() {
   modal.close();
@@ -36,8 +41,9 @@ function dialog(title, body, kind = '') {
   page = kind;
   modal.innerHTML =
     '<div class="dialoghead"><h2>' + esc(title) + '</h2>' + btn('close', 'x', 'Close') + '</div>' + body;
+  modal.classList.toggle('wide', kind === 'settings');
   if (!modal.open) modal.showModal();
-  modal.querySelector('input:not([type=hidden])')?.focus();
+  ((kind !== 'settings' && modal.querySelector('input')) || modal).focus();
 }
 function confirmAction(label, info, ok, action, value) {
   dialog(
@@ -47,26 +53,6 @@ function confirmAction(label, info, ok, action, value) {
       '</p><div class="dialogfoot">' +
       row('close', null, 'Cancel') +
       row(action, null, ok, value, 'danger') +
-      '</div>',
-  );
-}
-function shortcuts() {
-  dialog(
-    'Keyboard shortcuts',
-    '<div class="shortcuts">' +
-      Object.entries({
-        'New session': '⌘ N',
-        'Open project': '⌘ O',
-        'Search sessions': '⌘ K',
-        'Toggle sidebar': '⌘ B',
-        Settings: '⌘ ,',
-        'Toggle commands': '⌃ \u0060',
-        'Send message': 'Return',
-        'Insert line break': '⇧ Return',
-        'Stop task': 'Esc',
-      })
-        .map(([k, v]) => '<div>' + k + '<kbd>' + v + '</kbd></div>')
-        .join('') +
       '</div>',
   );
 }
@@ -111,6 +97,9 @@ function loadPanel(next = view, path = locationPath) {
 function panelEvent(m) {
   if (m.type === 'changes') {
     branch = m.branch;
+    changed = m.git ? m.entries.length : 0;
+    if (nextWorktree && !started()) draft().worktree = branch;
+    nextWorktree = false;
     controls();
   }
   if (!panel || view !== m.type || m.path !== locationPath) return;
@@ -129,7 +118,7 @@ function panelEvent(m) {
     const parent = m.path.split('/').slice(0, -1).join('/') || '.';
     content =
       (m.path === '.'
-        ? '<div class="subbar cut">' + esc(projectName(session)) + '</div>'
+        ? '<div class="subbar cut">' + esc(projectName(homeProject())) + '</div>'
         : back('directory', parent, m.path)) +
       '<div class="tree">' +
       (m.entries
@@ -217,21 +206,10 @@ function commandEvent(m) {
     cmd.history = (cmd.history + m.text + '\n').slice(-60000);
     cmd.running = false;
     cmd.live = '';
-    if (m.id === session?.id && panel) loadPanel();
+    if (m.id === session?.id) panel ? loadPanel() : scoped('changes');
   }
   if (m.id === session?.id) {
     drawCommand();
     if (!cmd.running && !$('#terminal').hidden) $('#command').focus();
   }
-}
-
-function showPilot(u) {
-  dialog('Pilot status',
-    '<div class="form"><small>Account ' + esc(u.id.slice(0, 10)) + ' · ' +
-    (u.paused ? 'Paused' : 'Ends ' + esc(new Date(u.end).toLocaleDateString())) +
-    '</small>' +
-    '<strong>How did your last task go?</strong><small>Optional. Only your rating is sent.</small>' +
-    '<div class="dialogfoot">' + ['Helpful','Partial','Missed'].map(r => row('pilotFeedback', null, r, r.toLowerCase())).join('') +
-    '</div></div><div class="dialogfoot">' + row('pilotDownload', 'folder-open', 'Download updates') +
-    '<span class="grow"></span>' + row('pilotStatus', 'refresh-cw', 'Refresh') + '</div>', 'pilot');
 }

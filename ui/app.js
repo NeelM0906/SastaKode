@@ -22,6 +22,7 @@ let projects = [],
 let submitted = null;
 let panel = '',
   branch = '',
+  changed = 0,
   page = '',
   menu = '',
   ready = false,
@@ -43,8 +44,10 @@ function toast(message) {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => (el.hidden = true), 4700);
 }
+// `worktree` names the branch a new worktree starts from on the first send.
+const newDraft = (text = '') => ({ text, files: [], uploads: [], worktree: '' });
 function draft() {
-  if (!drafts.has(draftKey)) drafts.set(draftKey, { text: '', files: [] });
+  if (!drafts.has(draftKey)) drafts.set(draftKey, newDraft());
   return drafts.get(draftKey);
 }
 function fit() {
@@ -68,6 +71,7 @@ function isLocal(base) {
 function connected() {
   return available(route);
 }
+const homeProject = () => ({ demo: session.demo, root: session.project });
 function projectName(p) {
   return p?.demo ? 'Practice project' : basename(p?.root);
 }
@@ -99,7 +103,7 @@ function sidebar() {
                     '">' +
                     row(
                       'open',
-                      null,
+                      s.worktree ? 'split' : null,
                       s.title || 'New session',
                       s.id,
                       s.busy ? '<i class="pulse"></i>' : '<small>' + when(s.updated) + '</small>',
@@ -113,8 +117,7 @@ function sidebar() {
       })
       .join('') + row('pick', 'folder-open', 'Open project', '', '', 'openProject');
   node.scrollTop = scroll;
-  $('#pilotStatus').hidden = !saved(pilot);
-  $('#practice').hidden = !connected();
+  $('#nav [data-act=newSession]').classList.toggle('on', !!session && !listed());
   $('#connection').innerHTML =
     icon(connected() ? 'plug' : 'key-round') +
     '<span class="cut">' +
@@ -123,19 +126,23 @@ function sidebar() {
     (connected() ? 'on' : '') +
     '"></i>';
 }
+// A session joins the sidebar once its first message is sent.
+const listed = () => projects.some((p) => p.sessions.some((s) => s.id === session.id));
 function header() {
+  const tool = (act, glyph, label, title, on) =>
+    row(act, glyph, label, '', '', on ? 'on' : '').replace('>', ' title="' + title + '">');
   $('#crumb').innerHTML = session
-    ? row('projectMenu', 'folder', projectName(session), session.root) +
+    ? row('projectMenu', 'folder', projectName(homeProject()), session.project) +
       '<span>/</span><strong class="cut">' +
       esc(session.title || 'New session') +
       '</strong>' +
-      btn('sessionMenu', 'ellipsis', 'Session options', session.id)
+      (listed() ? btn('sessionMenu', 'ellipsis', 'Session options', session.id) : '')
     : logo + '<strong>Sastakode</strong>';
   $('#actions').innerHTML = session
-    ? btn('terminal', 'square-terminal', 'Commands  ⌃\u0060', '', $('#terminal').hidden ? '' : 'on') +
-      btn('changes', 'git-compare-arrows', 'Review changes', '', panel === 'changes' ? 'on' : '') +
-      btn('files', 'panel-right', 'Browse files', '', panel === 'files' ? 'on' : '')
-    : btn('shortcuts', 'keyboard', 'Keyboard shortcuts');
+    ? tool('terminal', 'square-terminal', 'Commands', 'Run commands  ⌃\u0060', !$('#terminal').hidden) +
+      tool('changes', 'git-compare-arrows', 'Changes', 'Review changes', panel === 'changes') +
+      tool('files', 'panel-right', 'Files', 'Browse files', panel === 'files')
+    : tool('shortcuts', 'keyboard', 'Shortcuts', 'Keyboard shortcuts');
 }
 function controls() {
   const empty = !session?.items?.length;
@@ -167,19 +174,19 @@ function controls() {
   $('#model').title = hostName(route) + ' · ' + (infoFor(route, model)?.id || model);
   drawChoices();
   $('#mode').disabled = $('#model').disabled = !!session?.busy;
-  $('#attached').innerHTML = draft()
-    .files.map((f) => row('detach', 'file-text', basename(f), f, icon('x', 12)))
-    .join('');
+  $('#attached').innerHTML = attachments();
   $('#meta').hidden = !!ap || demo;
   $('#meta').innerHTML =
     (session
-      ? row('projectMenu', 'folder-open', projectName(session), session.root, icon('chevron-down', 12)) +
-        (branch ? row('changes', 'git-branch', branch) : '')
+      ? row('projectMenu', 'folder-open', projectName(homeProject()), session.project, icon('chevron-down', 12)) +
+        placeButton() +
+        changesButton()
       : row('pick', 'folder-open', 'Choose project', '', '', 'choose')) +
     '<span class="grow"></span>' +
     (empty
       ? row('demo', 'circle-play', 'Try offline demo', '', '', 'try')
       : '');
+  if (menu === 'place') popup.anchor = $('#place');
   promptEl.placeholder = session?.busy
     ? 'Write your next message…'
     : empty
@@ -212,7 +219,8 @@ function renderApproval() {
 }
 function itemHTML(it, i) {
   const copy = btn('copy', 'copy', 'Copy message', i);
-  if (it.kind === 'user') return '<div class="user">' + copy + '<div>' + esc(it.text) + '</div></div>';
+  if (it.kind === 'user')
+    return sentFiles(it.files) + '<div class="user">' + copy + '<div>' + esc(it.text) + '</div></div>';
   if (it.kind === 'assistant')
     return (
       '<div class="assistant"><div class="avatar">' +
@@ -303,8 +311,8 @@ function scrollEnd() {
   $('#jump').hidden = true;
 }
 function showSession(s) {
-  const changed = draftKey !== (s?.id || '');
-  if (changed) {
+  const arrived = draftKey !== (s?.id || '');
+  if (arrived) {
     const carry = transfer && s && !s.demo;
     if (session && !session.demo && drafts.has(draftKey)) {
       draft().choices = {
@@ -323,6 +331,8 @@ function showSession(s) {
     draftKey = s?.id || '';
     promptEl.value = draft().text;
     branch = '';
+    changed = 0;
+    switching = false;
     page = '';
     panel = '';
     $('#panel').hidden = true;
@@ -342,6 +352,8 @@ function showSession(s) {
       }
     }
   }
+  const moved = arrived || session?.root !== s?.root;
+  if (moved) branch = '';
   session = s;
   sending = false;
   if (submitted?.id === s?.id && s?.busy) submitted = null;
@@ -349,13 +361,13 @@ function showSession(s) {
   header();
   renderApproval();
   controls();
-  timeline(changed);
-  if (changed && session) scoped('changes');
-  if (!changed && session && !session.busy && panel) loadPanel();
-  if (changed && !modal.open && !session?.demo) promptEl.focus();
+  timeline(arrived);
+  if (session && (moved || !session.busy)) scoped('changes');
+  if (!arrived && session && !session.busy && panel) loadPanel();
+  if (arrived && !modal.open && !session?.demo) promptEl.focus();
 }
 function newSession() {
-  if (session && !session.demo) post('new', { root: session.root });
+  if (session && !session.demo) post('new', { root: session.project });
   else post('pickFolder');
 }
 function submit() {
@@ -363,7 +375,7 @@ function submit() {
   const text = promptEl.value.trim();
   if (!text || sending || !ready) return;
   if (!session) return post('pickFolder');
-  if (!connected()) return showSettings();
+  if (!connected()) return showSettings('providers');
   const refs = draft().files;
   const full = refs.length
     ? 'Review these project files first: ' +
@@ -374,7 +386,16 @@ function submit() {
   submitted = { id: session.id, draft: draft() };
   sending = true;
   autoScroll = true;
-  scoped('send', { text: full, plan: mode === 'plan', model, base: route, effort, permission });
+  scoped('send', {
+    text: full,
+    plan: mode === 'plan',
+    model,
+    base: route,
+    effort,
+    permission,
+    attachments: draft().uploads.map(({ key, thumb }) => ({ key, thumb })),
+    ...(startFrom() ? { worktree: startFrom() } : {}),
+  });
   drafts.delete(draftKey);
   promptEl.value = '';
   controls();
@@ -410,8 +431,10 @@ window.receive = (msg) => {
   switch (msg.type) {
     case 'catalog':
       catalog = msg.lists;
-      if(page==='settings' && $('input[name=provider][value=pilot]:checked'))
-        defaultChoices($('#defaultModel').value);
+      if (page === 'settings') {
+        chooseDefault(pref.provider, chosenModel());
+        if (prefTab === 'general') drawPrefs();
+      }
       if (menu === 'model' && !pop.hidden) modelResults();
       controls();
       break;
@@ -436,12 +459,7 @@ window.receive = (msg) => {
       if (msg.id === activeId) showSession(msg);
       break;
     case 'prefill':
-      if (practiceChoice && session?.id === msg.id) {
-        ({ route, model, effort, permission } = practiceChoice);
-        sidebar();
-      }
-      practiceChoice = null;
-      drafts.set(msg.id, { text: msg.text, files: [] });
+      drafts.set(msg.id, newDraft(msg.text));
       if (session?.id === msg.id) {
         promptEl.value = msg.text;
         controls();
@@ -459,28 +477,47 @@ window.receive = (msg) => {
     case 'newSession':
     case 'settings':
     case 'toggleSidebar':
-      if (!modal.open) action(msg.type);
+    case 'pickFiles':
+      if (modal.open) break;
+      hideMenu();
+      action(msg.type);
+      break;
+    case 'branches':
+      if (msg.id !== session?.id) break;
+      repo = msg;
+      if (wantBranches && !modal.open) placeMenu();
+      wantBranches = false;
+      break;
+    case 'switched':
+      if (msg.id !== session?.id) break;
+      switching = false;
+      branch = msg.name;
+      controls();
+      scoped('changes');
+      if (panel) loadPanel(panel, '.');
+      toast('Switched to ' + msg.name);
+      break;
+    case 'attached':
+      void attached(msg);
       break;
     case 'freeLink':
       freePending=!!msg.pending;
       if(msg.settings){settings=msg.settings;sidebar();controls();}
-      if(page==='settings' && $('#personalAccount')){
-        $('#personalAccount').innerHTML=freeButton();
-        if(msg.connected){
-          $('input[value=personal][name=provider]').checked=true;
-          defaultChoices('');
-        }
-        $('#formError').textContent=msg.message||'';
+      if(page==='settings'){
+        if(msg.connected)chooseDefault('personal','');
+        drawPrefs();
+        prefError(msg.message||'');
       }
       if(msg.connected){sidebar();controls();toast('OpenRouter linked. Select Free or save as default.')}
       else if(msg.message)toast(msg.message);
       break;
     case 'pilotStatus':
-      if (!modal.open || page === 'pilot') showPilot(msg.status);
+      pilotInfo = msg.status;
+      if (page === 'settings' && prefTab === 'pilot') drawPrefs();
       break;
     case 'pilotFeedback':
-      if (page === 'pilot') hideModal();
-      toast('Feedback sent. Thank you!');
+      rated = pref.rating;
+      if (page === 'settings' && prefTab === 'pilot') drawPrefs();
       break;
     case 'settingsSaved':
       settings = msg.settings;
@@ -497,7 +534,7 @@ window.receive = (msg) => {
       hideModal();
       controls();
       sidebar();
-      toast(connected() ? 'Settings saved · Test model is ready' : 'Settings saved');
+      toast('Settings saved');
       break;
     case 'error':
       if (submitted && submitted.id === msg.id) {
@@ -505,7 +542,6 @@ window.receive = (msg) => {
           drafts.set(msg.id, submitted.draft);
           if (msg.id === draftKey) {
             promptEl.value = submitted.draft.text;
-            controls();
           }
         }
         submitted = null;
@@ -514,10 +550,14 @@ window.receive = (msg) => {
         $('#viewer').innerHTML = '<p>' + esc(msg.message) + '</p>';
       }
       sending = false;
-      fit();
-      if (modal.open && $('#formError')) {
-        $('#formError').textContent = msg.message;
-        $('#saveSettings').disabled = false;
+      if (msg.id === session?.id) switching = wantBranches = false;
+      controls();
+      if (page === 'settings') {
+        if (prefTab === 'pilot') {
+          pilotInfo ??= false;
+          drawPrefs();
+        }
+        prefError(msg.message);
       } else toast(msg.message);
       break;
     case 'commandOutput':

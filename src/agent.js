@@ -120,6 +120,31 @@ async function perform(call, opts, feedback, step, maxSteps) {
   return { message };
 }
 
+// History keeps only the names of attached photos. Their data is added to each
+// request and never counted as text or stored with the conversation.
+async function withPhotos(messages, loadPhoto) {
+  if (!messages.some((m) => m.photos)) return messages;
+  return Promise.all(
+    messages.map(async ({ photos, ...message }) => {
+      if (!photos) return message;
+      const urls = await Promise.all(photos.map((name) => loadPhoto(name).catch(() => null)));
+      const found = urls.filter(Boolean);
+      const lost = urls.length - found.length;
+      const text =
+        message.content + (lost ? '\n[' + lost + ' attached photo(s) are no longer available.]' : '');
+      return {
+        ...message,
+        content: found.length
+          ? [
+              { type: 'text', text },
+              ...found.map((url) => ({ type: 'image_url', image_url: { url } })),
+            ]
+          : text,
+      };
+    }),
+  );
+}
+
 export async function runTurn(state, prompt, opts) {
   const { model, config, plan, signal, budget, write, onEvent, generate = complete } = opts;
   signal.throwIfAborted();
@@ -128,7 +153,9 @@ export async function runTurn(state, prompt, opts) {
   const history = state.turns.slice();
   const sizes = history.map((turn) => JSON.stringify(turn).length);
   let historySize = sizes.reduce((a, b) => a + b, 0);
-  const current = [{ role: 'user', content: prompt }];
+  const current = [
+    { role: 'user', content: prompt, ...(opts.photos?.length ? { photos: opts.photos } : {}) },
+  ];
   const guide = await guidance(opts.root);
   const feedback = workflow();
   // One model step can issue multiple tool calls. Only reserve a final
@@ -200,7 +227,7 @@ export async function runTurn(state, prompt, opts) {
       config,
       {
         model,
-        messages,
+        messages: await withPhotos(messages, opts.loadPhoto),
         ...(step < maxSteps ? { tools: offered } : {}),
         max_tokens: outputLimit(config?.base, model),
         ...opts.reasoning,

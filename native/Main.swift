@@ -100,6 +100,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         let file = group("File")
         file.addItem(withTitle: "New Session", action: #selector(newSession), keyEquivalent: "n").target = self
         file.addItem(withTitle: "Open Folder…", action: #selector(pickFolder), keyEquivalent: "o").target = self
+        file.addItem(withTitle: "Add Files or Photos…", action: #selector(addFiles), keyEquivalent: "u").target = self
         file.addItem(.separator())
         file.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         let edit = group("Edit")
@@ -120,6 +121,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
 
     @objc private func newSession() { emit(["type":"newSession"]) }
     @objc private func settings() { emit(["type":"settings"]) }
+    @objc private func addFiles() { emit(["type":"pickFiles"]) }
     @objc private func toggleSidebar() { emit(["type":"toggleSidebar"]) }
 
     @objc private func pickFolder() {
@@ -138,6 +140,22 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         }
     }
 
+    // Only the engine learns where attachments are. The interface gets names.
+    private func pickAttachments(session: String, folder: Bool) {
+        guard !selecting else { return }
+        selecting = true
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = folder
+        panel.canChooseFiles = !folder
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Add"
+        panel.beginSheetModal(for: window) { [weak self] response in
+            self?.selecting = false
+            guard response == .OK, !panel.urls.isEmpty else { return }
+            self?.backend.send(["type":"attach","id":session,"paths":panel.urls.map(\.path)])
+        }
+    }
+
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame,
               let body = message.body as? Message,
@@ -146,6 +164,9 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         case "drag": window.dragTitle()
         case "pilotDownload": NSWorkspace.shared.open(URL(string: "https://sastakode-pilot.vercel.app/download.html")!)
         case "pickFolder": pickFolder()
+        case "pickAttachments":
+            guard let session = body["id"] as? String else { return }
+            pickAttachments(session: session, folder: body["folder"] as? Bool == true)
         case "reveal":
             guard let path = body["root"] as? String, path.hasPrefix("/") else { return }
             var directory: ObjCBool = false

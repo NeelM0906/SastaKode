@@ -23,7 +23,7 @@ const curated = Object.values(freeModels).map(id=>({
 export const lists = {
   [personal]: curated,
   [pilot]: [...curated, ...providerList(catalog.router, models).filter(m => m.alias).map(m => ({
-    ...m, efforts: m.efforts.filter(e => ['low', 'medium', 'high'].includes(e)),
+    ...m, images: undefined, efforts: m.efforts.filter(e => ['low', 'medium', 'high'].includes(e)),
   }))],
   [router]: providerList(catalog.router, models),
   [vercel]: providerList(catalog.vercel, vercelModels),
@@ -32,6 +32,13 @@ export const lists = {
     { ...flash, id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro' },
   ],
 };
+// The pilot gateway and Personal Free accept text only. Elsewhere rely on the
+// catalog, and let a custom model or endpoint answer for itself.
+export function acceptsPhotos(base, model) {
+  if ([pilot, personal, direct].includes(base)) return false;
+  const entry = lists[base]?.find((m) => m.id === model || m.alias === model);
+  return entry ? !!entry.images : true;
+}
 export function reasoning(base, model, effort) {
   if (!effort || effort === 'auto') return {};
   const entry = lists[base]?.find((m) => m.id === model || m.alias === model);

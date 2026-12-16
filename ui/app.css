@@ -196,7 +196,6 @@ hr {
 .reviewfoot,
 .dialoghead,
 .dialogfoot,
-.pair,
 #demodone,
 .shortcuts > div {
   display: flex;
@@ -1010,26 +1009,6 @@ dialog p {
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.form {
-  display: grid;
-  gap: 14px;
-}
-.form label {
-  font-weight: 500;
-  display: grid;
-  gap: 6px;
-}
-.form small {
-  line-height: 1.45;
-  margin-top: -7px;
-}
-.pair {
-  gap: 12px;
-}
-.pair label {
-  flex: 1;
-  min-width: 0;
-}
 dialog input,
 dialog select {
   border: 1px solid var(--stroke);
@@ -1044,15 +1023,6 @@ dialog input:focus,
 dialog select:focus {
   border-color: var(--focus);
   box-shadow: 0 0 0 2px var(--hover);
-}
-.warning {
-  font-size: 12px;
-  background: var(--side);
-  border-radius: 7px;
-  padding: 10px 12px;
-}
-#formError:not(:empty) {
-  margin-top: 10px;
 }
 .dialogfoot {
   justify-content: flex-end;
@@ -1124,57 +1094,13 @@ dialog select:focus {
   margin: 0 0 5px;
   color: var(--text);
 }
-dialog:has(#accounts) {
-  width: min(596px, 94%);
-}
-#accounts {
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 15px;
-  margin-bottom: 16px;
-}
-.prefhead,
-.providerline label,
 .filter,
 .routes {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.prefhead {
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-.providerline {
-  display: grid;
-  grid-template-columns: 166px 1fr 28px;
-  align-items: center;
-  gap: 7px;
-  margin: 8px 0;
-}
-.providerline[data-host='other'] {
-  grid-template-columns: 166px 1fr 1fr 28px;
-}
-.providerline label {
-  font-weight: 500;
-  cursor: pointer;
-}
-.providerline input[type='radio'] {
-  padding: 0;
-  margin: 0;
-  width: 15px;
-  height: 15px;
-  accent-color: var(--orange);
-  box-shadow: none;
-}
-.providerline input:disabled::placeholder {
-  color: var(--red);
-}
-.providerline button {
-  color: var(--sub);
-  padding: 5px;
-}
-#permissions.negative,
-.providerline button.negative {
+#permissions.negative {
   color: var(--red);
 }
 #popover[data-menu='model'] {
@@ -1240,16 +1166,10 @@ dialog:has(#accounts) {
   background: var(--active);
   outline-offset: -2px;
 }
-#popover[data-menu='permissions'] button + small {
-  padding-left: 10px;
-}
 @container (max-width:700px) {
   .controls button:not(#send) {
     padding: 5px;
     gap: 4px;
-  }
-  #permissions span {
-    display: none;
   }
 }
 @container (max-width:540px) {
@@ -1258,9 +1178,406 @@ dialog:has(#accounts) {
     display: none;
   }
 }
-dialog progress { width: 100%; accent-color: var(--orange); }
-#personalAccount { grid-column: 2/-1; display:flex; align-items:center; gap:10px; color:var(--sub); font-size:12px; }
-#personalAccount button { border:1px solid var(--line); color:var(--ink); padding:6px 10px; border-radius:7px; font-size:12px; }
-#personalAccount button:hover { background:var(--side); }
 #popover .routes { flex-wrap:wrap; }
 #popover .routes button { padding:4px; font-size:11px; }
+
+/* Branch and worktree menu */
+#meta #place {
+  color: var(--text);
+  max-width: 60%;
+}
+#meta em {
+  font-style: normal;
+  color: var(--quiet);
+}
+#meta svg:last-child:not(:first-child) {
+  width: 12px;
+}
+.session > button:first-child svg {
+  color: var(--quiet);
+  flex: none;
+}
+#popover[data-menu='place'] {
+  width: min(320px, 94vw);
+}
+#popover[data-menu='place'] .filter {
+  padding-bottom: 6px;
+}
+#popover[data-menu='place'] .filter input {
+  font-size: 13px;
+}
+#branchHead {
+  padding: 5px 10px 3px;
+}
+#branchList {
+  max-height: min(232px, 38vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#branchList svg:first-child {
+  color: var(--sub);
+}
+#branchList p {
+  padding: 9px 10px;
+  color: var(--sub);
+}
+#branchList button:focus-visible,
+#popover[data-menu='plus'] button:focus-visible,
+#flyout button:focus-visible {
+  background: var(--active);
+  outline: 0;
+}
+.switchrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 7px;
+}
+.switchrow:hover {
+  background: var(--hover);
+}
+.switchrow > svg {
+  color: var(--sub);
+  align-self: flex-start;
+  margin-top: 1px;
+}
+.switchrow > span {
+  flex: 1;
+}
+.switchrow small {
+  display: block;
+  margin-top: 2px;
+}
+[role='switch'] {
+  appearance: none;
+  width: 32px;
+  height: 19px;
+  border-radius: 10px;
+  background: var(--stroke);
+  position: relative;
+  margin: 0;
+  flex: none;
+  transition: background 0.15s;
+}
+[role='switch']::after {
+  content: '';
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #0003;
+  transition: transform 0.15s;
+}
+[role='switch']:checked {
+  background: var(--orange);
+}
+[role='switch']:checked::after {
+  transform: translateX(13px);
+}
+[role='switch']:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+/* + menu, permission choices and slash commands */
+#popover[data-menu='plus'] {
+  width: 262px;
+  min-width: 0;
+}
+#popover[data-menu='plus'] button {
+  min-height: 34px;
+}
+#flyRow svg:last-child {
+  color: var(--sub);
+}
+#popover button.on {
+  background: var(--active);
+}
+#flyout {
+  position: fixed;
+  z-index: 11;
+  width: 286px;
+  padding: 5px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow:
+    0 12px 42px #0001,
+    0 3px 8px #0000000d;
+}
+#popover[data-menu='permissions'] {
+  width: 286px;
+}
+[data-act='policy'] {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between !important;
+  white-space: normal;
+  padding: 7px 9px;
+}
+[data-act='policy'] small {
+  display: block;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+#flyout > small {
+  display: block;
+  padding: 5px 9px;
+}
+#popover[data-menu='slash'] {
+  width: min(400px, 90vw);
+  max-width: none;
+}
+#popover[data-menu='slash'] b {
+  font: 500 12.5px var(--mono);
+  min-width: 56px;
+}
+
+/* Attachments */
+#compose.drop {
+  border-color: var(--orange);
+  background: var(--side);
+}
+#attached small {
+  color: var(--quiet);
+}
+#attached img,
+.sent img {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+.sent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.sent span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 2px 8px;
+}
+article:has(.sent) {
+  margin: 24px 0;
+}
+
+/* Labelled header */
+#actions {
+  gap: 2px;
+}
+#actions button {
+  gap: 6px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 500;
+}
+#nav nav button.on {
+  background: var(--active);
+}
+
+/* Settings */
+dialog.wide {
+  width: min(720px, calc(100% - 48px));
+  height: min(612px, calc(100vh - 48px));
+  padding: 0;
+  overflow: hidden;
+}
+dialog.wide[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.wide .dialoghead {
+  margin: 0;
+  padding: 14px 14px 12px 22px;
+  border-bottom: 1px solid var(--line);
+}
+dialog.wide .dialoghead h2 {
+  font-size: 16px;
+}
+.prefs {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.prefs nav {
+  width: 168px;
+  flex: none;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+}
+.prefs nav button {
+  justify-content: start;
+  height: 33px;
+  padding: 0 10px;
+  color: var(--text);
+}
+.prefs nav button.on {
+  background: var(--active);
+  color: var(--ink);
+  font-weight: 500;
+}
+.prefs > section {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.prefs .scroll {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 24px;
+}
+.prefs h3 {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--sub);
+  margin: 0 0 2px;
+}
+.prefs .group + h3 {
+  margin-top: 24px;
+}
+.group > * + * {
+  border-top: 1px solid var(--line);
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 58px;
+  padding: 10px 0;
+}
+.setting > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
+.setting strong {
+  font-weight: 500;
+  display: block;
+}
+.setting strong em {
+  font: 11px -apple-system, sans-serif;
+  color: var(--sub);
+  border: 1px solid var(--stroke);
+  border-radius: 5px;
+  padding: 1px 5px;
+  margin-left: 5px;
+}
+.setting small {
+  display: block;
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.setting > span {
+  color: var(--text);
+}
+.setting select,
+.setting > input {
+  width: 224px;
+  flex: none;
+}
+.segment {
+  display: flex;
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 2px;
+  flex: none;
+}
+.segment label {
+  position: relative;
+}
+.segment input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 1px;
+  height: 1px;
+}
+.segment span {
+  display: block;
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.segment input:checked + span {
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: 0 1px 3px #0000001f;
+}
+:root[data-theme='dark'] .segment input:checked + span {
+  background: var(--active);
+}
+.segment input:focus-visible + span {
+  outline: 2px solid var(--orange);
+}
+button.outline {
+  border: 1px solid var(--stroke);
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.detail {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding-bottom: 14px;
+}
+.detail label {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.detail input {
+  color: var(--ink);
+  font-size: 13px;
+}
+.detail button {
+  height: 35px;
+}
+.detail input:disabled::placeholder {
+  color: var(--red);
+}
+.rate {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.rate .on {
+  background: var(--active);
+}
+.footnote {
+  margin-top: 18px;
+  font-size: 12px;
+}
+.prefs .dialogfoot {
+  margin: 0;
+  padding: 11px 16px 11px 24px;
+  border-top: 1px solid var(--line);
+}
+#formError:not(:empty) + #unsaved {
+  display: none;
+}

@@ -33,9 +33,7 @@ const hostName = (base) => providers[providerId(base)][0];
 const saved = (base) => settings.saved?.includes(base) || (base === settings.base && settings.hasKey);
 const available = (base) => !!base && (saved(base) || isLocal(base));
 function providerBase(id) {
-  return id === 'other'
-    ? ($('#base')?.value.trim().replace(/\/+$/, '') ?? settings.customBase)
-    : providers[id][1];
+  return id === 'other' ? settings.customBase : providers[id][1];
 }
 function options(items, v) {
   return Object.entries(items)
@@ -46,133 +44,6 @@ function options(items, v) {
     .join('');
 }
 let freePending=false;
-function freeButton(){
-  if(freePending)return '<button data-act="cancelFree">Waiting for browser · Cancel</button>';
-  if(saved(personal))return '<span>Linked in Keychain</span><button data-act="unlinkFree">Disconnect</button>';
-  return '<button data-act="linkFree">Sign in with OpenRouter ↗</button>';
-}
-function providerLine(id) {
-  if(id==='personal')return '<div class="providerline" data-host="personal"><label><input type="radio" name="provider" value="personal" '+(settings.base===personal?'checked':'')+'>Personal Free</label><div id="personalAccount">'+freeButton()+'</div></div>';
-  const [label, base] = providers[id],
-    other = id === 'other',
-    stored = saved(other ? settings.customBase : base);
-  return (
-    '<div class="providerline" data-host="' +
-    id +
-    '">' +
-    '<label><input type="radio" name="provider" value="' +
-    id +
-    '" ' +
-    (providerId(settings.base) === id ? 'checked' : '') +
-    '>' +
-    label +
-    '</label>' +
-    (other
-      ? '<input id="base" aria-label="Custom base URL" placeholder="https://…/v1" spellcheck="false" value="' +
-        esc(settings.customBase) +
-        '">'
-      : '') +
-    '<input type="password" spellcheck="false" autocomplete="off" class="keyField" id="key-' +
-    id +
-    '" aria-label="' +
-    label +
-    (id === 'pilot' ? ' invite code' : ' API key') + '" placeholder="' +
-    (id === 'pilot' ? (stored ? 'Activated · replace invite' : 'Paste invitation code') : stored ? 'Saved in Keychain · replace' : other ? 'Optional for localhost' : 'Enter API key') +
-    '">' +
-    (stored
-      ? btn('removeKey', 'trash-2', 'Remove saved ' + label + ' key', id)
-      : '<span class="keyBlank"></span>') +
-    '</div>'
-  );
-}
-function showSettings() {
-  dialog(
-    'Settings',
-    '<div id="accounts"><div class="prefhead"><strong>Providers</strong><small>Choose the default with the radio button</small></div>' +
-      Object.keys(providers).map(providerLine).join('') +
-      '<small>Shared Free uses the pilot invite. Personal Free uses your own OpenRouter quota. Neither falls back to paid models. Keys stay in Keychain.</small></div>' +
-      '<div class="form"><div class="pair"><label>Default model<select id="defaultModel"></select></label>' +
-      '<label>Agent permissions<select id="defaultPermission">' +
-      options({ ask: 'Ask first', read: 'Read only', edits: 'Auto edits' }, settings.permission) +
-      '</select></label></div>' +
-      '<label id="customName">Model ID<input id="custom" spellcheck="false" value="' +
-      esc(Object.hasOwn(models, settings.model) ? '' : settings.model) +
-      '" placeholder="Provider model ID"></label>' +
-      '<label>Appearance<select id="theme">' +
-      options({ system: 'System', light: 'Light', dark: 'Dark' }, theme) +
-      '</select></label>' +
-      '<p class="warning">The selected provider receives project instructions, prompts, file reads and tool results. Switching providers or models starts fresh model context.</p></div>' +
-      '<p id="formError"></p><div class="dialogfoot">' +
-      row('shortcuts', 'keyboard', 'Shortcuts') +
-      '<span class="grow"></span>' +
-      row('close', null, 'Cancel') +
-      '<button class="primary" id="saveSettings" data-act="save">Save settings</button></div>',
-    'settings',
-  );
-  defaultChoices(settings.model);
-}
-function defaultChoices(current) {
-  const host = $('input[name=provider]:checked').value;
-  const presets = host === 'deep' ? { flash: models.flash } : models;
-  if(host==='personal'||host==='pilot'){
-    const choices=(catalog[providerBase(host)]||[]).map(m=>[m.alias||m.id,m.alias?models[m.alias]:m.name]);
-    $('#defaultModel').innerHTML=options(Object.fromEntries(choices),current);
-    $('#customName').hidden=true;
-    return;
-  }
-  const entries = (catalog[providerBase(host)] || [])
-    .filter((m) => !m.alias)
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const choices = Object.fromEntries(entries.map((m) => [m.id, m.name]));
-  const key = Object.hasOwn(presets, current) || Object.hasOwn(choices, current) ? current : 'custom';
-  $('#defaultModel').innerHTML =
-    options(host === 'pilot' ? presets : { ...presets, custom: 'Custom model ID' }, key) +
-    (entries.length ? '<optgroup label="More models">' + options(choices, key) + '</optgroup>' : '');
-  $('#customName').hidden = host === 'pilot' || key !== 'custom';
-}
-function removeKey(id) {
-  const input = $('#key-' + id);
-  input.disabled = !input.disabled;
-  input.value = '';
-  input.placeholder = input.disabled ? 'Remove on save' : 'Saved in Keychain · replace';
-  const b = input.nextElementSibling;
-  b.innerHTML = icon(input.disabled ? 'undo-2' : 'trash-2');
-  b.title = input.disabled ? 'Undo removal' : 'Remove saved key';
-  b.setAttribute('aria-label', b.title);
-  b.classList.toggle('negative', input.disabled);
-}
-function saveSettings() {
-  const customBase = providerBase('other'),
-    base = providerBase($('input[name=provider]:checked').value);
-  const choice = $('#defaultModel').value,
-    model = choice === 'custom' ? $('#custom').value.trim() : choice;
-  const err = (message) => ($('#formError').textContent = message);
-  if (!base) return err('Check the endpoint URL.');
-  if (base === vercel && choice === 'custom' && !/^[^/\s]+\/[^/\s]+/.test(model))
-    return err('Enter a Vercel AI Gateway ID in provider/model format.');
-  if (!model) return err('Enter the model ID.');
-  const keyChanges = [];
-  if(freePending)return err('Finish or cancel OpenRouter sign-in first.');
-  if(base===personal&&!saved(personal))return err('Sign in with OpenRouter first.');
-  for (const id of Object.keys(providers)) {
-    if(id==='personal')continue;
-    const input = $('#key-' + id);
-    if (!input.disabled && !input.value.trim()) continue;
-    const target = providerBase(id);
-    if (!target) return err('Enter a URL for the custom key.');
-    keyChanges.push({ base: target, key: input.disabled ? '' : input.value.trim() });
-  }
-  $('#saveSettings').disabled = true;
-  priorDefaults = settings;
-  post('settings', {
-    base,
-    model,
-    customBase,
-    keyChanges,
-    permission: $('#defaultPermission').value,
-    theme: $('#theme').value,
-  });
-}
 function infoFor(base, key) {
   return catalog[base]?.find((m) => m.alias === key || m.id === key);
 }
@@ -185,7 +56,7 @@ function capacity(n) {
 function detailLabel(m) {
   return m.alias ? modelName(m.alias) : m.name;
 }
-let browsing, priorDefaults, practiceChoice;
+let browsing, priorDefaults;
 function chooseModel(anchor) {
   browsing = route;
   popup(
@@ -208,7 +79,7 @@ function chooseModel(anchor) {
         .join('') +
       '</div>' +
       '<div id="modelList"></div>' +
-      row('settings', 'settings', 'Manage providers') +
+      row('provider', 'settings', 'Manage providers') +
       '</div>',
   );
   if (pop.hidden) return;
@@ -286,22 +157,28 @@ function effortMenu(anchor) {
       '<hr><small>Auto uses the provider default.</small>',
   );
 }
-function permissionsMenu(anchor) {
-  popup(
-    'permissions',
-    anchor,
-    '<small>Agent permissions</small>' +
-      Object.entries(policies)
-        .filter(([k]) => k !== 'full' || session)
-        .map(
-          ([k, [label, text]]) =>
-            row('policy', null, label, k, permission === k ? icon('check') : '') +
-            '<small>' +
-            text +
-            '</small>',
-        )
-        .join('') +
-      '<hr><small>Plan mode always stays read only.</small>',
+const policyLabel = () => (mode === 'plan' ? 'Read only' : policies[permission][0]);
+function policyRows() {
+  const plan = mode === 'plan',
+    current = plan ? 'read' : permission;
+  return (
+    Object.entries(policies)
+      .filter(([k]) => k !== 'full' || session)
+      .map(
+        ([k, [label, text]]) =>
+          '<button data-act="policy" data-value="' +
+          k +
+          '"' +
+          (plan ? ' disabled' : '') +
+          '><span>' +
+          label +
+          '<small>' +
+          text +
+          '</small></span>' +
+          (k === current ? icon('check') : '') +
+          '</button>',
+      )
+      .join('') + (plan ? '<small>Plan mode always stays read only.</small>' : '')
   );
 }
 function setPermission(value) {
@@ -321,10 +198,10 @@ function drawChoices() {
   think.setAttribute('aria-label', think.title);
   think.innerHTML =
     icon('brain-circuit', 15) + '<span>' + levels[effort] + '</span>' + icon('chevron-down', 12);
-  access.disabled = !!session?.busy || mode === 'plan';
-  const label = mode === 'plan' ? 'Read only' : policies[permission][0];
-  access.innerHTML = icon('shield-check', 15) + '<span>' + label + '</span>' + icon('chevron-down', 12);
-  access.classList.toggle('negative', permission === 'full' && mode !== 'plan');
-  access.title = 'Permissions · ' + label;
+  // Permissions live in the + menu. Full access stays visible as a warning.
+  access.hidden = permission !== 'full' || mode === 'plan';
+  access.disabled = !!session?.busy;
+  access.innerHTML = icon('shield-check', 15) + '<span>Full access</span>' + icon('chevron-down', 12);
+  access.title = 'Permissions · Full access';
   access.setAttribute('aria-label', access.title);
 }

@@ -91,14 +91,23 @@ try {
     }
     await wait(()=>get('#projects button'));
     click('#connection');
-    click('input[name=provider][value=other]');
-    get('#base').value='http://127.0.0.1:${api.address().port}/v1';
-    get('#key-other').value='${key}';
-    get('#defaultModel').value='qwen4';
+    const set=(s,value)=>{
+      const el=get(s);
+      el.value=value;
+      el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input',{bubbles:true}));
+    };
+    click('[data-host=other] [data-act=openProvider]');
+    set('[data-field=customBase]','http://127.0.0.1:${api.address().port}/v1');
+    set('[data-key=other]','${key}');
+    click('[data-act=prefTab][data-value=general]');
+    set('[data-field=provider]','other');
+    set('[data-field=model]','qwen4');
     if(get('#budget'))throw Error('Budget field exposed');
     click('#saveSettings');
-    await wait(()=>!get('#practice').hidden);
-    click('#practice');
+    await wait(()=>!get('#modal').open);
+    click('footer [data-act=settings]');
+    if(get('#testModel').disabled)throw Error('Test model unavailable');
+    click('#testModel');
     await wait(()=>get('#prompt').value.includes('sum.cjs'));
     if(!get('#model').textContent.includes('Qwen4'))throw Error('Incorrect model');
     click('#effort');

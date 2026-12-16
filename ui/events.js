@@ -30,7 +30,7 @@ function action(act, value = '', target = null) {
       post('open', { id: value });
       break;
     case 'practice':
-      practiceChoice = { route, model, effort, permission: permission === 'full' ? 'ask' : permission };
+      hideModal();
       post('practice');
       break;
     case 'demo':
@@ -44,9 +44,6 @@ function action(act, value = '', target = null) {
     case 'close':
       hideModal();
       break;
-    case 'shortcuts':
-      shortcuts();
-      break;
     case 'search':
       dialog(
         'Search sessions',
@@ -59,39 +56,50 @@ function action(act, value = '', target = null) {
     case 'unlinkFree':
       post(act);
       break;
-    case 'pilotStatus':
     case 'pilotDownload':
       post(act);
       break;
     case 'pilotFeedback':
+      pref.rating = value;
+      $$('.rate button').forEach((el) => (el.disabled = true));
       post(act, { rating: value });
       break;
     case 'settings':
-    case 'provider':
       showSettings();
+      break;
+    case 'provider':
+      showSettings('providers');
+      break;
+    case 'shortcuts':
+      showSettings('shortcuts');
       break;
     case 'save':
       saveSettings();
       break;
+    case 'prefTab':
+    case 'openProvider':
     case 'removeKey':
-      removeKey(value);
+      prefAction(act, value);
       break;
-    case 'projectMenu':
+    case 'projectMenu': {
+      // From a worktree session, show the copy that holds its files.
+      const folder = session?.worktree && target.closest('#crumb, #meta') ? session.root : value;
       popup(
         act,
         target,
         '<small class="path">' +
-          esc(value) +
+          esc(folder) +
           '</small>' +
           (!projects.find((p) => p.root === value)?.demo
             ? row('new', 'square-pen', 'New session', value)
             : '') +
-          row('reveal', 'folder-open', 'Show in Finder', value) +
+          row('reveal', 'folder-open', 'Show in Finder', folder) +
           row('pick', 'folder-plus', 'Open another project') +
           '<hr>' +
           row('forget', 'trash-2', 'Remove project', value, '', 'negative'),
       );
       break;
+    }
     case 'reveal':
       post('reveal', { root: value });
       break;
@@ -126,7 +134,9 @@ function action(act, value = '', target = null) {
     case 'delete':
       confirmAction(
         'Delete this session?',
-        'This removes the local conversation. Your files will stay as they are.',
+        projects.flatMap((p) => p.sessions).find((s) => s.id === value)?.worktree
+          ? 'This removes the local conversation. Its worktree folder and branch stay on your Mac.'
+          : 'This removes the local conversation. Your files will stay as they are.',
         'Delete',
         'deleted',
         value,
@@ -194,7 +204,7 @@ function action(act, value = '', target = null) {
       promptEl.focus();
       break;
     case 'permissions':
-      permissionsMenu(target);
+      popup(act, target, policyRows(), true);
       break;
     case 'policy':
       if (value === 'full')
@@ -255,11 +265,50 @@ function action(act, value = '', target = null) {
       loadPanel(act, value);
       break;
     case 'attach':
-      if (!session) post('pickFolder');
-      else {
-        if (panel !== 'files') togglePanel('files');
-        toast('Open a file and use the paperclip to add its path.');
-      }
+      plusMenu(target);
+      break;
+    case 'pickFiles':
+      pickUploads(false);
+      break;
+    case 'pickDir':
+      pickUploads(true);
+      break;
+    case 'dropUpload':
+      draft().uploads = draft().uploads.filter((f) => f.key !== value);
+      post('detach', { key: value });
+      controls();
+      promptEl.focus();
+      break;
+    case 'slash':
+      if (!promptEl.value) promptEl.value = draft().text = '/';
+      fit();
+      promptEl.focus();
+      slashAt = 0;
+      slashMenu();
+      break;
+    case 'runSlash':
+      runSlash(value);
+      break;
+    case 'place':
+      openPlace();
+      break;
+    case 'pickBranch':
+      pickBranch(value);
+      break;
+    case 'switchNow':
+      moveTo('switchBranch', value);
+      break;
+    case 'createBranch':
+      moveTo(act, value);
+      break;
+    case 'useWorktree':
+      hideModal();
+      worktreeFrom(value);
+      promptEl.focus();
+      break;
+    case 'worktreeSession':
+      nextWorktree = true;
+      post('new', { root: value });
       break;
     case 'context':
       if (!draft().files.includes(value)) draft().files.push(value);
@@ -292,7 +341,7 @@ function action(act, value = '', target = null) {
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-act]');
   if (!button) {
-    if (!pop.contains(event.target)) hideMenu();
+    if (!pop.contains(event.target) && !flyout.contains(event.target)) hideMenu();
     return;
   }
   if (button.dataset.act !== 'browse' && (button !== popup.anchor || pop.contains(button))) hideMenu();
@@ -315,19 +364,6 @@ modal.addEventListener('cancel', (e) => {
 });
 modal.addEventListener('input', (e) => {
   if (e.target.id === 'query') results();
-  if (e.target.id === 'base') {
-    const field = $('#key-other');
-    if (field.disabled) removeKey('other');
-    field.value = '';
-    const stored = saved(providerBase('other'));
-    field.placeholder = stored ? 'Saved in Keychain · replace' : 'Optional for localhost';
-    field.nextElementSibling.hidden = !stored;
-  }
-});
-modal.addEventListener('change', (e) => {
-  if (e.target.name === 'provider')
-    defaultChoices(providerBase(e.target.value) === settings.base ? settings.model : ['personal','pilot'].includes(e.target.value)?'':'flash');
-  if (e.target.id === 'defaultModel') $('#customName').hidden = e.target.value !== 'custom';
 });
 pop.addEventListener('input', (e) => {
   if (e.target.id === 'filterModel') modelResults();
@@ -402,6 +438,8 @@ window.onresize = () => {
   hideMenu();
   fit();
 };
+// Branches and files can change in another app.
+window.addEventListener('focus', () => scoped('changes'));
 applyTheme();
 showSession(null);
 post('init');

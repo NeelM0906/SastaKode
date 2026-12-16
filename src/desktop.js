@@ -10,6 +10,22 @@ import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import { runTurn, session } from './agent.js';
 import { fixture, scripted } from './demo.js';
+import {
+  forget,
+  fromData,
+  fromPath,
+  keep,
+  loadPhoto,
+  maxAttachments,
+  preview,
+} from './attachments.js';
+import {
+  addWorktree,
+  branches,
+  createBranch,
+  discardWorktree,
+  switchBranch,
+} from './branches.js';
 import { checkRoot, inspect, projectRoot, remember } from './project.js';
 import { connection, models, router } from './provider.js';
 import {
@@ -18,6 +34,7 @@ import {
   defaultPermissions,
   sessionPermissions,
   reasoning,
+  acceptsPhotos,
 } from './choices.js';
 import { execute } from './tools.js';
 
@@ -58,12 +75,19 @@ function interrupt(data, text) {
 }
 
 export class Desktop {
-  constructor(file, emit, credential, authorizeFree = authorize) {
+  constructor(file, emit, credential, authorizeFree = authorize, worktrees) {
+    this.home = path.dirname(file);
+    this.worktrees = worktrees ?? path.join(this.home, 'worktrees');
     this.authorizeFree = authorizeFree;
     this.emit = emit;
     this.credential = credential;
     this.runs = new Map();
     this.commands = new Map();
+    // A new session stays in memory until its first message is sent.
+    this.drafts = new Map();
+    this.attachments = new Map();
+    this.starting = new Set();
+    this.switching = new Set();
     this.db = new DatabaseSync(file);
     this.db.exec(`
       PRAGMA busy_timeout=3000;
@@ -73,6 +97,17 @@ export class Desktop {
         running INTEGER,body TEXT);
       CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY, value TEXT);
     `);
+    // What the sidebar needs from each conversation, without parsing them all again.
+    this.facts = new Map(
+      this.db
+        .prepare(
+          `SELECT id, json_array_length(body,'$.items') AS items,
+            json_extract(body,'$.worktree.branch') AS branch,
+            json_extract(body,'$.worktree.project') AS project FROM chats`,
+        )
+        .all()
+        .map(({ id, ...fact }) => [id, fact]),
+    );
     this.activeId = this.meta('activeId') ?? null;
     this.settings = { ...defaults, ...this.meta('settings') };
     if (!hosts.includes(this.settings.base)) this.settings.customBase = this.settings.base;
@@ -96,9 +131,19 @@ export class Desktop {
     this.db
       .prepare('INSERT OR REPLACE INTO chats VALUES (?,?,?,?,?,?,?)')
       .run(id, root, title, updated, Number(demo), Number(this.runs.has(id)), JSON.stringify(body));
+    this.drafts.delete(id);
+    this.facts.set(id, {
+      items: body.items.length,
+      branch: body.worktree?.branch,
+      project: body.worktree?.project,
+    });
+  }
+  folder(id) {
+    return path.join(this.home, 'attachments', id);
   }
   get(id) {
     if (this.runs.has(id)) return this.runs.get(id).data;
+    if (this.drafts.has(id)) return this.drafts.get(id);
     const row = this.db.prepare('SELECT * FROM chats WHERE id=?').get(id ?? '');
     if (!row) throw Error('Session no longer exists.');
     const { root, title, updated, demo, body } = row;
@@ -119,19 +164,42 @@ export class Desktop {
   }
   state() {
     const projects = new Map();
+    const project = (root, demo = false) => {
+      if (!projects.has(root)) projects.set(root, { root, demo, recent: 0, sessions: [] });
+      return projects.get(root);
+    };
     for (const row of this.db
       .prepare('SELECT id,root,title,demo,updated FROM chats ORDER BY updated DESC')
       .all()) {
       const { id, root, title, updated } = row;
       const demo = !!row.demo;
-      if (!projects.has(root)) projects.set(root, { root, demo, sessions: [] });
-      projects.get(root).sessions.push({ id, title, updated, demo, busy: this.runs.has(id) });
+      const fact = this.facts.get(id);
+      const group = project(fact.project ?? root, demo);
+      group.recent = Math.max(group.recent, updated);
+      // Earlier versions saved every blank session. Keep them, but out of the way.
+      if (!fact.items && title === 'New session') continue;
+      group.sessions.push({
+        id,
+        root,
+        title,
+        updated,
+        demo,
+        busy: this.runs.has(id),
+        worktree: fact.branch ?? null,
+      });
+    }
+    // A project stays listed after it is opened, before its first message.
+    for (const [root, opened] of Object.entries(this.meta('projects') ?? {})) {
+      const group = project(root);
+      if (!group.sessions.length) group.recent = Math.max(group.recent, opened);
     }
     this.emit({
       type: 'state',
       activeId: this.activeId,
       settings: this.settingsView(),
-      projects: [...projects.values()],
+      projects: [...projects.values()]
+        .sort((a, b) => b.recent - a.recent)
+        .map(({ recent, ...group }) => group),
     });
   }
   snapshot(data) {
@@ -141,6 +209,8 @@ export class Desktop {
       type: 'session',
       id,
       root,
+      project: data.worktree?.project ?? root,
+      worktree: data.worktree ? { branch: data.worktree.branch, from: data.worktree.from } : null,
       title,
       demo,
       model,
@@ -159,12 +229,13 @@ export class Desktop {
     if (this.activeId !== id && previous?.permission === 'full') previous.permission = 'ask';
     this.activeId = id;
     this.meta('activeId', id);
+    const draft = this.drafts.get(id);
+    this.meta('activeRoot', draft && !draft.practice ? draft.root : null);
     this.state();
     if (data) this.snapshot(data);
   }
-  async create(folder, demo, title) {
-    const root = await projectRoot(folder);
-    const data = {
+  build(root, demo, title) {
+    return {
       id: randomUUID(),
       root,
       title: title ?? (demo ? 'Fix a failing test' : 'New session'),
@@ -177,11 +248,20 @@ export class Desktop {
       originals: [],
       agent: session(),
     };
-    this.store(data);
+  }
+  // Return to the project's unsent session instead of adding another one.
+  async open(folder) {
+    const root = await projectRoot(folder);
+    let data = [...this.drafts.values()].find((d) => d.root === root && !d.practice);
+    if (data) Object.assign(data, { base: this.settings.base, model: this.settings.model });
+    else {
+      data = this.build(root, false);
+      this.drafts.set(data.id, data);
+    }
+    this.meta('projects', { ...this.meta('projects'), [root]: Date.now() });
     this.select(data.id);
     return data;
   }
-
   // Show only free models until an activated account advertises other options.
   async pilotCatalog(token) {
     const version=this.catalogVersion=(this.catalogVersion||0)+1;
@@ -247,19 +327,133 @@ export class Desktop {
     if(changes.has(pilot)) await this.pilotCatalog(changes.get(pilot));
   }
   remove({ type, id, root }) {
-    const forget = type === 'forget';
+    const all = type === 'forget';
     const rows = this.db.prepare('SELECT id,root FROM chats ORDER BY updated DESC').all();
-    const targets = rows.filter((row) => (forget ? row.root === root : row.id === id));
-    if (targets.some((row) => this.runs.has(row.id) || this.commands.has(row.id)))
+    const home = (row) => this.facts.get(row.id)?.project ?? row.root;
+    const matches = (row) => (all ? home(row) === root : row.id === id);
+    const targets = rows.filter(matches);
+    const drafts = [...this.drafts.values()].filter(matches);
+    const gone = [...targets, ...drafts];
+    if (
+      gone.some(
+        (row) =>
+          this.runs.has(row.id) || this.commands.has(row.id) || this.starting.has(row.id),
+      )
+    )
       throw Error('Stop running tasks before removing them.');
-    if (!targets.length) throw Error('No matching session.');
-    this.db
-      .prepare('DELETE FROM chats WHERE ' + (forget ? 'root' : 'id') + '=?')
-      .run(forget ? root : id);
-    if (targets.some((row) => row.id === this.activeId)) {
-      const remaining = rows.filter((row) => !targets.includes(row));
-      this.select((remaining.find((row) => row.root === targets[0].root) ?? remaining[0])?.id ?? null);
-    } else this.state();
+    const opened = this.meta('projects') ?? {};
+    if (!gone.length && !(all && Object.hasOwn(opened, root))) throw Error('No matching session.');
+    const remove = this.db.prepare('DELETE FROM chats WHERE id=?');
+    const projects = new Set(all ? [root] : gone.map(home));
+    const active = gone.some((row) => row.id === this.activeId);
+    for (const row of gone) {
+      remove.run(row.id);
+      this.facts.delete(row.id);
+      this.drafts.delete(row.id);
+      void forget(this.folder(row.id)).catch(() => {});
+    }
+    const remaining = rows.filter((row) => !targets.includes(row));
+    for (const name of projects)
+      if (![...remaining, ...this.drafts.values()].some((row) => home(row) === name))
+        delete opened[name];
+    this.meta('projects', opened);
+    if (active)
+      this.select((remaining.find((row) => projects.has(home(row))) ?? remaining[0])?.id ?? null);
+    else this.state();
+  }
+
+  // Branch changes rewrite files, so nothing else may be using the folder.
+  async moveBranch(id, move) {
+    const data = this.get(id);
+    const { root } = data;
+    await checkRoot(root);
+    const busy = (key) => this.get(key).root === root;
+    if (this.switching.has(root)) throw Error('A branch change is already running.');
+    if ([...this.runs.keys(), ...this.starting].some(busy) || [...this.commands.keys()].some(busy))
+      throw Error('Stop running tasks in this project before changing branches.');
+    this.switching.add(root);
+    try {
+      const name = await move(root);
+      if (data.worktree) {
+        data.worktree.branch = name;
+        this.store(data);
+        this.state();
+        if (id === this.activeId) this.snapshot(data);
+      }
+      this.emit({ type: 'switched', id, name });
+    } finally {
+      this.switching.delete(root);
+    }
+  }
+  async attach(id, readers) {
+    const items = [],
+      skipped = [];
+    for (const { name, read } of readers.slice(0, maxAttachments)) {
+      try {
+        const item = await read();
+        const key = randomUUID();
+        this.attachments.set(key, item);
+        items.push({ key, ...preview(item) });
+      } catch (e) {
+        skipped.push({ name, reason: e.code ? 'It could not be read.' : message(e) });
+      }
+    }
+    for (const { name } of readers.slice(maxAttachments))
+      skipped.push({ name, reason: 'Attach up to ' + maxAttachments + ' at a time.' });
+    this.emit({ type: 'attached', id, items, skipped });
+  }
+  claim(list = [], base, model) {
+    if (!Array.isArray(list) || list.length > maxAttachments)
+      throw Error('Attach up to ' + maxAttachments + ' files to a message.');
+    const items = list.map(({ key, thumb }) => {
+      const item = this.attachments.get(key);
+      if (!item) throw Error('An attachment is no longer available. Add it again.');
+      const small = typeof thumb === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]{1,30000}$/.test(thumb);
+      return { ...item, thumb: small ? thumb : undefined };
+    });
+    if (items.some((item) => item.kind === 'photo') && !acceptsPhotos(base, model))
+      throw Error(
+        'This model or provider cannot read photos here. Choose another one or remove the photo.',
+      );
+    return items;
+  }
+  async send(data, input, base, key) {
+    const { id } = data;
+    if (this.starting.has(id)) throw Error('This task is already starting.');
+    // Check everything that can fail before creating a branch and folder.
+    this.prepare(data, input, base, key);
+    const items = this.claim(input.attachments, base, input.model || data.model);
+    if (input.worktree && (data.items.length || data.worktree))
+      throw Error('Start a new session to use a worktree.');
+    this.starting.add(id);
+    let made;
+    try {
+      if (input.worktree) {
+        made = await addWorktree(data.root, {
+          from: input.worktree,
+          text: input.text.trim(),
+          home: this.worktrees,
+        });
+        const { root, ...worktree } = made;
+        Object.assign(data, { root, worktree });
+      }
+      const kept = await keep(items, {
+        folder: this.folder(id),
+        root: data.root,
+        project: data.worktree?.project,
+        mounts: data.mounts,
+      });
+      this.start(data, input, base, key, { ...kept, items });
+    } catch (e) {
+      if (made) {
+        Object.assign(data, { root: made.project, worktree: undefined });
+        await discardWorktree(made).catch(() => {});
+      }
+      throw e;
+    } finally {
+      this.starting.delete(id);
+    }
+    for (const { key } of input.attachments ?? []) this.attachments.delete(key);
   }
   async handle(input) {
     const { id, type } = input;
@@ -271,8 +465,11 @@ export class Desktop {
         } catch (e) {
           this.emit({ type: 'error', message: message(e) });
         }
-        if (!this.db.prepare('SELECT 1 FROM chats WHERE id=?').get(this.activeId)) this.activeId = null;
-        return this.select(this.activeId);
+        if (this.db.prepare('SELECT 1 FROM chats WHERE id=?').get(this.activeId))
+          return this.select(this.activeId);
+        const root = this.meta('activeRoot');
+        if (root && (await this.open(root).catch(() => null))) return;
+        return this.select(null);
       }
       case 'linkFree': {
         if (this.linking) return;
@@ -323,10 +520,13 @@ export class Desktop {
       case 'settings':
         return this.configure(input);
       case 'new':
-        await this.create(input.root, false);
+        await this.open(input.root);
         return;
       case 'practice': {
-        const data = await this.create(await fixture(), false, 'Test the connected model');
+        const data = this.build(await fixture(), false, 'Test the connected model');
+        data.practice = true;
+        this.drafts.set(data.id, data);
+        this.select(data.id);
         this.emit({
           type: 'prefill',
           id: data.id,
@@ -335,7 +535,9 @@ export class Desktop {
         return;
       }
       case 'demo': {
-        const data = await this.create(await fixture(), true);
+        const data = this.build(await fixture(), true);
+        this.drafts.set(data.id, data);
+        this.select(data.id);
         this.start(data, { text: 'Fix the failing addition test and run it again.' });
         return;
       }
@@ -372,11 +574,31 @@ export class Desktop {
         if (!base || (!hosts.includes(base) && base !== this.settings.customBase))
           throw Error('Select a configured provider.');
         const key = base === this.settings.base ? this.key : await this.credential(base, 'get');
-        this.start(data, input, base, key);
-        return;
+        return this.send(data, input, base, key);
       }
+      case 'branches':
+        this.emit({ type, id, ...(await branches(this.get(id).root)) });
+        return;
+      case 'switchBranch':
+        return this.moveBranch(id, (root) => switchBranch(root, input.name));
+      case 'createBranch':
+        return this.moveBranch(id, (root) => createBranch(root, input.name));
+      case 'attach':
+        return this.attach(
+          id,
+          input.paths.map((file) => ({ name: path.basename(file), read: () => fromPath(file) })),
+        );
+      case 'attachData':
+        return this.attach(
+          id,
+          input.files.map(({ name, data }) => ({ name, read: async () => fromData(name, data) })),
+        );
+      case 'detach':
+        this.attachments.delete(input.key);
+        return;
       case 'command': {
         const data = this.get(id);
+        if (this.switching.has(data.root)) throw Error('Wait for the branch change to finish.');
         if (this.commands.has(id)) throw Error('A command is already running.');
         const controller = new AbortController();
         this.commands.set(id, controller);
@@ -424,19 +646,30 @@ export class Desktop {
     }
   }
 
-  start(data, input, base = this.settings.base, key) {
-    const { id, root, demo } = data;
+  prepare(data, input, base, key) {
+    const { root, demo } = data;
     const text = input.text?.trim();
     if (!text || text.length > 100000) throw Error('Enter a prompt up to 100,000 characters.');
-    if ([...this.runs.values()].some((run) => run.data.root === root))
+    if (this.switching.has(root)) throw Error('Wait for the branch change to finish.');
+    // A worktree has its own folder, so it can run beside the project.
+    if (!input.worktree && [...this.runs.values()].some((run) => run.data.root === root))
       throw Error('Another task is running in this project.');
-    const { budget } = this.settings;
     const config = demo ? {} : endpoint(base, key);
     const model = validateModel(input.model || data.model);
     const permission = demo ? 'ask' : (input.permission ?? this.settings.permission);
     if (!sessionPermissions.includes(permission)) throw Error('Unknown permissions.');
     const effort = input.effort ?? 'auto';
-    const options = reasoning(base, model, effort);
+    return { text, config, model, permission, effort, options: reasoning(base, model, effort) };
+  }
+  start(data, input, base = this.settings.base, key, attached) {
+    const { id } = data;
+    const { text, config, model, permission, effort, options } = this.prepare(
+      data,
+      { ...input, worktree: undefined },
+      base,
+      key,
+    );
+    const { budget } = this.settings;
     const plan = !!input.plan;
     data.effort = effort;
     data.permission = permission === 'full' ? 'ask' : permission;
@@ -451,16 +684,23 @@ export class Desktop {
     }
     data.base = base;
     data.model = model;
-    data.items.push({ kind: 'user', text });
+    if (attached) data.mounts = attached.mounts;
+    data.items.push({
+      kind: 'user',
+      text,
+      ...(attached?.items.length
+        ? { files: attached.items.map(({ kind, name, thumb }) => ({ kind, name, thumb })) }
+        : {}),
+    });
     const run = { controller: new AbortController(), data, permission, options };
     this.runs.set(id, run);
     this.store(data);
     this.state();
     this.snapshot(data);
-    run.done = this.drive(run, config, budget, text);
+    run.done = this.drive(run, config, budget, (attached?.intro ?? '') + text, attached?.photos);
   }
 
-  async drive(run, config, budget, text) {
+  async drive(run, config, budget, text, photos) {
     const { data, controller } = run;
     const { id, root, plan, model, demo } = data;
     const { signal } = controller;
@@ -549,6 +789,9 @@ export class Desktop {
     try {
       await runTurn(data.agent, text, {
         root,
+        mounts: data.mounts,
+        photos,
+        loadPhoto: loadPhoto(this.folder(id)),
         signal,
         plan: plan || run.permission === 'read',
         reasoning: run.options,
@@ -586,12 +829,24 @@ export class Desktop {
   }
 }
 
+// Requests that run beside the queue.
+const unqueued = new Set([
+  'changes',
+  'files',
+  'file',
+  'diff',
+  'branches',
+  'switchBranch',
+  'createBranch',
+  'attach',
+]);
 // The host intercepts credential envelopes on a private pipe. Neither the
 // returned secret nor the save request is part of a web view update.
 function main() {
   process.umask(0o077);
+  const isolated = process.env.SASTAKODE_HOME;
   const home =
-    process.env.SASTAKODE_HOME || path.join(homedir(), 'Library', 'Application Support', 'Sastakode');
+    isolated || path.join(homedir(), 'Library', 'Application Support', 'Sastakode');
   mkdirSync(home, { recursive: true, mode: 0o700 });
   const emit = (event) => process.stdout.write(JSON.stringify(event) + '\n');
   const pending = new Map();
@@ -610,7 +865,15 @@ function main() {
       });
       emit({ type: 'credential', request, base, action, key });
     });
-  const app = new Desktop(path.join(home, 'sessions.sqlite'), emit, credential);
+  // Build tools often fail on the space in "Application Support".
+  const worktrees = path.join(isolated || path.join(homedir(), '.sastakode'), 'worktrees');
+  const app = new Desktop(
+    path.join(home, 'sessions.sqlite'),
+    emit,
+    credential,
+    undefined,
+    worktrees,
+  );
   const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   let queue = Promise.resolve();
   lines.on('line', (line) => {
@@ -624,8 +887,8 @@ function main() {
     if (input.type === 'credentialResult') return pending.get(input.request)?.(input);
     const handle = () =>
       app.handle(input).catch((e) => emit({ type: 'error', id: input.id, message: message(e) }));
-    // File previews never block cancellation, approvals or navigation.
-    if (['changes', 'files', 'file', 'diff'].includes(input.type)) void handle();
+    // File previews and Git checkouts never block cancellation, approvals or navigation.
+    if (unqueued.has(input.type) || (input.type === 'send' && input.worktree)) void handle();
     else queue = queue.then(handle);
   });
   const shutdown = async () => {

@@ -26,10 +26,6 @@
         </div>
         <div id="projects"></div>
         <footer>
-          <button data-act="practice" id="practice" hidden>
-            <i data-icon="flask-conical"></i>Test model
-          </button>
-          <button data-act="pilotStatus" id="pilotStatus" hidden><i data-icon="message-square"></i>Pilot status</button>
           <button data-act="provider"  id="connection"></button>
           <button data-act="settings"><i data-icon="settings"></i>Settings<kbd>⌘ ,</kbd></button>
         </footer>
@@ -72,12 +68,12 @@
                     placeholder="Ask Sastakode to build, fix, or explore…"
                   ></textarea>
                   <div class="controls">
-                    <button data-act="attach" data-icon="plus" title="Add file context"></button>
+                    <button data-act="attach" data-icon="plus" title="Add files, commands and permissions"></button>
                     <div class="rule"></div>
                     <button data-act="mode" id="mode"></button>
                     <button data-act="model" id="model"></button>
                     <button id="effort" data-act="effort"></button>
-                    <button id="permissions" data-act="permissions"></button>
+                    <button id="permissions" data-act="permissions" class="negative" hidden></button>
                     <div class="grow"></div>
                     <button id="send" data-act="send"></button>
                   </div>
@@ -113,13 +109,16 @@
       </div>
     </div>
     <div id="popover" hidden></div>
-    <dialog id="modal"></dialog>
+    <div id="flyout" hidden></div>
+    <dialog id="modal" tabindex="-1"></dialog>
     <div role="status" id="toast" hidden></div>
     <script src="icons.js"></script>
     <script src="render.js"></script>
     <script src="app.js"></script>
     <script src="panels.js"></script>
     <script src="choices.js"></script>
+    <script src="settings.js"></script>
+    <script src="composer.js"></script>
     <script src="events.js"></script>
   </body>
 </html>

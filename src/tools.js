@@ -204,14 +204,14 @@ export async function entries(dir) {
   );
 }
 
-async function search(root, dir, text, signal, context = 0, suffix) {
+async function search(label, dir, text, signal, context = 0, suffix) {
   if (!Number.isSafeInteger(context) || context < 0 || context > 5)
     throw Error('Expected 0–5 lines of context.');
   if (suffix !== undefined && typeof suffix !== 'string') throw Error('Expected a suffix string.');
   function format(file, lines, index, offset) {
     const line = lines[index];
     const match =
-      path.relative(root, file) + ':' + (index + 1) + ': ' + line.slice(offset, offset + 300);
+      label(file) + ':' + (index + 1) + ': ' + line.slice(offset, offset + 300);
     if (!context) return match;
     const around = (start, end) =>
       lines
@@ -398,7 +398,21 @@ async function runShell(root, command, signal, onOutput) {
   });
 }
 
-export async function execute({ root, approve, plan, signal, onOutput }, call) {
+// Files the user attached from outside the project are readable under a name,
+// never by absolute path, and never writable.
+const attachment = /^attached:([^/]+)(?:\/(.*))?$/;
+async function locate(root, mounts, name) {
+  const [, mount, rest] = attachment.exec(name) ?? [];
+  const label = (base, prefix = '') => (file) =>
+    [prefix, path.relative(base, file)].filter(Boolean).join('/');
+  if (!mount) return { file: await resolve(root, name), label: label(root) };
+  if (!mounts || !Object.hasOwn(mounts, mount)) throw Error('No attachment has that name.');
+  const base = mounts[mount];
+  if ((await realpath(base)) !== base) throw Error('This attachment moved. Attach it again.');
+  return { file: rest ? await resolve(base, rest) : base, label: label(base, 'attached:' + mount) };
+}
+
+export async function execute({ root, mounts, approve, plan, signal, onOutput }, call) {
   const name = call.function.name;
   const spec = tools.find((t) => t.function.name === name)?.function.parameters;
   if (!spec) throw Error('Unknown tool.');
@@ -435,15 +449,15 @@ export async function execute({ root, approve, plan, signal, onOutput }, call) {
   if (visible === './') visible = '.';
   else if (visible.startsWith('./')) visible = visible.slice(2);
   if (name !== 'read' && visible.endsWith('/')) visible = visible.slice(0, -1);
-  const file = await resolve(root, visible);
+  const { file, label } = await locate(root, mounts, visible);
   if (name === 'list')
     return crop(
       (await entries(file))
-        .map((e) => path.relative(root, path.join(file, e.name)) + (e.isDirectory() ? '/' : ''))
+        .map((e) => label(path.join(file, e.name)) + (e.isDirectory() ? '/' : ''))
         .sort()
         .join('\n') || '(empty)',
     );
-  if (name === 'search') return search(root, file, a.text, signal, a.context, a.suffix);
+  if (name === 'search') return search(label, file, a.text, signal, a.context, a.suffix);
   if (name === 'read') {
     const start = a.start ?? 1;
     if (!Number.isSafeInteger(start) || start < 1) throw Error('Invalid start line.');
@@ -493,6 +507,7 @@ async function editFiles(root, edits, create, approve, signal) {
     )
       throw Error('Invalid edit.');
     const name = edit.path;
+    if (name.startsWith('attached:')) throw Error('Attachments are read only.');
     if (!byPath.has(name)) {
       const file = await resolve(root, name, create);
       const old = create ? '' : await readText(file);

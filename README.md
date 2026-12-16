@@ -7,14 +7,15 @@ A macOS coding workspace, a companion CLI, and an optional local inference gatew
 Open **Sastakode** in Applications. The signed Apple silicon release includes its own Node.js runtime. The agent runs locally and communicates with the interface through a private pipe.
 
 1. **Try offline demo** creates a temporary project and simulates the model. Review the addition fix, choose **Apply once**, then review the test command and choose **Run once**. Expand the command to see three test results. The edit and checks are real.
-2. **Connect provider** opens Settings. Select Sastakode Pilot and paste your invitation, or enter any combination of OpenRouter, Vercel AI Gateway, DeepSeek API and custom endpoint credentials on one screen. Select a default provider and model, then save. Leave a saved key blank to keep it. The trash button stages removal until you save. Keys are scoped to endpoint URLs in macOS Keychain. The connection indicator shows local configuration. It cannot verify a provider account.
-3. **Test model** opens a fresh temporary project with a prepared request. Check the model picker and click Send to use the configured provider. This can incur charges. The model must be able to call tools. Review each proposed change and command. An ordinary test should only touch `sum.cjs` and run `node test.cjs`.
-4. **Open project** selects a trusted folder. Use Plan for inspection or Build with your chosen permissions. The Files panel lets you preview a file and attach its path to a prompt. Changes shows visible Git changes across the selected project or approved edits in non-Git folders. The command panel runs individual shell commands you enter directly.
+2. **Connect provider** opens **Settings → Providers**. Choose **Connect** beside Sastakode Pilot and paste your invitation, or add OpenRouter, Vercel AI Gateway, DeepSeek API and custom endpoint credentials. Select a default provider and model under **General**, then save. Leave a saved key blank to keep it. **Remove key** takes effect when you save. Keys are scoped to endpoint URLs in macOS Keychain. The connection indicator shows local configuration. It cannot verify a provider account.
+3. **Settings → General → Run test** opens a fresh temporary project with a prepared request. Check the model picker and click Send to use the configured provider. This can incur charges. The model must be able to call tools. Review each proposed change and command. An ordinary test should only touch `sum.cjs` and run `node test.cjs`.
+4. **Open project** selects a trusted folder. Use Plan for inspection or Build with your chosen permissions. A new session is saved and listed after its first message. The Files panel lets you preview a file and attach its path to a prompt. Changes shows visible Git changes across the selected project or approved edits in non-Git folders. The command panel runs individual shell commands you enter directly.
 
 | Action | Shortcut |
 | --- | --- |
 | Open folder / new session | ⌘O / ⌘N |
 | Search session titles or folders | ⌘K |
+| Add files or photos | ⌘U |
 | Toggle sidebar / commands | ⌘B / Control + backtick |
 | Providers, permissions and appearance | ⌘, |
 | Send / insert line break | Return / Shift + Return |
@@ -24,17 +25,31 @@ Sessions, tool results, prior file content for change previews and model context
 
 ### Free models
 
-- **Shared Free** uses the ten-seat pilot. In Settings select **Sastakode Pilot**, paste an invitation and save. Select the model labeled **Free**. Multiple calls may be needed for one coding task. An exhausted allowance stops the run. You can choose another account explicitly.
+- **Shared Free** uses the ten-seat pilot. In **Settings → Providers** connect **Sastakode Pilot**, paste an invitation and save. Choose it under **General**. Select the model labeled **Free**. Multiple calls may be needed for one coding task. An exhausted allowance stops the run. You can choose another account explicitly.
 - **Personal Free** connects directly to OpenRouter. Choose **Sign in with OpenRouter**, approve in the browser and save your choice. Each user has a separate Keychain entry and uses their own account quota. **Disconnect** removes the local copy. Revoke the grant in [OpenRouter](https://openrouter.ai/settings/keys) to invalidate it.
 - Both routes restrict inference to the same allowlist and request zero pricing, with provider fallback disabled. OpenRouter keys can themselves authorize spending. Review the limit during sign-in. The ordinary OpenRouter and Vercel rows remain separate and can incur charges.
+
+### Branches and worktrees
+
+The branch button below the prompt lists local and remote branches. Pick one to switch, or type a new name to create it. Uncommitted work comes with you. If a file conflicts, Git switches nothing and the app names the file. The changed files button beside it opens the Changes panel.
+
+Turn on **New worktree** and choose a starting branch to work in a separate copy. Sending the first message creates a `sasta/…` branch in `~/.sastakode/worktrees`. The session stays listed under its project and can run beside other sessions. Uncommitted project files are not copied. Dependencies such as `node_modules` need installing again. Deleting the session keeps the folder and branch. Remove them with `git worktree remove` when finished.
+
+Git hooks do not run during these changes. Projects that define their own Git filters, such as a local Git LFS setup, do not show branch controls.
+
+### Attachments and commands
+
+The **+** menu adds files, photos and folders, up to ten for each message. You can also drop files on the prompt. Text files can be up to 512 KB and photos up to 5 MB. Project files stay editable. Items from elsewhere are read only, and hidden files and secrets are excluded. Photos need a model that reads images. The app sends them through OpenRouter, Vercel and custom endpoints. The pilot, Personal Free and direct DeepSeek connections are text only here. Stored copies are removed with the session.
+
+Type `/` for `/plan`, `/build`, `/model` and `/clear`.
 
 ### Composer controls
 
 - **Model** switches providers and searches by model name or ID. Arrow keys and Return select a result. The four presets appear first on OpenRouter and Vercel. The picker uses a bundled snapshot of public tool-capable models. Run `node scripts/catalog.mjs` before building to refresh it. Account access and availability may vary.
 - **Thinking effort** starts on Auto to use the provider default. Choices follow the selected provider and model. Custom endpoints must support the requested `reasoning_effort` value.
-- **Permissions** defaults to Ask first for edits and commands. Read only blocks both. Auto edits asks only for commands. Full access requires confirmation in an open session and lets the agent run commands as your Mac user outside the project. Leaving the session revokes further automatic command approvals. Plan always stays read only. The command panel for commands you type yourself works independently.
+- **Permission mode** is in the **+** menu. It defaults to Ask first for edits and commands. Read only blocks both. Auto edits asks only for commands. Full access requires confirmation in an open session and lets the agent run commands as your Mac user outside the project. Leaving the session revokes further automatic command approvals. Plan always stays read only. The command panel for commands you type yourself works independently.
 
-The pilot displays account status and optional feedback. Participant sessions do not show cost or token counts. The gateway enforces limits internally. Existing session limits for direct providers still apply.
+**Settings → Pilot** displays account status and optional feedback. Participant sessions do not show cost or token counts. The gateway enforces limits internally. Existing session limits for direct providers still apply.
 
 ## Build and test the desktop app
 
@@ -58,7 +73,7 @@ node native/provider-smoke.mjs
 
 ## Vercel AI Gateway
 
-Choose **Settings → Providers → Vercel AI Gateway**, enter an [AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys), and save. Use **Test model** to prepare a fresh task. Sending it uses the configured account. All four presets are available. The two Qwen presets use the `alibaba/` namespace on Vercel. Search the composer picker for other models or use **Custom model ID** with an exact ID from the [Vercel catalog](https://ai-gateway.vercel.sh/v1/models).
+Choose **Settings → Providers → Vercel AI Gateway**, enter an [AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys), and save. Use **Run test** in Settings to prepare a fresh task. Sending it uses the configured account. All four presets are available. The two Qwen presets use the `alibaba/` namespace on Vercel. Search the composer picker for other models or use **Custom model ID** with an exact ID from the [Vercel catalog](https://ai-gateway.vercel.sh/v1/models).
 
 The terminal supports `sastakode --provider vercel models` and `sastakode --provider vercel -m qwen4`. Set `AI_GATEWAY_API_KEY` through your shell’s secret manager. This provider uses [Vercel’s coding agent endpoint](https://vercel.com/docs/ai-gateway/coding-agents) directly. The separate local subscription gateway still uses OpenRouter.
 

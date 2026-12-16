@@ -37,6 +37,9 @@ for (const [name, url, file] of [
       name: m.name,
       limit: m.context_length ?? m.context_window ?? null,
       efforts: allowed,
+      ...((m.architecture?.input_modalities ?? m.modalities?.input)?.includes('image')
+        ? { images: true }
+        : {}),
     });
   }
   if (!rows.length) throw Error('No models returned.');
