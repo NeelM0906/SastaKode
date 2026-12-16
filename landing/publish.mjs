@@ -1,4 +1,4 @@
-// Emit only the approved Terminal design. Vercel's CSP requires external scripts.
+// Emit only the approved Terminal design. The site's CSP requires external scripts.
 import {readFileSync,writeFileSync,cpSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
@@ -31,7 +31,7 @@ write('index.html',`<!doctype html>
 ${html}
 <dialog aria-labelledby="about-title">
 <button class="sk-close" aria-label="Close">×</button>
-${fragment('about').replace('<h2>', '<h2 id="about-title">').replace('</details>', '</details><details><summary>How is my email used?</summary><p>We store your email and request date to manage early access and send your invitation. Submitting a request does not guarantee a place.</p></details>')}
+${fragment('about').replace('https://sastakode-pilot.vercel.app/privacy.html', '/privacy.html').replace('<h2>', '<h2 id="about-title">').replace('</details>', '</details><details><summary>How is my email used?</summary><p>We store your email and request date to manage early access and send your invitation. Submitting a request does not guarantee a place.</p></details>')}
 </dialog>
 </div></div></div>
 </body></html>`);

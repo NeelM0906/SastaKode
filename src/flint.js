@@ -1,11 +1,11 @@
-import {freeModels} from './free.js';
+import { knownModel } from './models.js';
 
 // Some small models default to serial terminal exploration even for literal
 // searches. Start implementation work with the structured project tools.
 // A request for commands, a plan, and non-implementation chats keep their
 // normal tools. Never grant a permission here.
 export function flintWorkflow(model, prompt, plan) {
-  if(model!==freeModels.flint || plan ||
+  if(knownModel(model)!=='flint' || plan ||
     !/\b(fix|implement|repair|resolve|change|refactor|update|add|correct|modify|remove)\b/i.test(prompt) ||
     /\b(terminal|command|shell|bash|first run|run first|before (?:editing|making changes))\b/i.test(prompt))return null;
   let edited=false;

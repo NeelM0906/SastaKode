@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { mkdtemp, realpath, writeFile, readFile, rm, symlink } from 'node:fs/promises';
 import { session, runTurn } from '../src/agent.js';
 import { execute } from '../src/tools.js';
-import { models, complete } from '../src/provider.js';
+import { complete } from '../src/provider.js';
+import { complete as direct, models, router, vercel } from '../dev/direct.js';
+import { freeModels } from '../cloud/lib/free.js';
 import { scripted, fixture } from '../src/demo.js';
 
 async function project(t) {
@@ -25,7 +27,7 @@ function response(message, usage) {
     usage,
   });
 }
-const config = { base: 'https://api.deepseek.com/v1', key: 'test-secret' };
+const config = { base: 'https://service.invalid/v1', key: 'test-secret' };
 const batch = call('batch_edit', {
   edits: [
     { path: 'index.js', before: 'version = 1', after: 'version = 2' },
@@ -33,7 +35,7 @@ const batch = call('batch_edit', {
   ],
 });
 
-test('Direct Flash goes through streamed tool calls, approval, cache accounting and a follow-up', async (t) => {
+test('Flash goes through streamed tool calls, approval, cache accounting and a follow-up', async (t) => {
   const root = await project(t);
   await writeFile(join(root, 'AGENTS.md'), 'Use the existing test style.');
   const state = session();
@@ -44,8 +46,8 @@ test('Direct Flash goes through streamed tool calls, approval, cache accounting 
   t.mock.method(globalThis, 'fetch', async (url, request) => {
     const payload = JSON.parse(request.body);
     prompts.push(payload);
-    assert.equal(url, 'https://api.deepseek.com/v1/chat/completions');
-    assert.equal(payload.model, 'deepseek-flash');
+    assert.equal(url, 'https://service.invalid/v1/chat/completions');
+    assert.equal(payload.model, 'flash');
     assert.equal(request.headers.authorization, 'Bearer test-secret');
     assert.equal(payload.messages[0].role, 'system');
     assert.doesNotMatch(payload.messages[0].content, /existing test style/);
@@ -97,7 +99,7 @@ test('Direct Flash goes through streamed tool calls, approval, cache accounting 
   await runTurn(state, 'Update version.', {
     root,
     config,
-    model: models.flash,
+    model: 'flash',
     signal: new AbortController().signal,
     write: (text) => answers.push(text),
     onEvent: (e) => events.push(e),
@@ -236,14 +238,14 @@ test('unsupported stream options fall back only on explicit validation errors', 
   assert.equal(result.content, 'Answer');
 });
 
-test('provider errors omit credentials and do not trigger a retry', async (t) => {
+test('service errors omit credentials and do not trigger a retry', async (t) => {
   const mock = t.mock.method(globalThis, 'fetch', async () =>
     Response.json({ error: { message: 'Error with test-secret' } }, { status: 401 }),
   );
   await assert.rejects(
     complete(
       config,
-      { model: models.flash },
+      { model: 'flash' },
       new AbortController().signal,
       () => {},
       () => {},
@@ -322,20 +324,19 @@ test('resume after a failed follow-up retains committed tool results without orp
   assert.equal(state.turns.length, 2);
 });
 
-test('OpenRouter accepts large valid batches and retains reasoning without duplicate fields', async t => {
-  const { router } = await import('../src/provider.js');
+test('direct access accepts large valid batches and retains reasoning without duplicate fields', async t => {
   const tools = Array.from({ length: 83 }, (_, i) => call('list', { path: '.' }, 'read-' + i));
   const controller = new AbortController();
   t.mock.method(globalThis, 'fetch', async (_, request) => {
     assert.equal(request.signal, controller.signal);
     return response({ reasoning: 'state', tool_calls: tools }, { cost: 0 });
   });
-  const result = await complete({ base: router }, { model: models.flash },
+  const result = await direct({ base: router }, { model: models.flash },
     controller.signal, () => {}, () => {});
   assert.deepEqual(result.tool_calls, tools);
   assert.equal(result.reasoning_content, 'state');
   tools[82].id = tools[0].id;
-  await assert.rejects(complete({ base: router }, { model: models.flash },
+  await assert.rejects(direct({ base: router }, { model: models.flash },
     controller.signal, () => {}, () => {}), /Invalid tool call batch/);
 });
 
@@ -349,12 +350,22 @@ test('an invalid explicit step budget fails before any inference', async t => {
   }
 });
 
-test('only verified OpenRouter model paths opt in to larger output', async () => {
-  const { outputLimit, router, vercel } = await import('../src/provider.js');
-  const { freeModels, personal } = await import('../src/free.js');
-  assert.equal(outputLimit(router, models.flash), 32000);
-  assert.equal(outputLimit(router, freeModels.flint), 32000);
-  assert.equal(outputLimit(personal, freeModels.flint), 32000);
-  assert.equal(outputLimit(router, 'custom/small'), 8192);
-  assert.equal(outputLimit(vercel, models.flash), 8192);
+test('direct access maps public names and effort for each supplier', async (t) => {
+  let sent;
+  t.mock.method(globalThis, 'fetch', async (_, request) => {
+    sent = JSON.parse(request.body);
+    return response({ content: 'ok' }, { cost: 0 });
+  });
+  const signal = new AbortController().signal;
+  const run = async (base, model) => {
+    await direct({ base }, { model, max_tokens: 8192, reasoning_effort: 'high' }, signal, () => {}, () => {});
+    return sent;
+  };
+  // Only verified routes opt in to larger output.
+  assert.deepEqual(await run(router, 'flash').then((b) => [b.model, b.max_tokens, b.reasoning.effort]), [models.flash, 32000, 'high']);
+  assert.equal((await run(router, freeModels.flint)).max_tokens, 32000);
+  assert.equal((await run(router, 'custom/small')).max_tokens, 8192);
+  assert.equal((await run(vercel, 'flash')).max_tokens, 8192);
+  const deepseek = await run('https://api.deepseek.com/v1', 'flash');
+  assert.deepEqual([deepseek.model, deepseek.thinking, deepseek.reasoning_effort], ['deepseek-flash', { type: 'enabled' }, 'high']);
 });

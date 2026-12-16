@@ -17,11 +17,11 @@ function setup(){
  const users=op('issue',{count:10}).invites.map(row=>join(s,row.invite,now));
  return {s,users,op};
 }
-test('desktop and cloud share a maximum of five approved free-only IDs',()=>{
- assert.equal(readFileSync(new URL('../../src/free.js',import.meta.url),'utf8'),readFileSync(new URL('../lib/free.js',import.meta.url),'utf8'));
+test('public and released-client names map to approved free-only IDs, nothing else',()=>{
  assert(Object.keys(freeModels).length<=5);
  for(const id of Object.values(freeModels)) assert(id.endsWith(':free'));
- for(const id of ['flint','recursive/flint-v1.1','x:free','openrouter/free'])assert.throws(()=>validateFree({...input,model:id}));
+ for(const name of ['flint',model])assert.equal(validateFree({...input,model:name}).body.model,model);
+ for(const id of ['recursive/flint-v1.1','x:free','openrouter/free','toString',{}])assert.throws(()=>validateFree({...input,model:id}));
  const {body}=validateFree({...input,models:['other'],plugins:['web'],provider:{allow_fallbacks:true}});
  assert.equal(body.provider.allow_fallbacks,false);
  assert.equal(body.provider.max_price.prompt,0);

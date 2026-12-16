@@ -164,7 +164,7 @@ function skippedToast(list) {
       names.slice(0, 3).join(', ') +
       (names.length > 3 ? ' and ' + (names.length - 3) + ' more' : '') +
       '. ' +
-      (reasons.size === 1 ? list[0].reason : 'Attach photos up to 5 MB, text files up to 512 KB, or folders.'),
+      (reasons.size === 1 ? list[0].reason : 'Attach text files up to 512 KB, or folders.'),
   );
 }
 const readFile = (file) =>
@@ -186,7 +186,7 @@ async function dropFiles(transfer) {
     if (!file) continue;
     if (folder) held.push({ name: file.name, reason: 'Use Add folder in the + menu for folders.' });
     else if (file.size > 5 * 1024 * 1024)
-      held.push({ name: file.name, reason: 'Attach photos up to 5 MB, text files up to 512 KB, or folders.' });
+      held.push({ name: file.name, reason: 'Attach text files up to 512 KB, or folders.' });
     else
       await readFile(file).then(
         (data) => files.push(data),
@@ -297,7 +297,7 @@ function plusMenu(anchor) {
   popup(
     'plus',
     anchor,
-    row('pickFiles', 'paperclip', 'Add files or photos', '', '<kbd>⌘ U</kbd>') +
+    row('pickFiles', 'paperclip', 'Add files', '', '<kbd>⌘ U</kbd>') +
       row('pickDir', 'folder', 'Add folder') +
       row('slash', 'square-slash', 'Slash commands') +
       '<button id="flyRow" aria-haspopup="true" aria-expanded="false"' +

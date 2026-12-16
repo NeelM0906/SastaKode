@@ -3,7 +3,7 @@
   "version": "0.4.1",
   "private": true,
   "type": "module",
-  "description": "A macOS and terminal coding agent with a metered OpenRouter gateway",
+  "description": "A macOS and terminal coding agent",
   "bin": {
     "sastakode": "./src/cli.js"
   },

@@ -1,84 +1,16 @@
-import { personal, freePolicy, freeModels } from './free.js';
 import { createParser } from 'eventsource-parser';
 
-export const models = {
-  flash: 'deepseek/deepseek-v4.1-flash-1214',
-  qwen4: 'qwen/qwen4-35b-a3b',
-  qwen38: 'qwen/qwen3.8-27b',
-  inkling: 'thinkingmachines/inkling-2-mini',
-};
-export const router = 'https://openrouter.ai/api/v1';
-
-// Keep the conservative fallback for unverified endpoints and smaller models.
-export function outputLimit(base, model) {
-  if (base === router && model === models.flash) return 32000;
-  if ((base === router || base === personal) && model === freeModels.flint) return 32000;
-  return 8192;
-}
-
-export const vercel = 'https://ai-gateway.vercel.sh/coding-agent/v1';
-export const vercelModels = {
-  ...models,
-  qwen4: 'alibaba/qwen4-35b-a3b',
-  qwen38: 'alibaba/qwen3.8-27b',
-};
-
-function isVercel(base) {
-  return base === vercel || base === 'https://ai-gateway.vercel.sh/v1';
-}
-
-export function modelsAt(base) {
-  return isVercel(base?.replace(/\/+$/, '')) ? vercelModels : models;
-}
-
-function providerMessage(reason, key) {
+// Transport for the hosted Sastakode service. It sends public model names and
+// has no knowledge of where a model runs.
+function serviceMessage(reason, key) {
   if (typeof reason !== 'string') return '';
-  // Some upstream errors include account balances or exact request sizes.
+  // Some errors include account balances or exact request sizes.
   if (/\d/.test(reason) && /tokens?\b|\$|\b(usd|credits?|cost|balance|spend)\b/i.test(reason))
-    return 'The provider declined the request. Check your account or try a shorter prompt.';
+    return 'Sastakode declined the request. Check your account status or try a shorter prompt.';
   return (key ? reason.replaceAll(key, '[redacted]') : reason).slice(0, 350);
 }
 
-export function connection(env = process.env) {
-  const url = new URL(env.SASTAKODE_BASE_URL || router);
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if (
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    !(url.protocol === 'https:' || (local && url.protocol === 'http:'))
-  ) {
-    throw Error(
-      'Use an HTTPS base URL or HTTP on loopback, without credentials or query parameters.',
-    );
-  }
-  const base = url.href.replace(/\/+$/, '');
-  const keyName =
-    base === router
-      ? 'OPENROUTER_API_KEY'
-      : isVercel(base)
-        ? 'AI_GATEWAY_API_KEY'
-        : 'SASTAKODE_API_KEY';
-  const key =
-    env[keyName] ||
-    (base === 'https://ai-gateway.vercel.sh/v1' ? env.SASTAKODE_API_KEY : undefined);
-  if (!key && !local) throw Error('Set ' + keyName + ' or run sastakode demo.');
-  return { base, key };
-}
-
 export async function request({ base, key }, payload, signal) {
-  if (base === personal) {
-    // No raw request pass-through on OAuth keys. Only fixed model IDs,
-    // text chat and local function tools can use this credential.
-    const {model,messages,tools,max_tokens}=payload;
-    if (!Array.isArray(messages) || messages.some(m=>m.content!==null&&m.content!==undefined&&typeof m.content!=='string') ||
-        (tools && (!Array.isArray(tools)||tools.some(t=>t.type!=='function'))))
-      throw Error('Only text and local tools are supported on Free.');
-    payload={model,messages,tools,max_tokens:Math.min(outputLimit(base, model),max_tokens||8192),stream:true,
-      stream_options:{include_usage:true},provider:freePolicy(model)};
-    base=router;
-  }
   const headers = { 'content-type': 'application/json' };
   if (key) headers.authorization = 'Bearer ' + key;
   const response = await fetch(base + '/chat/completions', {
@@ -89,12 +21,10 @@ export async function request({ base, key }, payload, signal) {
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
-    const reason = providerMessage((await response.json().catch(() => null))?.error?.message, key);
+    const reason = serviceMessage((await response.json().catch(() => null))?.error?.message, key);
     throw Object.assign(
-      Error('Provider HTTP ' + response.status + (reason ? ' · ' + reason : '')),
-      {
-        status: response.status,
-      },
+      Error(reason || 'Sastakode could not complete this request (HTTP ' + response.status + ').'),
+      { status: response.status },
     );
   }
   return response;
@@ -123,22 +53,9 @@ export async function* events(response) {
 }
 
 export async function complete(config, payload, signal, onText, onUsage) {
-  const direct = new URL(config.base).origin === 'https://api.deepseek.com';
-  const gateway = isVercel(config.base);
-  const preset = gateway && Object.keys(models).find((k) => models[k] === payload.model);
-  const model = preset
-    ? vercelModels[preset]
-    : direct && payload.model === models.flash
-      ? 'deepseek-flash'
-      : payload.model;
-  if (gateway && !model.includes('/')) throw Error('Vercel AI Gateway needs a provider/model ID.');
-  if (direct && Object.values(models).includes(model))
-    throw Error('Select Flash or a direct DeepSeek model ID for this endpoint.');
-  // A flowing OpenRouter response may spend minutes in reasoning. Keep
-  // caller cancellation live without terminating a healthy stream.
-  const timeout = (config.base === router || config.base === personal || config.transport === router)
+  const timeout = config.timeout === false
     ? signal : AbortSignal.any([signal, AbortSignal.timeout(210000)]);
-  const body = { ...payload, model, stream: true };
+  const body = { ...payload, stream: true };
   let response;
   try {
     response = await request(config, { ...body, stream_options: { include_usage: true } }, timeout);
@@ -152,23 +69,14 @@ export async function complete(config, payload, signal, onText, onUsage) {
   const message = { role: 'assistant', content: '' };
   const calls = new Map();
   const reasoning = new Map();
-  let finish, usage, gatewayCost;
+  let finish, usage, cost;
   for await (const event of events(response)) {
     if (event.error)
       throw Error(
-        providerMessage(event.error.message, config.key) || 'Provider failed during generation.',
+        serviceMessage(event.error.message, config.key) || 'Sastakode was interrupted during generation.',
       );
     if (event.usage) usage = event.usage;
-    if (gateway) {
-      const cost =
-        event.usage?.cost ??
-        event.providerMetadata?.gateway?.cost ??
-        event.provider_metadata?.gateway?.cost;
-      if (typeof cost === 'number' || (typeof cost === 'string' && cost.trim() !== '')) {
-        const amount = Number(cost);
-        if (Number.isFinite(amount) && amount >= 0) gatewayCost = amount;
-      }
-    }
+    cost = config.cost?.(event) ?? cost;
     const choice = event.choices?.[0];
     if (!choice) continue;
     const delta = choice.delta ?? choice.message ?? {};
@@ -203,9 +111,7 @@ export async function complete(config, payload, signal, onText, onUsage) {
     }
     if (choice.finish_reason) finish = choice.finish_reason;
   }
-  onUsage(gatewayCost === undefined ? usage : { ...usage, cost: gatewayCost });
-  if (config.base===personal && !(usage?.cost===0||usage?.cost==='0'))
-    throw Error('Could not verify free inference. No tools were executed.');
+  onUsage(cost === undefined ? usage : { ...usage, cost });
   if (finish === 'length') throw new OutputLimitError();
   if (!['stop', 'tool_calls'].includes(finish))
     throw Error('Incomplete model response (' + (finish || 'no finish reason') + ').');

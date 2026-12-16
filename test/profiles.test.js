@@ -5,22 +5,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { session, runTurn } from '../src/agent.js';
 import { modelProfile } from '../src/profiles.js';
-import { models, vercelModels, router, vercel } from '../src/provider.js';
+import { models } from '../src/models.js';
 import { capacities } from '../src/choices.js';
 import { execute } from '../src/tools.js';
 
-test('model profiles use exact IDs and keep unknown endpoints conservative', () => {
-  const seen = new Set();
-  for (const family of Object.keys(models)) {
-    const profile = modelProfile(models[family], router);
-    assert.equal(profile.instruction, modelProfile(vercelModels[family], vercel).instruction);
-    assert.ok(profile.instruction.length > 0);
-    seen.add(profile.instruction);
+test('every public model has its own guidance and unknown names stay conservative', () => {
+  const seen = new Set(Object.keys(models).map((id) => modelProfile(id).instruction));
+  assert.equal(seen.size, Object.keys(models).length);
+  assert.ok(!seen.has('') && !seen.has(undefined));
+  for (const id of ['vendor/other', 'toString', undefined]) {
+    assert.equal(modelProfile(id).chars, capacities.chars);
+    assert.equal(modelProfile(id).instruction, '');
   }
-  assert.equal(seen.size, 4);
-  assert.equal(modelProfile('vendor/other', 'https://example.com/v1').chars, capacities.chars);
-  assert.equal(modelProfile('vendor/other', router).chars, capacities.chars);
-  assert.equal(modelProfile('qwen/qwen4-35b-a3b-mock', router).instruction, '');
 });
 test('agent retains an early decision across ten large turns without repeating tool definitions', async () => {
   const state = session();
@@ -29,8 +25,8 @@ test('agent retains an early decision across ten large turns without repeating t
     const next = 'turn-' + i + ' ' + String(i).repeat(81000);
     prompts.push(next);
     await runTurn(state, next, {
-      model: models.flash,
-      config: { base: router },
+      model: 'flash',
+      config: {},
       signal: AbortSignal.timeout(5000),
       async generate(_, payload, _s, _out, usage) {
         assert.deepEqual(

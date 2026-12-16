@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { execute, clean } from '../src/tools.js';
-import { connection, events } from '../src/provider.js';
+import { connection, events } from '../dev/direct.js';
 import { runTurn, session } from '../src/agent.js';
-import { Ledger } from '../src/gateway.js';
+import { Ledger } from '../dev/gateway.js';
 
 async function project(t) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'sasta-test-')));

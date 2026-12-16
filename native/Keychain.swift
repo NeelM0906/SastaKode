@@ -21,15 +21,15 @@ final class Keychain {
             return result
         }
         let key = message["key"] as? String
-        guard ["get", "has", "save", "delete"].contains(action), action != "save" || key?.isEmpty == false else {
+        guard ["get", "save", "delete", "prune"].contains(action), action != "save" || key?.isEmpty == false else {
             result["error"] = "Invalid credential action."
             return result
         }
         #if SMOKE
         switch action {
-        case "has": result["key"] = memory[base] != nil
         case "save": memory[base] = key
         case "delete": memory[base] = nil
+        case "prune": memory = memory.filter { $0.key == base }
         default: result["key"] = memory[base]
         }
         #else
@@ -40,19 +40,32 @@ final class Keychain {
         ]
         var status: OSStatus
         switch action {
-        case "has":
-            var query = account
-            query[kSecReturnAttributes as String] = true
-            query[kSecMatchLimit as String] = kSecMatchLimitOne
-            var metadata: CFTypeRef?
-            status = SecItemCopyMatching(query as CFDictionary, &metadata)
-            result["key"] = status == errSecSuccess
+        case "prune":
+            // Delete keys earlier versions saved for other endpoints. Match by
+            // account name only, without reading any stored secret.
+            let query: [String:Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service,
+                kSecReturnAttributes as String: true,
+                kSecMatchLimit as String: kSecMatchLimitAll
+            ]
+            var found: CFTypeRef?
+            status = SecItemCopyMatching(query as CFDictionary, &found)
+            for item in found as? [[String:Any]] ?? [] {
+                guard let name = item[kSecAttrAccount as String] as? String, name != base else { continue }
+                let removed = SecItemDelete([
+                    kSecClass as String: kSecClassGenericPassword,
+                    kSecAttrService as String: service,
+                    kSecAttrAccount as String: name
+                ] as CFDictionary)
+                if removed != errSecSuccess && removed != errSecItemNotFound { status = removed }
+            }
         case "save":
             let value: [String:Any] = [kSecValueData as String: Data(key!.utf8)]
             status = SecItemUpdate(account as CFDictionary, value as CFDictionary)
             if status == errSecItemNotFound {
                 var item = account.merging(value) { _, new in new }
-                item[kSecAttrLabel as String] = "Sastakode · " + base
+                item[kSecAttrLabel as String] = "Sastakode"
                 status = SecItemAdd(item as CFDictionary, nil)
             }
         case "delete":

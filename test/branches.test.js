@@ -8,8 +8,7 @@ import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { Desktop } from '../src/desktop.js';
 import { slug } from '../src/branches.js';
-import { pilot } from '../src/pilot.js';
-import { router } from '../src/provider.js';
+import { models } from '../src/models.js';
 
 async function setup(t) {
   const top = await realpath(await mkdtemp(join(tmpdir(), 'sasta-branch-')));
@@ -38,8 +37,7 @@ async function setup(t) {
         bus.emit(event.type, event);
       },
       async (base, action) => (action === 'get' ? 'fixture-key' : undefined),
-      undefined,
-      join(top, 'trees'),
+      { worktrees: join(top, 'trees') },
     );
   let app = make();
   t.after(() => app.close());
@@ -349,6 +347,9 @@ test('a link to a secret cannot be attached', async (t) => {
 test('photos reach capable models, stay out of saved history and are removed with the session', async (t) => {
   const h = await setup(t);
   const { send, last, root, top } = h;
+  // No hosted model reads photos yet. Turn it on for one model.
+  models.flash.images = true;
+  t.after(() => delete models.flash.images);
   await send('new', { root });
   await send('attachData', {
     files: [
@@ -363,11 +364,11 @@ test('photos reach capable models, stay out of saved history and are removed wit
   assert.deepEqual(skipped.map((s) => s.name), ['spec.pdf', '.env']);
   const attachments = items.map(({ key }) => ({ key, thumb: 'javascript:bad' }));
   const requests = model(t);
-  await assert.rejects(send('send', { text: 'See', base: pilot, model: 'flash', attachments }), /cannot read photos/);
+  await assert.rejects(send('send', { text: 'See', model: 'qwen4', attachments }), /cannot read photos/);
   assert.equal(requests.length, 0);
-  await send('send', { text: 'See', base: router, model: 'flash', attachments });
+  await send('send', { text: 'See', model: 'flash', attachments });
   await finish(h.app);
-  await send('send', { text: 'Again', base: router, model: 'flash' });
+  await send('send', { text: 'Again', model: 'flash' });
   await finish(h.app);
   for (const [i, request] of requests.entries()) {
     const message = request.messages.find((m) => Array.isArray(m.content));
@@ -383,4 +384,42 @@ test('photos reach capable models, stay out of saved history and are removed wit
   await send('delete');
   await new Promise((r) => setTimeout(r, 50));
   await assert.rejects(access(folder));
+});
+test('photos are refused by name while no model reads them', async (t) => {
+  const { send, last, root } = await setup(t);
+  await send('new', { root });
+  await send('attachData', {
+    files: [
+      { name: 'shot.png', data: png.toString('base64') },
+      { name: 'note.md', data: Buffer.from('kept').toString('base64') },
+    ],
+  });
+  assert.deepEqual(last('attached').items.map((i) => i.name), ['note.md']);
+  assert.deepEqual(last('attached').skipped, [{ name: 'shot.png', reason: 'Photos are not supported yet.' }]);
+});
+test('sessions from the provider-era build keep their worktree, files and place after migration', async (t) => {
+  const h = await setup(t);
+  const old = {
+    ...h.app.build(h.root, false, 'Old work'),
+    id: 'old',
+    base: 'https://example.invalid/v1',
+    model: 'qwen/qwen3.8-27b',
+    effort: 'xhigh',
+    worktree: { branch: 'sasta/old', from: 'main', project: join(h.top, 'origin') },
+    mounts: { 'error.log': join(h.top, 'error.log') },
+    items: [{ kind: 'user', text: 'Hi', files: [{ kind: 'text', name: 'error.log' }] }],
+  };
+  old.agent.turns = [[{ role: 'user', content: 'Hi', photos: ['x.png'] }]];
+  h.app.store(old);
+  h.app.meta('settings', { base: 'https://example.invalid/v1', model: 'qwen/qwen3.8-27b', theme: 'dark', permission: 'edits', budget: 2, customBase: '' });
+  h.app.meta('version', 1);
+  await h.restart();
+  const [project] = h.last('state').projects;
+  assert.equal(project.root, join(h.top, 'origin'));
+  assert.equal(project.sessions[0].worktree, 'sasta/old');
+  const data = h.app.get('old');
+  assert.ok(!('base' in data));
+  assert.deepEqual([data.model, data.effort, data.agent.turns], ['qwen38', 'auto', []]);
+  assert.deepEqual([data.mounts, data.items], [old.mounts, old.items]);
+  assert.deepEqual(h.app.settings, { model: 'qwen38', theme: 'dark', permission: 'edits' });
 });

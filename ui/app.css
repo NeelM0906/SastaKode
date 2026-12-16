@@ -1094,8 +1094,7 @@ dialog select:focus {
   margin: 0 0 5px;
   color: var(--text);
 }
-.filter,
-.routes {
+.filter {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1116,34 +1115,10 @@ dialog select:focus {
   color: var(--ink);
   padding: 3px 0;
 }
-.routes {
-  background: var(--side);
-  border-radius: 8px;
-  padding: 3px;
-  gap: 1px;
-  margin: 0 4px 6px;
-}
-#popover .routes button {
-  flex: 1;
-  width: auto;
-  font-size: 12px;
-  color: var(--sub);
-  justify-content: center;
-  min-height: 26px;
-  padding: 4px 7px;
-}
-#popover .routes .on {
-  background: var(--bg);
-  color: var(--ink);
-  box-shadow: var(--shadow);
-}
 #modelList {
-  height: min(300px, 40vh);
+  max-height: min(300px, 40vh);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 4px;
-  padding-bottom: 4px;
 }
 #modelList .slot {
   width: 16px;
@@ -1178,9 +1153,6 @@ dialog select:focus {
     display: none;
   }
 }
-#popover .routes { flex-wrap:wrap; }
-#popover .routes button { padding:4px; font-size:11px; }
-
 /* Branch and worktree menu */
 #meta #place {
   color: var(--text);
@@ -1473,14 +1445,6 @@ dialog.wide .dialoghead h2 {
   font-weight: 500;
   display: block;
 }
-.setting strong em {
-  font: 11px -apple-system, sans-serif;
-  color: var(--sub);
-  border: 1px solid var(--stroke);
-  border-radius: 5px;
-  padding: 1px 5px;
-  margin-left: 5px;
-}
 .setting small {
   display: block;
   margin-top: 3px;
@@ -1555,12 +1519,6 @@ button.outline {
   color: var(--ink);
   font-size: 13px;
 }
-.detail button {
-  height: 35px;
-}
-.detail input:disabled::placeholder {
-  color: var(--red);
-}
 .rate {
   display: flex;
   gap: 6px;
@@ -1568,6 +1526,12 @@ button.outline {
 }
 .rate .on {
   background: var(--active);
+}
+.textlink {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  text-decoration: underline;
 }
 .footnote {
   margin-top: 18px;

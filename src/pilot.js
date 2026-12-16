@@ -1,3 +1,4 @@
+// The only endpoint a released client contacts.
 export const pilot = 'https://sastakode-pilot.vercel.app/v1';
 
 const TIMEOUT = 20000;
@@ -14,15 +15,24 @@ function safeError(error, signal) {
   return fail('Pilot request failed.');
 }
 
-async function send(fetcher, path, options) {
+// Fixed text only. Server responses are never echoed into the interface.
+const redeemErrors = {
+  401: 'This invitation code is invalid or expired.',
+  409: 'This invitation was already used. Ask your inviter for a replacement.',
+  503: 'Activation is paused right now. Please try again later.',
+};
+
+async function send(fetcher, base, path, options) {
   const signal = AbortSignal.timeout(TIMEOUT);
   let response;
   try {
-    response = await fetcher(pilot + path, { ...options, signal, redirect: 'error' });
+    response = await fetcher(base + path, { ...options, signal, redirect: 'error' });
   } catch (error) {
     throw safeError(error, signal);
   }
   if (!response || typeof response.ok !== 'boolean') throw fail('Pilot request failed.');
+  if (!response.ok && path === '/redeem' && Object.hasOwn(redeemErrors, response.status))
+    throw fail(redeemErrors[response.status]);
   if (!response.ok) throw fail(`Pilot request failed with status ${Number(response.status) || 0}.`);
   return response;
 }
@@ -98,14 +108,14 @@ function checkUsage(data) {
   return { id: data.id, end: data.end, paused: data.paused };
 }
 
-export async function pilotRequest(action, value, fetcher = fetch) {
+export async function pilotRequest(action, value, fetcher = fetch, base = pilot) {
   const request =
     action === 'redeem' ? redeem(value)
     : action === 'models' ? { ...usage(value), path: '/models' }
     : action === 'usage' ? usage(value)
     : action === 'feedback' ? feedback(value)
     : (() => { throw fail('Unknown pilot action.'); })();
-  const response = await send(fetcher, request.path, request.options);
+  const response = await send(fetcher, base, request.path, request.options);
   if (action === 'models') {
     const result=await readJson(response);
     if(!Array.isArray(result?.data))throw fail('Pilot returned an invalid model list.');

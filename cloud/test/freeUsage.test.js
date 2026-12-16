@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quota } from '../src/freeUsage.js';
+import { quota } from '../lib/freeUsage.js';
 
 function payload(overrides = {}) {
   return {

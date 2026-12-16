@@ -100,7 +100,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         let file = group("File")
         file.addItem(withTitle: "New Session", action: #selector(newSession), keyEquivalent: "n").target = self
         file.addItem(withTitle: "Open Folder…", action: #selector(pickFolder), keyEquivalent: "o").target = self
-        file.addItem(withTitle: "Add Files or Photos…", action: #selector(addFiles), keyEquivalent: "u").target = self
+        file.addItem(withTitle: "Add Files…", action: #selector(addFiles), keyEquivalent: "u").target = self
         file.addItem(.separator())
         file.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         let edit = group("Edit")
@@ -163,6 +163,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
         switch type {
         case "drag": window.dragTitle()
         case "pilotDownload": NSWorkspace.shared.open(URL(string: "https://sastakode-pilot.vercel.app/download.html")!)
+        case "privacy": NSWorkspace.shared.open(URL(string: "https://sastakode-pilot.vercel.app/privacy.html")!)
         case "pickFolder": pickFolder()
         case "pickAttachments":
             guard let session = body["id"] as? String else { return }

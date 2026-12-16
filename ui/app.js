@@ -1,17 +1,6 @@
 'use strict';
-const pilot = 'https://sastakode-pilot.vercel.app/v1';
-const personal = 'https://openrouter.ai/api/v1/free';
-const endpoint = 'https://openrouter.ai/api/v1';
-const vercel = 'https://ai-gateway.vercel.sh/coding-agent/v1';
-const deepseek = 'https://api.deepseek.com';
-const models = {
-  flash: 'DeepSeek V4.1 Flash',
-  qwen4: 'Qwen4 35B A3B',
-  qwen38: 'Qwen3.8 27B',
-  inkling: 'Inkling 2 Mini',
-};
-const modelName = (k) => (Object.hasOwn(models, k) ? models[k] : catalog[route]?.find(m=>m.id===k)?.name || k);
-let settings = { base: endpoint, model: 'flash', hasKey: false };
+const modelName = (k) => infoFor(k)?.name || k;
+let settings = { model: 'flash', connected: false };
 let projects = [],
   activeId = null,
   session = null,
@@ -61,16 +50,6 @@ function fit() {
   send.innerHTML = icon(busy ? 'square' : 'arrow-up', 17);
   send.classList.toggle('stop', !!busy);
 }
-function isLocal(base) {
-  try {
-    return ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(base).hostname);
-  } catch {
-    return false;
-  }
-}
-function connected() {
-  return available(route);
-}
 const homeProject = () => ({ demo: session.demo, root: session.project });
 function projectName(p) {
   return p?.demo ? 'Practice project' : basename(p?.root);
@@ -119,11 +98,11 @@ function sidebar() {
   node.scrollTop = scroll;
   $('#nav [data-act=newSession]').classList.toggle('on', !!session && !listed());
   $('#connection').innerHTML =
-    icon(connected() ? 'plug' : 'key-round') +
+    icon(settings.connected ? 'plug' : 'key-round') +
     '<span class="cut">' +
-    (connected() ? (isLocal(route) ? 'Local endpoint' : hostName(route)) : 'Connect provider') +
+    (settings.connected ? 'Sastakode connected' : 'Activate Sastakode') +
     '</span><i class="status ' +
-    (connected() ? 'on' : '') +
+    (settings.connected ? 'on' : '') +
     '"></i>';
 }
 // A session joins the sidebar once its first message is sent.
@@ -164,14 +143,10 @@ function controls() {
   $('#model').innerHTML =
     icon('box', 15) +
     '<span class="cut">' +
-    esc(
-      infoFor(route, model)?.name && !Object.hasOwn(models, model)
-        ? infoFor(route, model).name
-        : modelName(model),
-    ) +
+    esc(modelName(model)) +
     '</span>' +
     icon('chevron-down', 12);
-  $('#model').title = hostName(route) + ' · ' + (infoFor(route, model)?.id || model);
+  $('#model').title = 'Model · ' + modelName(model);
   drawChoices();
   $('#mode').disabled = $('#model').disabled = !!session?.busy;
   $('#attached').innerHTML = attachments();
@@ -317,7 +292,6 @@ function showSession(s) {
     if (session && !session.demo && drafts.has(draftKey)) {
       draft().choices = {
         mode,
-        route,
         model,
         effort,
         permission: permission === 'full' ? 'ask' : permission,
@@ -339,17 +313,11 @@ function showSession(s) {
     $('#terminal').hidden = true;
     if (!carry) {
       mode = s?.plan ? 'plan' : 'build';
-      route =
-        s?.base && [endpoint, personal, pilot, vercel, deepseek, settings.customBase].includes(s.base)
-          ? s.base
-          : settings.base;
-      model = s?.base === route ? s.model : settings.model;
-      effort = s?.base === route ? s.effort || 'auto' : 'auto';
+      model = usable(s?.model ?? settings.model);
+      effort = s?.effort || 'auto';
       permission = s?.permission === 'full' ? 'ask' : s?.permission || settings.permission || 'ask';
       const pending = draft().choices;
-      if (pending && [endpoint, personal, pilot, vercel, deepseek, settings.customBase].includes(pending.route)) {
-        ({ mode, route, model, effort, permission } = pending);
-      }
+      if (pending) ({ mode, model, effort, permission } = pending);
     }
   }
   const moved = arrived || session?.root !== s?.root;
@@ -375,7 +343,7 @@ function submit() {
   const text = promptEl.value.trim();
   if (!text || sending || !ready) return;
   if (!session) return post('pickFolder');
-  if (!connected()) return showSettings('providers');
+  if (!settings.connected) return showSettings('account');
   const refs = draft().files;
   const full = refs.length
     ? 'Review these project files first: ' +
@@ -390,7 +358,6 @@ function submit() {
     text: full,
     plan: mode === 'plan',
     model,
-    base: route,
     effort,
     permission,
     attachments: draft().uploads.map(({ key, thumb }) => ({ key, thumb })),
@@ -430,11 +397,9 @@ function stream(text) {
 window.receive = (msg) => {
   switch (msg.type) {
     case 'catalog':
-      catalog = msg.lists;
-      if (page === 'settings') {
-        chooseDefault(pref.provider, chosenModel());
-        if (prefTab === 'general') drawPrefs();
-      }
+      catalog = msg.models;
+      model = usable(model);
+      if (page === 'settings') refreshPrefs();
       if (menu === 'model' && !pop.hidden) modelResults();
       controls();
       break;
@@ -447,8 +412,7 @@ window.receive = (msg) => {
         applyTheme();
       }
       if (!ready) {
-        route = settings.base;
-        model = settings.model;
+        model = usable(settings.model);
         permission = settings.permission || 'ask';
       }
       ready = true;
@@ -500,34 +464,18 @@ window.receive = (msg) => {
     case 'attached':
       void attached(msg);
       break;
-    case 'freeLink':
-      freePending=!!msg.pending;
-      if(msg.settings){settings=msg.settings;sidebar();controls();}
-      if(page==='settings'){
-        if(msg.connected)chooseDefault('personal','');
-        drawPrefs();
-        prefError(msg.message||'');
-      }
-      if(msg.connected){sidebar();controls();toast('OpenRouter linked. Select Free or save as default.')}
-      else if(msg.message)toast(msg.message);
-      break;
     case 'pilotStatus':
       pilotInfo = msg.status;
-      if (page === 'settings' && prefTab === 'pilot') drawPrefs();
+      if (page === 'settings' && prefTab === 'account') drawPrefs();
       break;
     case 'pilotFeedback':
       rated = pref.rating;
-      if (page === 'settings' && prefTab === 'pilot') drawPrefs();
+      if (page === 'settings' && prefTab === 'account') drawPrefs();
       break;
     case 'settingsSaved':
       settings = msg.settings;
-      if (
-        priorDefaults?.base !== settings.base ||
-        priorDefaults?.model !== settings.model ||
-        (providerId(route) === 'other' && settings.customBase !== route)
-      ) {
-        route = settings.base;
-        model = settings.model;
+      if (priorDefaults?.model !== settings.model) {
+        model = usable(settings.model);
         effort = 'auto';
       }
       if (priorDefaults?.permission !== settings.permission) permission = settings.permission;
@@ -553,7 +501,7 @@ window.receive = (msg) => {
       if (msg.id === session?.id) switching = wantBranches = false;
       controls();
       if (page === 'settings') {
-        if (prefTab === 'pilot') {
+        if (prefTab === 'account') {
           pilotInfo ??= false;
           drawPrefs();
         }

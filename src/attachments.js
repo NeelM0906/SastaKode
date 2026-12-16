@@ -7,7 +7,7 @@ export const maxAttachments = 10;
 const maxPhoto = 5 * 1024 * 1024;
 const maxText = 512 * 1024;
 const excluded = 'Hidden files, secrets and generated folders are excluded.';
-const unsupported = 'Attach photos up to 5 MB, text files up to 512 KB, or folders.';
+const unsupported = 'Attach text files up to 512 KB, or folders.';
 
 // Trust the content, not the extension.
 function photoType(bytes) {

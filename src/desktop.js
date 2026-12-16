@@ -1,5 +1,3 @@
-import { authorize } from './oauth.js';
-import { personal, freeModels } from './free.js';
 import { pilot, pilotRequest } from './pilot.js';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -27,24 +25,11 @@ import {
   switchBranch,
 } from './branches.js';
 import { checkRoot, inspect, projectRoot, remember } from './project.js';
-import { connection, models, router } from './provider.js';
-import {
-  hosts,
-  lists,
-  defaultPermissions,
-  sessionPermissions,
-  reasoning,
-  acceptsPhotos,
-} from './choices.js';
+import { catalog, knownModel, models, reasoning } from './models.js';
+import { defaultPermissions, sessionPermissions } from './choices.js';
 import { execute } from './tools.js';
 
-const defaults = {
-  base: router,
-  model: 'flash',
-  theme: 'system',
-  permission: 'ask',
-  customBase: '',
-};
+const defaults = { model: 'flash', theme: 'system', permission: 'ask' };
 // Projects inside one Git checkout share its branch. A linked worktree has its
 // own .git file, so it stays separate even when nested in another project.
 function checkout(root) {
@@ -54,26 +39,14 @@ function checkout(root) {
   }
 }
 const message = (e) => e?.message || 'Unexpected error.';
-function validateModel(name) {
-  if (typeof name !== 'string' || !/^[A-Za-z0-9~][A-Za-z0-9_./:@+-]{0,199}$/.test(name))
-    throw Error('Enter a model alias or ID.');
-  return name;
+function validateModel(id) {
+  if (typeof id !== 'string' || !Object.hasOwn(models, id)) throw Error('Choose an available model.');
+  return id;
 }
-
-function endpoint(base, key) {
-  try {
-    return connection({
-      SASTAKODE_BASE_URL: base,
-      OPENROUTER_API_KEY: key,
-      AI_GATEWAY_API_KEY: key,
-      SASTAKODE_API_KEY: key,
-    });
-  } catch (e) {
-    if (e.message.startsWith('Set '))
-      throw Error('Connect a provider in Settings or start the offline demo.');
-    throw e;
-  }
-}
+// Photos stay off until the service can read them. A model with `images` set
+// accepts them, and nothing else has to change.
+const acceptsPhotos = (model) => !!models[model].images;
+const photosReady = () => Object.keys(models).some(acceptsPhotos);
 function interrupt(data, text) {
   for (const item of data.items) {
     if (item.status === 'running') item.status = 'error';
@@ -82,10 +55,10 @@ function interrupt(data, text) {
 }
 
 export class Desktop {
-  constructor(file, emit, credential, authorizeFree = authorize, worktrees) {
+  constructor(file, emit, credential, { base = pilot, worktrees } = {}) {
+    this.base = base;
     this.home = path.dirname(file);
     this.worktrees = worktrees ?? path.join(this.home, 'worktrees');
-    this.authorizeFree = authorizeFree;
     this.emit = emit;
     this.credential = credential;
     this.runs = new Map();
@@ -104,6 +77,7 @@ export class Desktop {
         running INTEGER,body TEXT);
       CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY, value TEXT);
     `);
+    this.migrate();
     // What the sidebar needs from each conversation, without parsing them all again.
     this.facts = new Map(
       this.db
@@ -116,15 +90,52 @@ export class Desktop {
         .map(({ id, ...fact }) => [id, fact]),
     );
     this.activeId = this.meta('activeId') ?? null;
-    // Earlier versions had a session limit. Its control is gone, so drop the saved value.
-    const { budget, ...stored } = this.meta('settings') ?? {};
-    this.settings = { ...defaults, ...stored };
-    if (!hosts.includes(this.settings.base)) this.settings.customBase = this.settings.base;
-    this.saved = new Set();
+    this.settings = { ...defaults, ...this.meta('settings') };
     for (const { id } of this.db.prepare('SELECT id FROM chats WHERE running=1').all()) {
       const data = this.get(id);
       interrupt(data, 'Sastakode closed during this task. Check the project before continuing.');
       this.store(data);
+    }
+  }
+
+  // Version 0.4.1 and earlier stored an endpoint with the settings and every
+  // session. Keep the sessions, and drop model state from any other endpoint.
+  migrate() {
+    if (this.meta('version') === 2) return;
+    const old = { ...defaults, ...this.meta('settings') };
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.meta('settings', {
+        model: knownModel(old.model) ?? defaults.model,
+        theme: old.theme,
+        permission: old.permission,
+      });
+      const update = this.db.prepare('UPDATE chats SET body=? WHERE id=?');
+      for (const { id } of this.db.prepare('SELECT id FROM chats').all()) {
+        const { base, ...body } = JSON.parse(
+          this.db.prepare('SELECT body FROM chats WHERE id=?').get(id).body,
+        );
+        if (base !== pilot && body.agent) Object.assign(body.agent, { turns: [], context: null });
+        body.model = knownModel(body.model) ?? defaults.model;
+        if (!models[body.model].efforts.includes(body.effort)) body.effort = 'auto';
+        update.run(JSON.stringify(body), id);
+      }
+      this.meta('version', 2);
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+  // Remove keys that earlier versions saved for other endpoints. A failure is
+  // silent and retried at the next launch.
+  async prune() {
+    if (this.meta('pruned')) return;
+    try {
+      await this.credential(this.base, 'prune');
+      this.meta('pruned', true);
+    } catch {
+      /* Try again next time. */
     }
   }
 
@@ -158,17 +169,8 @@ export class Desktop {
     const { root, title, updated, demo, body } = row;
     return { id, root, title, updated, demo: !!demo, ...JSON.parse(body) };
   }
-  async discover() {
-    const bases = [...hosts, this.settings.customBase].filter(Boolean);
-    for (const base of bases) {
-      if (base === this.settings.base) continue;
-      const has = await this.credential(base, 'has');
-      if (has === true) this.saved.add(base);
-      else this.saved.delete(base);
-    }
-  }
   settingsView() {
-    return { ...this.settings, hasKey: Boolean(this.key), saved: [...this.saved] };
+    return { ...this.settings, connected: Boolean(this.key) };
   }
   state() {
     const projects = new Map();
@@ -223,7 +225,6 @@ export class Desktop {
       demo,
       model,
       plan,
-      base: data.base ?? this.settings.base,
       effort: data.effort ?? 'auto',
       permission: run?.permission ?? data.permission ?? this.settings.permission,
       items,
@@ -249,7 +250,6 @@ export class Desktop {
       title: title ?? (demo ? 'Fix a failing test' : 'New session'),
       updated: Date.now(),
       demo,
-      base: this.settings.base,
       model: this.settings.model,
       plan: false,
       items: [],
@@ -261,7 +261,7 @@ export class Desktop {
   async open(folder) {
     const root = await projectRoot(folder);
     let data = [...this.drafts.values()].find((d) => d.root === root && !d.practice);
-    if (data) Object.assign(data, { base: this.settings.base, model: this.settings.model });
+    if (data) data.model = this.settings.model;
     else {
       data = this.build(root, false);
       this.drafts.set(data.id, data);
@@ -270,66 +270,42 @@ export class Desktop {
     this.select(data.id);
     return data;
   }
-  // Show only free models until an activated account advertises other options.
-  async pilotCatalog(token) {
-    const version=this.catalogVersion=(this.catalogVersion||0)+1;
-    let available=lists[personal];
-    if(token){
-      try {
-        const ids=await pilotRequest('models',token);
-        available=lists[pilot].filter(m=>ids.includes(m.id));
-      } catch { /* Offline. Keep the free-only default, never assume paid access. */ }
+  // The service decides which models this account can use. Until it answers,
+  // offer the full public list. It rejects anything the account cannot use.
+  async refreshCatalog() {
+    const version = (this.catalogVersion = (this.catalogVersion || 0) + 1);
+    const show = (usable) =>
+      this.emit({ type: 'catalog', models: catalog.map((m) => ({ ...m, available: usable(m.id) })) });
+    show(() => true);
+    if (!this.key) return;
+    try {
+      const ids = (await pilotRequest('models', this.key, fetch, this.base)).map(knownModel);
+      if (version === this.catalogVersion) show((id) => ids.includes(id));
+    } catch {
+      /* Offline. */
     }
-    if(version===this.catalogVersion)this.emit({type:'catalog',lists:{...lists,[pilot]:available}});
   }
   async configure(input) {
-    const base = endpoint(input.base?.trim() || this.settings.base, 'placeholder').base;
     const theme = input.theme ?? this.settings.theme;
     if (!['system', 'light', 'dark'].includes(theme)) throw Error('Choose System, Light or Dark.');
     const model = validateModel(input.model ?? this.settings.model);
     const permission = input.permission ?? this.settings.permission;
     if (!defaultPermissions.includes(permission)) throw Error('Invalid default permissions.');
-    let customBase = this.settings.customBase;
-    if (input.customBase !== undefined)
-      customBase = input.customBase.trim() ? endpoint(input.customBase.trim(), 'placeholder').base : '';
-    if (!hosts.includes(base)) customBase = base;
-    if (hosts.includes(customBase)) throw Error('Use the built-in provider for that endpoint.');
-    const changes = new Map();
-    for (const change of input.keyChanges ?? []) {
-      if (!hosts.includes(change.base) && change.base !== customBase) throw Error('Unknown provider.');
-      if (typeof change.key !== 'string' || (change.key !== '' && !change.key.trim()))
-        throw Error('Enter a key or select Remove.');
-      changes.set(change.base, change.key.trim());
-    }
-    if (input.key !== undefined) changes.set(base, input.key.trim());
-    for (const key of changes.values()) {
-      if (key !== undefined && (key.length > 8192 || /[^!-~]/.test(key)))
-        throw Error('Check the API key format.');
-    }
-    if (changes.get(personal)) throw Error('Use OpenRouter sign-in to link your free account.');
-    if (base === personal && !Object.values(freeModels).includes(model)) throw Error('Choose a curated free model.');
-    if (changes.get(pilot)) {
-      const invite = changes.get(pilot);
+    const invite = input.invite?.trim();
+    if (invite) {
       if (!/^[a-f0-9]{64}$/.test(invite)) throw Error('Paste the 64-character invitation code.');
-      const account = await pilotRequest('redeem', invite);
-      changes.set(pilot, account.token);
+      const account = await pilotRequest('redeem', invite, fetch, this.base);
+      await this.credential(this.base, 'save', account.token);
+      this.key = account.token;
+    } else if (input.signOut === true) {
+      await this.credential(this.base, 'delete');
+      this.key = undefined;
     }
-    for (const [target, key] of changes) {
-      await this.credential(target, key ? 'save' : 'delete', key);
-      if (key) this.saved.add(target);
-      else this.saved.delete(target);
-      if (target === this.settings.base) this.key = key;
-    }
-    const secret =
-      changes.get(base) ?? (base === this.settings.base ? this.key : await this.credential(base, 'get'));
-    this.settings = { base, model, theme, customBase, permission };
-    this.key = secret;
-    if (secret) this.saved.add(base);
-    else this.saved.delete(base);
+    this.settings = { model, theme, permission };
     this.meta('settings', this.settings);
     this.state();
     this.emit({ type: 'settingsSaved', settings: this.settingsView() });
-    if(changes.has(pilot)) await this.pilotCatalog(changes.get(pilot));
+    if (invite || input.signOut) await this.refreshCatalog();
   }
   remove({ type, id, root }) {
     const all = type === 'forget';
@@ -397,6 +373,7 @@ export class Desktop {
     for (const { name, read } of readers.slice(0, maxAttachments)) {
       try {
         const item = await read();
+        if (item.kind === 'photo' && !photosReady()) throw Error('Photos are not supported yet.');
         const key = randomUUID();
         this.attachments.set(key, item);
         items.push({ key, ...preview(item) });
@@ -408,7 +385,7 @@ export class Desktop {
       skipped.push({ name, reason: 'Attach up to ' + maxAttachments + ' at a time.' });
     this.emit({ type: 'attached', id, items, skipped });
   }
-  claim(list = [], base, model) {
+  claim(list = [], model) {
     if (!Array.isArray(list) || list.length > maxAttachments)
       throw Error('Attach up to ' + maxAttachments + ' files to a message.');
     const items = list.map(({ key, thumb }) => {
@@ -417,18 +394,16 @@ export class Desktop {
       const small = typeof thumb === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]{1,30000}$/.test(thumb);
       return { ...item, thumb: small ? thumb : undefined };
     });
-    if (items.some((item) => item.kind === 'photo') && !acceptsPhotos(base, model))
-      throw Error(
-        'This model or provider cannot read photos here. Choose another one or remove the photo.',
-      );
+    if (items.some((item) => item.kind === 'photo') && !acceptsPhotos(model))
+      throw Error('This model cannot read photos. Choose another one or remove the photo.');
     return items;
   }
-  async send(data, input, base, key) {
+  async send(data, input) {
     const { id } = data;
     if (this.starting.has(id)) throw Error('This task is already starting.');
     // Check everything that can fail before creating a branch and folder.
-    this.prepare(data, input, base, key);
-    const items = this.claim(input.attachments, base, input.model || data.model);
+    const { model } = this.prepare(data, input);
+    const items = this.claim(input.attachments, model);
     if (input.worktree && (data.items.length || data.worktree))
       throw Error('Start a new session to use a worktree.');
     this.starting.add(id);
@@ -449,7 +424,7 @@ export class Desktop {
         project: data.worktree?.project,
         mounts: data.mounts,
       });
-      this.start(data, input, base, key, { ...kept, items });
+      this.start(data, input, { ...kept, items });
     } catch (e) {
       if (made) {
         Object.assign(data, { root: made.project, worktree: undefined });
@@ -466,63 +441,30 @@ export class Desktop {
     switch (type) {
       case 'init': {
         try {
-          this.key = await this.credential(this.settings.base, 'get');
-          if (this.key) this.saved.add(this.settings.base);
+          this.key = await this.credential(this.base, 'get');
         } catch (e) {
           this.emit({ type: 'error', message: message(e) });
         }
-        if (this.db.prepare('SELECT 1 FROM chats WHERE id=?').get(this.activeId))
-          return this.select(this.activeId);
         const root = this.meta('activeRoot');
-        if (root && (await this.open(root).catch(() => null))) return;
-        return this.select(null);
-      }
-      case 'linkFree': {
-        if (this.linking) return;
-        const controller = new AbortController();
-        this.linking = controller;
-        this.emit({type:'freeLink',pending:true});
-        this.authorization=this.authorizeFree({signal:controller.signal}).then(async key=>{
-          if(controller.signal.aborted)return;
-          await this.credential(personal,'save',key);
-          this.saved.add(personal);
-          if(this.settings.base===personal)this.key=key;
-          this.emit({type:'freeLink',connected:true,settings:this.settingsView()});
-        }).catch(()=>this.emit({type:'freeLink',message:controller.signal.aborted?'Sign-in cancelled.':'Sign-in failed or expired. Check Keychain and try again.'}))
-          .finally(()=>{this.linking=null});
+        if (this.db.prepare('SELECT 1 FROM chats WHERE id=?').get(this.activeId))
+          this.select(this.activeId);
+        else if (!root || !(await this.open(root).catch(() => null))) this.select(null);
+        this.cleanup = this.prune();
         return;
       }
-      case 'unlinkFree':
-        if(this.linking)throw Error('Cancel sign-in before disconnecting.');
-        await this.credential(personal,'delete');
-        if(this.settings.base===personal)this.key=undefined;
-        this.saved.delete(personal);
-        this.emit({type:'freeLink',settings:this.settingsView(),message:'Disconnected locally. Revoke the grant in OpenRouter to invalidate the key.'});
-        return;
-      case 'cancelFree':
-        this.linking?.abort();
-        return;
       case 'pilotStatus':
       case 'pilotFeedback': {
-        const token = this.settings.base === pilot ? this.key : await this.credential(pilot, 'get');
-        if (!token) throw Error('Activate your invitation in Settings first.');
+        if (!this.key) throw Error('Activate your invitation in Settings first.');
         if (type === 'pilotStatus') {
-          this.emit({ type, status: await pilotRequest('usage', token) });
+          this.emit({ type, status: await pilotRequest('usage', this.key, fetch, this.base) });
         } else {
-          await pilotRequest('feedback', { token, rating: input.rating });
+          await pilotRequest('feedback', { token: this.key, rating: input.rating }, fetch, this.base);
           this.emit({ type });
         }
         return;
       }
       case 'catalog':
-        await this.pilotCatalog();
-        await this.discover();
-        this.state();
-        if (this.saved.has(pilot)) {
-          const token=this.settings.base===pilot?this.key:await this.credential(pilot,'get');
-          await this.pilotCatalog(token);
-        }
-        return;
+        return this.refreshCatalog();
       case 'settings':
         return this.configure(input);
       case 'new':
@@ -576,11 +518,7 @@ export class Desktop {
         const data = this.get(id);
         if (data.demo) throw Error('Start a new demo or choose a project to continue.');
         await checkRoot(data.root);
-        const base = input.base ?? this.settings.base;
-        if (!base || (!hosts.includes(base) && base !== this.settings.customBase))
-          throw Error('Select a configured provider.');
-        const key = base === this.settings.base ? this.key : await this.credential(base, 'get');
-        return this.send(data, input, base, key);
+        return this.send(data, input);
       }
       case 'branches':
         this.emit({ type, id, ...(await branches(this.get(id).root)) });
@@ -652,7 +590,7 @@ export class Desktop {
     }
   }
 
-  prepare(data, input, base, key) {
+  prepare(data, input) {
     const { root, demo } = data;
     const text = input.text?.trim();
     if (!text || text.length > 100000) throw Error('Enter a prompt up to 100,000 characters.');
@@ -660,21 +598,21 @@ export class Desktop {
     // A worktree has its own folder, so it can run beside the project.
     if (!input.worktree && [...this.runs.values()].some((run) => run.data.root === root))
       throw Error('Another task is running in this project.');
-    const config = demo ? {} : endpoint(base, key);
+    if (!demo && !this.key)
+      throw Error('Activate your invitation in Settings or start the offline demo.');
+    const config = demo ? {} : { base: this.base, key: this.key };
     const model = validateModel(input.model || data.model);
     const permission = demo ? 'ask' : (input.permission ?? this.settings.permission);
     if (!sessionPermissions.includes(permission)) throw Error('Unknown permissions.');
     const effort = input.effort ?? 'auto';
-    return { text, config, model, permission, effort, options: reasoning(base, model, effort) };
+    return { text, config, model, permission, effort, options: reasoning(model, effort) };
   }
-  start(data, input, base = this.settings.base, key, attached) {
+  start(data, input, attached) {
     const { id } = data;
-    const { text, config, model, permission, effort, options } = this.prepare(
-      data,
-      { ...input, worktree: undefined },
-      base,
-      key,
-    );
+    const { text, config, model, permission, effort, options } = this.prepare(data, {
+      ...input,
+      worktree: undefined,
+    });
     const plan = !!input.plan;
     data.effort = effort;
     data.permission = permission === 'full' ? 'ask' : permission;
@@ -682,12 +620,11 @@ export class Desktop {
       data.title = text.replace(/\s+/g, ' ').slice(0, 64);
     data.updated = Date.now();
     data.plan = plan;
-    // Never replay previous provider reasoning/tool payloads to a newly selected provider.
-    if (data.base && (data.base !== base || data.model !== model)) {
+    // Never replay one model's reasoning and tool payloads to another.
+    if (data.model !== model) {
       data.agent.turns = [];
       data.agent.context = null;
     }
-    data.base = base;
     data.model = model;
     if (attached) data.mounts = attached.mounts;
     data.items.push({
@@ -806,7 +743,7 @@ export class Desktop {
         approve,
         log: () => {},
         generate: demo ? scripted : undefined,
-        model: Object.hasOwn(models, model) ? models[model] : model,
+        model,
       });
     } catch (e) {
       flush();
@@ -822,8 +759,7 @@ export class Desktop {
     }
   }
   async close() {
-    this.linking?.abort();
-    await this.authorization;
+    await this.cleanup;
     const tasks = [...this.runs.values()];
     for (const task of tasks) task.controller.abort();
     for (const command of this.commands.values()) command.abort();
@@ -845,7 +781,7 @@ const unqueued = new Set([
 ]);
 // The host intercepts credential envelopes on a private pipe. Neither the
 // returned secret nor the save request is part of a web view update.
-function main() {
+export function main(base) {
   process.umask(0o077);
   const isolated = process.env.SASTAKODE_HOME;
   const home =
@@ -870,13 +806,10 @@ function main() {
     });
   // Build tools often fail on the space in "Application Support".
   const worktrees = path.join(isolated || path.join(homedir(), '.sastakode'), 'worktrees');
-  const app = new Desktop(
-    path.join(home, 'sessions.sqlite'),
-    emit,
-    credential,
-    undefined,
+  const app = new Desktop(path.join(home, 'sessions.sqlite'), emit, credential, {
+    base,
     worktrees,
-  );
+  });
   const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   let queue = Promise.resolve();
   lines.on('line', (line) => {

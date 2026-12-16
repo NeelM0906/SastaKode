@@ -10,6 +10,7 @@ if ! node --input-type=module -e "import 'diff'; import 'eventsource-parser';" >
     echo 'Node.js 22.13+ and the installed dependencies are required. Run npm ci --ignore-scripts.' >&2
     exit 1
 fi
+node dev/leaks.mjs
 stage=$(mktemp -d "$PWD/.build-XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 app="$stage/$name.app"
@@ -34,6 +35,15 @@ ditto ui "$assets/ui"
 for dep in diff eventsource-parser; do
     ditto "node_modules/$dep" "$assets/node_modules/$dep"
 done
+if [[ "$name" == Smoke ]]; then
+    # The test build can use a loopback copy of the service.
+    mkdir "$assets/dev"
+    cp dev/desktop.js "$assets/dev/"
+elif [[ -e "$assets/dev" ]]; then
+    echo 'Developer tools must not ship.' >&2; exit 1
+fi
+# Check what was assembled, including the compiled binary.
+node dev/leaks.mjs "$assets/src" "$assets/ui" "$assets/package.json" "$bin/Sastakode"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 if [[ -e ".build/$name.app" ]]; then mv ".build/$name.app" "$stage/previous.app"; fi

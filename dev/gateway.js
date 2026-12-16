@@ -5,8 +5,9 @@ import { once } from 'node:events';
 import { homedir } from 'node:os';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { reasoning } from './choices.js';
-import { models, router, request, events } from './provider.js';
+import { models, router, request, events } from './direct.js';
+
+const efforts = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 // Reference prices in USD per million tokens. These never replace the provider receipt.
 // Each model has its own independent monthly allowance.
@@ -166,11 +167,8 @@ async function payload(req) {
     provider: { sort: 'price' },
   };
   if (body.reasoning_effort != null) {
-    try {
-      Object.assign(data, reasoning(router, alias, body.reasoning_effort));
-    } catch {
-      throw fail(400, 'Unsupported thinking effort.');
-    }
+    if (!efforts.includes(body.reasoning_effort)) throw fail(400, 'Unsupported thinking effort.');
+    data.reasoning = { effort: body.reasoning_effort };
   }
   if (data.stream) data.stream_options = { include_usage: true };
   for (const k of ['temperature', 'top_p', 'stop', 'tools', 'tool_choice', 'parallel_tool_calls']) {

@@ -6,8 +6,9 @@ import { once, EventEmitter } from 'node:events';
 import { mkdtemp, realpath, readFile, writeFile, mkdir, symlink, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { router, vercel } from '../src/provider.js';
-import { reasoning, direct } from '../src/choices.js';
+import { DatabaseSync } from 'node:sqlite';
+import { models, reasoning } from '../src/models.js';
+import { pilot } from '../src/pilot.js';
 import { Desktop } from '../src/desktop.js';
 
 async function sandbox(t) {
@@ -15,12 +16,15 @@ async function sandbox(t) {
   t.after(() => rm(root, { recursive: true, force: true }));
   return root;
 }
-async function setup(t) {
+const TOKEN = 'a'.repeat(64);
+async function setup(t, { token = TOKEN, saved = {}, seed } = {}) {
   const root = await sandbox(t);
   const file = join(root, 'sessions.sqlite');
+  await seed?.(file, root);
   const events = [],
     bus = new EventEmitter(),
-    keys = new Map();
+    keys = new Map(Object.entries(saved));
+  if (token) keys.set(pilot, token);
   const make = () =>
     new Desktop(
       file,
@@ -31,8 +35,8 @@ async function setup(t) {
       async (base, action, key) => {
         if (action === 'save') keys.set(base, key);
         if (action === 'delete') keys.delete(base);
-        if (action === 'has') return keys.has(base);
         if (action === 'get') return keys.get(base);
+        if (action === 'prune') for (const name of keys.keys()) if (name !== base) keys.delete(name);
       },
     );
   let app = make();
@@ -48,6 +52,7 @@ async function setup(t) {
   return {
     root,
     file,
+    keys,
     events,
     send,
     wait,
@@ -107,40 +112,16 @@ test('switching sessions during a pending approval keeps context and allows canc
   await send('forget', { root: data.root });
   assert.equal(events.at(-1).projects.length, 1);
 });
-test('a session limit saved by an earlier version no longer blocks tasks', async (t) => {
-  const h = await setup(t);
-  const base = 'https://test.invalid/v1';
-  await h.send('settings', { base, key: 'fixture-key', model: 'qwen4' });
-  h.app.meta('settings', { ...h.app.settings, budget: 0.01 });
-  await h.restart();
-  await h.send('new', { root: h.root });
-  t.mock.method(globalThis, 'fetch', async () =>
-    Response.json({
-      choices: [{ message: { content: 'Done.' }, finish_reason: 'stop' }],
-      usage: { cost: 0.02, prompt_tokens: 1, completion_tokens: 1 },
-    }),
-  );
-  const id = h.app.activeId;
-  for (const text of ['one', 'two']) {
-    await h.send('send', { text });
-    await h.app.runs.get(id).done;
-  }
-  assert.deepEqual(h.app.get(id).items.filter((item) => item.kind === 'error'), []);
-  await h.send('settings', { theme: 'dark' });
-  assert.equal('budget' in h.app.meta('settings'), false);
-});
 test('key stays out of SQLite and web view, project and prior tool context survive restart', async (t) => {
   const h = await setup(t);
   const { send, events, root, file, restart } = h;
-  const key = 'test-unique-secret-94429';
-  const base = 'https://test.invalid/v1';
-  await send('settings', { base, key, model: 'qwen4', theme: 'dark' });
+  await send('settings', { model: 'qwen4', theme: 'dark' });
   await send('new', { root });
   const id = h.app.activeId;
   const requests = [];
   t.mock.method(globalThis, 'fetch', async (url, { body, headers }) => {
-    assert.equal(headers.authorization, 'Bearer ' + key);
-    assert.equal(url, base + '/chat/completions');
+    assert.equal(headers.authorization, 'Bearer ' + TOKEN);
+    assert.equal(url, pilot + '/chat/completions');
     requests.push(JSON.parse(body));
     const choice =
       requests.length === 1
@@ -166,7 +147,7 @@ test('key stays out of SQLite and web view, project and prior tool context survi
   await restart();
   assert.equal(h.app.activeId, id);
   assert.equal(h.app.settings.theme, 'dark');
-  assert.equal(events.at(-1).base, base);
+  assert.ok(!JSON.stringify(events).includes('http'));
   assert.equal(events.at(-1).title, 'Review');
   assert.equal(h.app.get(id).agent.calls, 2);
   assert.equal(h.app.get(id).agent.cost, 0.02);
@@ -174,14 +155,13 @@ test('key stays out of SQLite and web view, project and prior tool context survi
   await send('send', { text: 'Follow up', plan: true });
   await h.app.runs.get(id).done;
   assert.equal(requests[2].messages.at(-2).content, 'Done.');
-  assert.equal(requests[2].model, 'qwen/qwen4-35b-a3b');
-  await send('settings', { base: 'https://another.invalid/v1' });
-  assert.equal(events.at(-1).settings.hasKey, false);
-  await assert.rejects(send('send', { text: 'test' }), /Connect/);
-  await send('settings', { base, key: '' });
-  assert.equal(events.at(-1).settings.hasKey, false);
-  assert.equal((await readFile(file)).includes(key), false);
-  assert.equal(JSON.stringify(events).includes(key), false);
+  assert.equal(requests[2].model, 'qwen4');
+  await send('settings', { signOut: true });
+  assert.equal(events.findLast((e) => e.type === 'settingsSaved').settings.connected, false);
+  await assert.rejects(send('send', { text: 'test' }), /Activate/);
+  assert.equal(h.keys.size, 0);
+  assert.equal((await readFile(file)).includes(TOKEN), false);
+  assert.equal(JSON.stringify(events).includes(TOKEN), false);
   await send('delete');
   assert.equal(events.at(-1).activeId, null);
   assert.deepEqual(events.at(-1).projects, []);
@@ -260,16 +240,14 @@ test('oversized terminal output is bounded while preserving the exit status and 
     48000,
   );
 });
-test('streamed provider proposes an edit and cannot write after decline', async (t) => {
+test('streamed model proposes an edit and cannot write after decline', async (t) => {
   const { app, send, wait, root } = await setup(t);
   const file = join(root, 'source.txt');
   await writeFile(file, 'before');
   await send('new', { root });
-  await send('settings', { base: 'https://api.deepseek.com', key: 'fixture-key' });
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async (url, { body }) => {
-    assert.equal(url, 'https://api.deepseek.com/chat/completions');
-    assert.equal(JSON.parse(body).model, 'deepseek-flash');
+    assert.equal(JSON.parse(body).model, 'flash');
     const delta =
       calls++ === 0
         ? {
@@ -320,7 +298,7 @@ test('NDJSON child accepts keychain response separately from UI requests', async
   send({ type: 'credentialResult', request: msg.request, key: 'private-credential' });
   const state = await next();
   assert.equal(state.type, 'state');
-  assert.equal(state.settings.hasKey, true);
+  assert.equal(state.settings.connected, true);
   assert.equal(JSON.stringify(state).includes('private-credential'), false);
   child.stdin.end();
   assert.equal((await once(child, 'exit'))[0], 0);
@@ -339,75 +317,90 @@ test('preparing a practice project never sends a paid request', async (t) => {
   assert.match(await readFile(join(data.root, 'sum.cjs'), 'utf8'), /a - b/);
 });
 
-test('multi-provider keys survive restart, stay isolated and support per-request effort', async (t) => {
+test('requests carry the public model name and a supported effort', async (t) => {
   const h = await setup(t);
-  const { send, events, restart, root } = h;
-  const keyChanges = [
-    { base: router, key: 'or-fixture-secret' },
-    { base: vercel, key: 'vc-fixture-secret' },
-  ];
-  await send('settings', { base: router, keyChanges });
-  await restart();
-  await send('catalog');
-  assert.deepEqual(events.at(-1).settings.saved.sort(), [router, vercel].sort());
+  const { send, events, root } = h;
   await send('new', { root });
   const calls = [];
-  t.mock.method(globalThis, 'fetch', async (url, { body, headers }) => {
-    calls.push({ url, auth: headers.authorization, ...JSON.parse(body) });
-    return Response.json({
-      choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }],
-      usage: {
-        prompt_tokens: 40,
-        completion_tokens: 5,
-        prompt_tokens_details: { cached_tokens: 20 },
-        cost: 0.01,
-      },
-    });
+  t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+    calls.push(JSON.parse(body));
+    return Response.json({ choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] });
   });
-  for (const { base } of keyChanges) {
-    await send('send', { text: 'Question', model: 'qwen38', base, effort: 'xhigh' });
+  for (const model of Object.keys(models)) {
+    const effort = models[model].efforts.at(-1) ?? 'auto';
+    await send('send', { text: 'Question', model, effort });
     await h.app.runs.get(h.app.activeId).done;
+    assert.equal(calls.at(-1).model, model);
+    assert.equal(calls.at(-1).reasoning_effort, effort === 'auto' ? undefined : effort);
+    // Each model starts with fresh context.
+    assert.equal(calls.at(-1).messages.filter((m) => m.role === 'user').length, 1);
+    assert.equal(events.at(-1).effort, effort);
   }
-  assert.deepEqual(
-    calls.map((c) => c.auth),
-    keyChanges.map((c) => 'Bearer ' + c.key),
-  );
-  assert.deepEqual(
-    calls.map((c) => c.url),
-    keyChanges.map((c) => c.base + '/chat/completions'),
-  );
-  assert.deepEqual(
-    calls.map((c) => c.model),
-    ['qwen/qwen3.8-27b', 'alibaba/qwen3.8-27b'],
-  );
-  for (const call of calls) {
-    assert.deepEqual(call.reasoning, { effort: 'xhigh' });
-    assert.equal(call.messages.length, 2);
-  }
-  assert.equal(h.app.get(h.app.activeId).agent.context.tokens, 45);
-  assert.equal(h.app.get(h.app.activeId).agent.input, 80);
-  assert.ok(events.every((e) => !('usage' in e)));
-  assert.equal(events.at(-1).effort, 'xhigh');
-  await assert.rejects(
-    send('send', { text: 'x', base: vercel, model: 'qwen38', effort: 'high' }),
-    /thinking level/,
-  );
-  await send('settings', { keyChanges: [{ base: router, key: '' }] });
-  assert.deepEqual(events.at(-1).settings.saved, [vercel]);
-  assert.doesNotMatch(JSON.stringify(events), /fixture-secret/);
-  assert.deepEqual(reasoning(router, 'flash', 'auto'), {});
-  assert.deepEqual(reasoning(direct, 'flash', 'none'), { thinking: { type: 'disabled' } });
-  assert.deepEqual(reasoning(direct, 'flash', 'max'), {
-    thinking: { type: 'enabled' },
-    reasoning_effort: 'max',
+  await assert.rejects(send('send', { text: 'x', model: 'qwen38', effort: 'high' }), /thinking level/);
+  for (const model of ['deepseek/deepseek-v4.1-flash-1214', 'custom', 'toString'])
+    await assert.rejects(send('send', { text: 'x', model }), /available model/);
+  assert.deepEqual(reasoning('flash', 'auto'), {});
+});
+
+test('0.4.1 settings, sessions and keys move to the hosted service once', async (t) => {
+  const other = 'https://openrouter.ai/api/v1';
+  const agent = { turns: [[{ role: 'user', content: 'old' }]], context: { chars: 9 }, calls: 1 };
+  const row = (base, model, effort) => JSON.stringify({ base, model, effort, plan: false, items: [{ kind: 'user', text: 'Keep me' }], originals: [], agent });
+  const h = await setup(t, {
+    saved: { [other]: 'one', 'https://ai-gateway.vercel.sh/v1': 'two', 'http://localhost:1/v1': 'three' },
+    seed(file, root) {
+      const db = new DatabaseSync(file);
+      db.exec('CREATE TABLE chats(id TEXT PRIMARY KEY,root TEXT,title TEXT,updated INTEGER,demo INTEGER,running INTEGER,body TEXT);CREATE TABLE meta(name TEXT PRIMARY KEY, value TEXT)');
+      const add = db.prepare('INSERT INTO chats VALUES (?,?,?,?,0,0,?)');
+      add.run('direct', root, 'Direct', 1, row(other, 'qwen/qwen4-35b-a3b', 'xhigh'));
+      add.run('hosted', root, 'Hosted', 2, row(pilot, 'recursive/flint-v1.1:free', 'auto'));
+      add.run('custom', root, 'Custom', 3, row('http://localhost:1/v1', 'my-model', 'auto'));
+      db.prepare('INSERT INTO meta VALUES (?,?)').run('settings', JSON.stringify({ base: other, customBase: 'http://localhost:1/v1', model: 'alibaba/qwen3.8-27b', theme: 'dark', permission: 'read', budget: 3 }));
+      db.close();
+    },
   });
+  await h.app.cleanup;
+  assert.deepEqual(h.app.settings, { model: 'qwen38', theme: 'dark', permission: 'read' });
+  assert.deepEqual([...h.keys], [[pilot, TOKEN]]);
+  const get = (id) => h.app.get(id);
+  assert.deepEqual(['direct', 'hosted', 'custom'].map((id) => get(id).model), ['qwen4', 'flint', 'flash']);
+  assert.equal(get('direct').effort, 'auto');
+  assert.deepEqual(['direct', 'hosted', 'custom'].map((id) => get(id).agent.turns.length), [0, 1, 0]);
+  for (const id of ['direct', 'hosted', 'custom']) {
+    assert.equal(get(id).base, undefined);
+    assert.equal(get(id).items[0].text, 'Keep me');
+  }
+  await h.send('open', { id: 'direct' });
+  assert.doesNotMatch(JSON.stringify(h.events), /openrouter|vercel|localhost/);
+  // A later launch leaves newer state alone.
+  await h.send('settings', { model: 'inkling' });
+  h.keys.set('unrelated', 'kept');
+  await h.restart();
+  await h.app.cleanup;
+  assert.equal(h.app.settings.model, 'inkling');
+  assert.ok(h.keys.has('unrelated'));
+});
+
+test('a Keychain failure during cleanup is retried at the next launch', async (t) => {
+  const h = await setup(t, { saved: { old: 'key' } });
+  await h.app.cleanup;
+  assert.ok(h.app.meta('pruned'));
+  h.app.meta('pruned', false);
+  const working = h.app.credential;
+  h.app.credential = async () => {
+    throw Error('Keychain locked');
+  };
+  await h.app.prune();
+  assert.equal(h.app.meta('pruned'), false);
+  h.app.credential = working;
+  await h.app.prune();
+  assert.ok(h.app.meta('pruned'));
 });
 
 for (const permission of ['read', 'edits', 'full', 'plan']) {
   test('agent permissions enforce ' + permission + ' through the tool loop', async (t) => {
     const { app, root, send, events, wait } = await setup(t);
     await assert.rejects(send('settings', { permission: 'full' }), /Invalid default/);
-    await send('settings', { key: 'fake-provider-key' });
     await send('new', { root });
     const readOnly = permission === 'plan' || permission === 'read';
     let count = 0;
@@ -454,7 +447,7 @@ for (const permission of ['read', 'edits', 'full', 'plan']) {
       requests[0].tools.some((tool) => tool.function.name === 'shell'),
       !readOnly,
     );
-    assert.ok(requests.every((req) => req.reasoning?.effort === 'high'));
+    assert.ok(requests.every((req) => req.reasoning_effort === 'high'));
     assert.equal(events.filter((e) => e.type === 'approval').length, approval ? 1 : 0);
     assert.equal(app.get(app.activeId).agent.context.tokens, null);
     if (readOnly) await assert.rejects(readFile(join(root, 'new.txt')), /ENOENT/);
@@ -466,8 +459,8 @@ for (const permission of ['read', 'edits', 'full', 'plan']) {
 }
 
 test('pilot status and feedback omit legacy balances and usage from the desktop bridge', async (t) => {
-  const { send, events } = await setup(t);
-  const base = 'https://sastakode-pilot.vercel.app/v1';
+  const { send, events } = await setup(t, { token: null });
+  const base = pilot;
   const status = { id: 'sample', end: 1770000000000, paused: false };
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url === base + '/redeem') return Response.json({ id: status.id, token: 'a'.repeat(64) });
@@ -477,7 +470,9 @@ test('pilot status and feedback omit legacy balances and usage from the desktop 
     assert.deepEqual(JSON.parse(options.body), { rating: 'helpful' });
     return Response.json({ ok: true });
   });
-  await send('settings', { base, key: 'b'.repeat(64) });
+  await assert.rejects(send('pilotStatus'), /Activate/);
+  await assert.rejects(send('settings', { invite: 'short' }), /64-character/);
+  await send('settings', { invite: 'b'.repeat(64) });
   await send('pilotStatus');
   assert.deepEqual(events.at(-1), { type: 'pilotStatus', status });
   await send('pilotFeedback', { rating: 'helpful' });
@@ -485,43 +480,43 @@ test('pilot status and feedback omit legacy balances and usage from the desktop 
   await assert.rejects(send('pilotUsage'), /Unknown desktop request/);
 });
 
-test('provider errors cannot display usage or balances in a session', async (t) => {
+test('service errors cannot display usage or balances in a session', async (t) => {
   const { app, send, events, root } = await setup(t);
-  await send('settings', { base: 'https://fixture.invalid/v1', key: 'test' });
   await send('new', { root });
   t.mock.method(globalThis, 'fetch', async () =>
     Response.json({ error: { message: 'Request used 18743 tokens. Balance $12.54.' } }, { status: 402 }),
   );
   await send('send', { text: 'Test', plan: true });
   await app.runs.get(app.activeId).done;
-  assert.match(events.at(-1).items.at(-1).text, /Provider HTTP 402/);
+  assert.match(events.at(-1).items.at(-1).text, /Sastakode declined the request/);
   assert.doesNotMatch(JSON.stringify(events), /18743|12\.54/);
 });
 
-test('pilot choices reflect authenticated routes and never trust unknown models', async t=>{
-  const {send,events,restart}=await setup(t);
-  const base='https://sastakode-pilot.vercel.app/v1';
-  const flint='recursive/flint-v1.1:free';
-  const token='a'.repeat(64);
-  const choices=()=>events.findLast(e=>e.type==='catalog').lists[base].map(m=>m.id);
-  let ids=[flint,'unlisted:free'];
-  const calls=[];
-  t.mock.method(globalThis,'fetch',async(url,options)=>{
-    calls.push([url,options.headers.authorization]);
-    if(url===base+'/redeem')return Response.json({id:'member',token});
-    return Response.json({data:ids.map(id=>({id}))});
+test('the picker offers only models this account can use', async (t) => {
+  const { send, events, restart } = await setup(t, { token: null });
+  const choices = () =>
+    events.findLast((e) => e.type === 'catalog').models.filter((m) => m.available).map((m) => m.id);
+  let ids = ['flint', 'unlisted'];
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push([url, options.headers.authorization]);
+    if (url === pilot + '/redeem') return Response.json({ id: 'member', token: TOKEN });
+    if (!ids) throw Error('offline');
+    return Response.json({ data: ids.map((id) => ({ id })) });
   });
   await send('catalog');
-  assert.deepEqual(choices(),[flint]);
-  assert.equal(calls.length,0);
-  await send('settings',{base,model:flint,key:'b'.repeat(64)});
-  assert.deepEqual(calls.at(-1),[base+'/models','Bearer '+token]);
-  assert.deepEqual(choices(),[flint]);
-  ids=['qwen/qwen4-35b-a3b'];
+  assert.deepEqual(choices(), Object.keys(models));
+  assert.equal(calls.length, 0);
+  await send('settings', { invite: 'b'.repeat(64) });
+  assert.deepEqual(calls.at(-1), [pilot + '/models', 'Bearer ' + TOKEN]);
+  assert.deepEqual(choices(), ['flint']);
+  // The gateway deployed before this version still lists longer IDs.
+  ids = ['qwen/qwen4-35b-a3b'];
   await restart();
   await send('catalog');
-  assert.deepEqual(choices(),ids);
-  await send('settings',{base:router,keyChanges:[{base,key:''}]});
-  assert.deepEqual(choices(),[flint]);
-  assert(!JSON.stringify(events).includes(token));
+  assert.deepEqual(choices(), ['qwen4']);
+  ids = null;
+  await send('catalog');
+  assert.deepEqual(choices(), Object.keys(models));
+  assert.ok(!JSON.stringify(events).includes(TOKEN));
 });

@@ -1,7 +1,7 @@
 import { flintWorkflow } from './flint.js';
 import { modelProfile } from './profiles.js';
 import { capacities } from './choices.js';
-import { complete, OutputLimitError, outputLimit } from './provider.js';
+import { complete, OutputLimitError } from './provider.js';
 import { tools, execute, resolve, readText } from './tools.js';
 import { environment, workflow } from './workflow.js';
 import { randomUUID } from 'node:crypto';
@@ -148,7 +148,7 @@ async function withPhotos(messages, loadPhoto) {
 export async function runTurn(state, prompt, opts) {
   const { model, config, plan, signal, budget, write, onEvent, generate = complete } = opts;
   signal.throwIfAborted();
-  const profile = modelProfile(model, config?.base);
+  const profile = modelProfile(model);
   const adapter = flintWorkflow(model,prompt,plan);
   const history = state.turns.slice();
   const sizes = history.map((turn) => JSON.stringify(turn).length);
@@ -229,7 +229,7 @@ export async function runTurn(state, prompt, opts) {
         model,
         messages: await withPhotos(messages, opts.loadPhoto),
         ...(step < maxSteps ? { tools: offered } : {}),
-        max_tokens: outputLimit(config?.base, model),
+        max_tokens: config?.maxTokens ?? 8192,
         ...opts.reasoning,
       },
       signal,

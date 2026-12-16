@@ -1,4 +1,5 @@
 import {validateFree,admit,closeFree,availability} from './pool.js';
+import {isFree} from './free.js';
 import { router, vercel, models, vercelModels, events } from './provider.js';
 import { begin,finish,log } from './policy.js';
 import { problem } from './store.js';
@@ -19,6 +20,26 @@ export function estimate(body) {
  if(bytes>1500000||body.messages.length>600||body.tools?.length>64)throw problem(413,'Request too large.');
  return Math.ceil((bytes+16384+body.messages.length*128)*1.2+body.max_tokens*6);
 }
+// Participants receive only the fields the client reads. Supplier names, model
+// IDs, native finish reasons and receipts stay on this side of the gateway.
+const pick=(value,keys)=>Object.fromEntries(keys.filter(k=>value?.[k]!==undefined).map(k=>[k,value[k]]));
+function reply(value){
+ const out=pick(value,['role','content','reasoning','reasoning_content']);
+ if(Array.isArray(value.reasoning_details))
+  out.reasoning_details=value.reasoning_details.map(d=>pick(d,['type','id','format','index','text','summary','signature','data']));
+ if(Array.isArray(value.tool_calls))
+  out.tool_calls=value.tool_calls.map(c=>({...pick(c,['index','id','type']),...(c?.function?{function:pick(c.function,['name','arguments'])}:{})}));
+ return out;
+}
+export const participantChoices=choices=>choices.map(choice=>{
+ const out=pick(choice,['index','finish_reason']);
+ for(const key of ['delta','message'])if(choice[key])out[key]=reply(choice[key]);
+ return out;
+});
+// These responses arrive before any generation, so nothing was charged.
+const UNCHARGED=[400,401,402,403,404,413,422,429,503];
+// A different supplier cannot fix a malformed or oversized request.
+const REROUTE=[401,402,403,404,429,503];
 const auth=key=>({authorization:'Bearer '+key,'content-type':'application/json'});
 async function lookup(route,generation,fetcher){
  if(!generation||!route)return null;
@@ -48,34 +69,50 @@ export async function reconcile(store,providers,fetcher=fetch){
  return {resolved};
 }
 export async function completion(store,key,input,res,providers,preferred,fetcher=fetch,freeSecret){
- const free=typeof input.model==='string'&&input.model.endsWith(':free');
+ const free=isFree(input.model);
  const {alias,body}=free?validateFree(input):envelope(input);
- const provider=preferred|| (providers.OpenRouter?'OpenRouter':'Vercel');
- const route=free?(freeSecret&&{base:router,key:freeSecret}):Object.hasOwn(providers,provider)&&providers[provider];
- if(!route)throw problem(503,'This route is unavailable.');
- let admission,ticket;
+ const first=preferred|| (providers.OpenRouter?'OpenRouter':'Vercel');
+ const names=free||!Object.hasOwn(providers,first)?[]:[first,...Object.keys(providers).filter(name=>name!==first)];
+ const attempts=free
+  ?(freeSecret?[{route:{base:router,key:freeSecret},body}]:[])
+  :names.map(name=>({name,route:providers[name],body:{...body,model:providers[name].models?.[alias],
+    ...(name==='OpenRouter'?{provider:{max_price:{prompt:0.6,completion:3,request:0}}}:{})}}));
+ if(!attempts.length)throw problem(503,'This model is unavailable right now.');
+ let {route}=attempts[0],admission,ticket;
  if(free){
    if(!(await store.read()).freeEnabled)throw problem(403,'The shared pool is disabled.');
    const q=await availability(freeSecret,fetcher);
-   if(!q||q.limit<1000||!q.remaining)throw problem(429,'Shared quota unavailable. Try your own free account.');
+   if(!q||q.limit<1000||!q.remaining)throw problem(429,'Shared free capacity is used up for now. Please try again later.');
    admission=await admit(store,key,body,res);
  }else{
-   body.model=route.models[alias];
-   if(provider==='OpenRouter')body.provider={max_price:{prompt:0.6,completion:3,request:0}};
-   const hold=estimate(body);
-   ticket=await store.change(s=>begin(s,key,alias,provider,hold,Date.now()));
+   const hold=Math.max(...attempts.map(a=>estimate(a.body)));
+   ticket=await store.change(s=>begin(s,key,alias,first,hold,Date.now()));
  }
  // Indexes come from the stream. Keep sparse indexes out of array allocation.
  const ids=new Map();
  let generation,priced,usage,cost,finished=false,completed=false;
  const send=data=>{if(!res.destroyed&&!res.writableEnded)res.write('data: '+JSON.stringify(data)+'\n\n')};
  try {
-  const upstream=await fetcher(route.base+'/chat/completions',{method:'POST',headers:auth(route.key),body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(free?125000:175000)});
-  if(!upstream.ok){
-   if([400,401,402,403,404,413,422,429].includes(upstream.status)){
-    priced={cost:0,prompt_tokens:0,completion_tokens:0};
+  const signal=AbortSignal.timeout(free?125000:175000);
+  let upstream;
+  for(const [i,attempt] of attempts.entries()){
+   if(i){
+    // The hold follows the request, so receipts and metrics use the right account.
+    await store.change(s=>{
+     const r=s.pending.find(r=>r.ticket===ticket);
+     if(r){r.provider=attempt.name;log(s,'supplier switched',r.id)}
+    });
    }
-   throw problem(upstream.status===429?429:502,'Upstream declined this request.');
+   route=attempt.route;
+   upstream=await fetcher(route.base+'/chat/completions',{method:'POST',headers:auth(route.key),body:JSON.stringify(attempt.body),redirect:'error',signal});
+   if(upstream.ok||!REROUTE.includes(upstream.status)||i===attempts.length-1||res.destroyed)break;
+   await upstream.body?.cancel();
+  }
+  if(!upstream.ok){
+   if(UNCHARGED.includes(upstream.status))priced={cost:0,prompt_tokens:0,completion_tokens:0};
+   throw upstream.status===429
+    ?problem(429,'This model is busy. Please try again shortly.')
+    :problem(502,'This model is unavailable right now. Please try again shortly.');
   }
   res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store, no-transform'});
   let bytes=0;
@@ -90,7 +127,7 @@ export async function completion(store,key,input,res,providers,preferred,fetcher
     if(typeof call.id==='string'&&call.id&&Number.isSafeInteger(call.index)&&call.index>=0)
       ids.set(call.index,call.id);
    }
-   if(event.choices?.length)send({choices:event.choices});
+   if(event.choices?.length)send({choices:participantChoices(event.choices)});
   }
   completed=finished;
  }finally{

@@ -17,7 +17,7 @@ const manifests = [
 ];
 
 // Inspect only fixed filenames. Never evaluate project scripts or send paths,
-// versions, registry settings or environment values to a provider.
+// versions, registry settings or environment values to the model.
 export async function environment(root) {
   if (!root) return '';
   const found = async (name) => lstat(join(root, name)).catch(() => null);

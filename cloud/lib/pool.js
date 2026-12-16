@@ -6,7 +6,7 @@ import {record} from './cohort.js';
 import {problem} from './store.js';
 import {router} from './provider.js';
 import {quota} from './freeUsage.js';
-import {freeModels,freePolicy} from './free.js';
+import {freeModels,freePolicy,isFree} from './free.js';
 import {envelope} from './envelope.js';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -28,7 +28,7 @@ export function poolInfo(s,now){
   running:Object.values(f?.active||{}).filter(a=>a.until>now).length};
 }
 export function validateFree(input){
- if(!Object.values(freeModels).includes(input.model))throw problem(400,'Choose a curated free model.');
+ if(!isFree(input.model))throw problem(400,'Choose a curated free model.');
  const {body,alias}=envelope(input,freeModels);
  if(body.messages.length>600||body.tools?.length>64||body.reasoning)throw problem(400,'Use automatic thinking with the free pool.');
  // Preserve the model's tool-call state across turns. Copy only supported
@@ -89,7 +89,7 @@ export function claim(s,key,body,ticket,now){
  if(full||ahead)delay=1500;
  else try{take(f,id,continuation,now)}
  catch(e){
-  if(!e.wait)throw problem(429,'Your daily free allocation is exhausted. Try your own OpenRouter account.');
+  if(!e.wait)throw problem(429,'Your daily free allowance is exhausted. It resets at midnight UTC.');
   delay=e.wait+30;
  }
  if(delay){

@@ -51,12 +51,8 @@ function action(act, value = '', target = null) {
       );
       results();
       break;
-    case 'linkFree':
-    case 'cancelFree':
-    case 'unlinkFree':
-      post(act);
-      break;
     case 'pilotDownload':
+    case 'privacy':
       post(act);
       break;
     case 'pilotFeedback':
@@ -67,8 +63,8 @@ function action(act, value = '', target = null) {
     case 'settings':
       showSettings();
       break;
-    case 'provider':
-      showSettings('providers');
+    case 'account':
+      showSettings('account');
       break;
     case 'shortcuts':
       showSettings('shortcuts');
@@ -77,8 +73,7 @@ function action(act, value = '', target = null) {
       saveSettings();
       break;
     case 'prefTab':
-    case 'openProvider':
-    case 'removeKey':
+    case 'signOut':
       prefAction(act, value);
       break;
     case 'projectMenu': {
@@ -179,15 +174,9 @@ function action(act, value = '', target = null) {
     case 'model':
       chooseModel(target);
       break;
-    case 'browse':
-      browsing = providerBase(value);
-      modelResults();
-      $('#filterModel').focus();
-      break;
     case 'setModel':
-      if (model !== value || route !== browsing) {
+      if (model !== value) {
         if (session?.items.length) toast('The new model will start with fresh context.');
-        route = browsing;
         model = value;
         effort = 'auto';
       }
@@ -344,7 +333,7 @@ document.addEventListener('click', (event) => {
     if (!pop.contains(event.target) && !flyout.contains(event.target)) hideMenu();
     return;
   }
-  if (button.dataset.act !== 'browse' && (button !== popup.anchor || pop.contains(button))) hideMenu();
+  if (button !== popup.anchor || pop.contains(button)) hideMenu();
   action(button.dataset.act, button.dataset.value, button);
 });
 document.addEventListener('mousedown', (e) => {

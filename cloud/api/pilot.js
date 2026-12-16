@@ -76,8 +76,9 @@ export function handler(store,env,fetcher=fetch){
  if(!post&&path==='models'){
   const state=await store.read();
   usage(state,bearer,Date.now());
-  const allowed=[...(state.limit>0?Object.values(models):[]),...(state.freeEnabled&&env.OPENROUTER_FREE_API_KEY?Object.values(freeModels):[])];
-  return send({object:'list',data:allowed.map(id=>({id,object:'model'}))});
+  // Public names only. Which supplier serves each one is an operator detail.
+  const allowed=[...(state.limit>0?Object.keys(models):[]),...(state.freeEnabled&&env.OPENROUTER_FREE_API_KEY?Object.keys(freeModels):[])];
+  return send({object:'list',data:allowed.map(id=>({id,object:'model',owned_by:'sastakode'}))});
  }
  if(post&&path==='feedback'){
   const {rating}=await read(req,256);

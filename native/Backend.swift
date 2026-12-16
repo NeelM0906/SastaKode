@@ -34,9 +34,13 @@ final class Backend {
         env["PATH"] = paths.joined(separator: ":")
         #if SMOKE
         env["SASTAKODE_HOME"] = Smoke.home.path
+        env["SASTAKODE_DEV_GATEWAY"] = inherited["SASTAKODE_DEV_GATEWAY"]
+        let engine = "dev/desktop.js"
+        #else
+        let engine = "src/desktop.js"
         #endif
         process.executableURL = URL(fileURLWithPath: node)
-        process.arguments = [resources.appendingPathComponent("src/desktop.js").path]
+        process.arguments = [resources.appendingPathComponent(engine).path]
         process.currentDirectoryURL = resources
         process.environment = env
         process.standardInput = input

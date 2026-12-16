@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { Ledger, server } from '../src/gateway.js';
-import { models } from '../src/provider.js';
+import { Ledger, server } from '../dev/gateway.js';
+import { models } from '../dev/direct.js';
 
 async function listen(t, api) {
   api.listen(0, '127.0.0.1');
@@ -51,7 +51,7 @@ async function setup(t, handler) {
   return { base, key, id, headers, post, ledger };
 }
 
-test('CLI → gateway → streaming provider → tool → final answer and receipt', async (t) => {
+test('Developer CLI → gateway → streaming provider → tool → final answer and receipt', async (t) => {
   let requests = 0;
   const { key, base, post, ledger, id } = await setup(t, async (body, res) => {
     requests++;
@@ -83,7 +83,7 @@ test('CLI → gateway → streaming provider → tool → final answer and recei
   });
   const { stdout, stderr } = await promisify(execFile)(
     process.execPath,
-    ['src/cli.js', '--plan', 'inspect manifest'],
+    ['dev/cli.js', '--plan', 'inspect manifest'],
     {
       env: { SASTAKODE_BASE_URL: base, SASTAKODE_API_KEY: key },
       timeout: 8000,
@@ -141,7 +141,7 @@ test('upstream rejections before generation release pending slot', async (t) => 
   assert.equal((await post()).status, 502);
   assert.equal((await post()).status, 502);
 });
-test('CLI runs all four model aliases against a local provider', async (t) => {
+test('developer CLI runs all four model aliases against a local provider', async (t) => {
   const received = [];
   const base = await listen(
     t,
@@ -163,7 +163,7 @@ test('CLI runs all four model aliases against a local provider', async (t) => {
     }),
   );
   for (const name of Object.keys(models)) {
-    const { stdout } = await promisify(execFile)(process.execPath, ['src/cli.js', '-m', name, 'hello'], {
+    const { stdout } = await promisify(execFile)(process.execPath, ['dev/cli.js', '-m', name, 'hello'], {
       env: { SASTAKODE_BASE_URL: base, OPENROUTER_API_KEY: 'never-forward-this' },
       timeout: 8000,
     });

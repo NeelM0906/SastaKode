@@ -1,10 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {flintWorkflow} from '../src/flint.js';
-import {freeModels} from '../src/free.js';
 import {tools} from '../src/tools.js';
 import {session,runTurn} from '../src/agent.js';
-const id=freeModels.flint;
+const id='flint';
 const shell=list=>list.some(t=>t.function.name==='shell');
 test('Flint stages file work without changing plan, shell requests or other models',()=>{
  for(const opts of [[id,'Fix this',true],[id,'Fix this using a shell command'],['other','Fix this'],[id,'Show Git history']])

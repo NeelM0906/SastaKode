@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { complete, connection, models, modelsAt, vercel } from '../src/provider.js';
+import { complete, connection, models, modelsAt, vercel } from '../dev/direct.js';
 
 test('Vercel uses only its own key when explicitly selected', () => {
   const env = { SASTAKODE_BASE_URL: vercel, OPENROUTER_API_KEY: 'router', SASTAKODE_API_KEY: 'custom' };
