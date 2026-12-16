@@ -191,6 +191,44 @@ test('branches cannot change under a running task, and tasks wait for a branch c
   await assert.rejects(h.send('send', { id: first, text: 'x' }), /branch change/);
   await moving;
 });
+test('projects in one Git folder share the branch lock, and nested worktrees do not', async (t) => {
+  const h = await repo(t);
+  const inner = join(h.root, 'packages');
+  await mkdir(inner);
+  await writeFile(join(inner, 'b.txt'), 'b\n');
+  const nested = join(h.root, 'nested');
+  h.git('worktree', 'add', '-q', '-b', 'third', nested);
+  t.mock.method(globalThis, 'fetch', (_, { signal }) => new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason))));
+  const top = h.app.activeId;
+  await h.send('new', { root: inner });
+  const inside = h.app.activeId;
+  const run = async (id) => {
+    await h.send('send', { id, text: 'wait' });
+    return async () => {
+      const { done } = h.app.runs.get(id);
+      await h.send('stop', { id });
+      await done;
+    };
+  };
+  let stop = await run(inside);
+  await assert.rejects(h.send('switchBranch', { id: top, name: 'other' }), /Stop running/);
+  await stop();
+  stop = await run(top);
+  await assert.rejects(h.send('createBranch', { id: inside, name: 'new' }), /Stop running/);
+  await stop();
+  assert.equal(h.git('branch', '--show-current'), 'main');
+  await h.send('new', { root: nested });
+  const apart = h.app.activeId;
+  stop = await run(apart);
+  const moving = h.send('switchBranch', { id: top, name: 'other' });
+  while (!h.app.switching.size) await new Promise(setImmediate);
+  await assert.rejects(h.send('send', { id: inside, text: 'x' }), /branch change/);
+  await assert.rejects(h.send('command', { id: inside, command: 'true' }), /branch change/);
+  await assert.rejects(h.send('switchBranch', { id: inside, name: 'other' }), /already running/);
+  await moving;
+  assert.equal(h.git('branch', '--show-current'), 'other');
+  await stop();
+});
 test('a checkout never runs commands configured by the project', async (t) => {
   const { send, git, top, root } = await repo(t);
   await writeFile(join(root, '.git/hooks/post-checkout'), '#!/bin/sh\ntouch ' + join(top, 'ran') + '\n', { mode: 0o755 });

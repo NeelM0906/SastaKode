@@ -107,12 +107,34 @@ test('switching sessions during a pending approval keeps context and allows canc
   await send('forget', { root: data.root });
   assert.equal(events.at(-1).projects.length, 1);
 });
+test('a session limit saved by an earlier version no longer blocks tasks', async (t) => {
+  const h = await setup(t);
+  const base = 'https://test.invalid/v1';
+  await h.send('settings', { base, key: 'fixture-key', model: 'qwen4' });
+  h.app.meta('settings', { ...h.app.settings, budget: 0.01 });
+  await h.restart();
+  await h.send('new', { root: h.root });
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      choices: [{ message: { content: 'Done.' }, finish_reason: 'stop' }],
+      usage: { cost: 0.02, prompt_tokens: 1, completion_tokens: 1 },
+    }),
+  );
+  const id = h.app.activeId;
+  for (const text of ['one', 'two']) {
+    await h.send('send', { text });
+    await h.app.runs.get(id).done;
+  }
+  assert.deepEqual(h.app.get(id).items.filter((item) => item.kind === 'error'), []);
+  await h.send('settings', { theme: 'dark' });
+  assert.equal('budget' in h.app.meta('settings'), false);
+});
 test('key stays out of SQLite and web view, project and prior tool context survive restart', async (t) => {
   const h = await setup(t);
   const { send, events, root, file, restart } = h;
   const key = 'test-unique-secret-94429';
   const base = 'https://test.invalid/v1';
-  await send('settings', { base, key, model: 'qwen4', budget: 1, theme: 'dark' });
+  await send('settings', { base, key, model: 'qwen4', theme: 'dark' });
   await send('new', { root });
   const id = h.app.activeId;
   const requests = [];

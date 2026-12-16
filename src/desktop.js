@@ -2,7 +2,7 @@ import { authorize } from './oauth.js';
 import { personal, freeModels } from './free.js';
 import { pilot, pilotRequest } from './pilot.js';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -41,11 +41,18 @@ import { execute } from './tools.js';
 const defaults = {
   base: router,
   model: 'flash',
-  budget: 0,
   theme: 'system',
   permission: 'ask',
   customBase: '',
 };
+// Projects inside one Git checkout share its branch. A linked worktree has its
+// own .git file, so it stays separate even when nested in another project.
+function checkout(root) {
+  for (let dir = root; ; dir = path.dirname(dir)) {
+    if (existsSync(path.join(dir, '.git'))) return dir;
+    if (dir === path.dirname(dir)) return root;
+  }
+}
 const message = (e) => e?.message || 'Unexpected error.';
 function validateModel(name) {
   if (typeof name !== 'string' || !/^[A-Za-z0-9~][A-Za-z0-9_./:@+-]{0,199}$/.test(name))
@@ -109,7 +116,9 @@ export class Desktop {
         .map(({ id, ...fact }) => [id, fact]),
     );
     this.activeId = this.meta('activeId') ?? null;
-    this.settings = { ...defaults, ...this.meta('settings') };
+    // Earlier versions had a session limit. Its control is gone, so drop the saved value.
+    const { budget, ...stored } = this.meta('settings') ?? {};
+    this.settings = { ...defaults, ...stored };
     if (!hosts.includes(this.settings.base)) this.settings.customBase = this.settings.base;
     this.saved = new Set();
     for (const { id } of this.db.prepare('SELECT id FROM chats WHERE running=1').all()) {
@@ -159,8 +168,7 @@ export class Desktop {
     }
   }
   settingsView() {
-    const { budget, ...visible } = this.settings;
-    return { ...visible, hasKey: Boolean(this.key), saved: [...this.saved] };
+    return { ...this.settings, hasKey: Boolean(this.key), saved: [...this.saved] };
   }
   state() {
     const projects = new Map();
@@ -276,9 +284,6 @@ export class Desktop {
   }
   async configure(input) {
     const base = endpoint(input.base?.trim() || this.settings.base, 'placeholder').base;
-    const budget = Number(input.budget ?? this.settings.budget);
-    if (!Number.isFinite(budget) || budget < 0)
-      throw Error('Budget must be zero or a positive dollar amount.');
     const theme = input.theme ?? this.settings.theme;
     if (!['system', 'light', 'dark'].includes(theme)) throw Error('Choose System, Light or Dark.');
     const model = validateModel(input.model ?? this.settings.model);
@@ -317,7 +322,7 @@ export class Desktop {
     }
     const secret =
       changes.get(base) ?? (base === this.settings.base ? this.key : await this.credential(base, 'get'));
-    this.settings = { base, model, budget, theme, customBase, permission };
+    this.settings = { base, model, theme, customBase, permission };
     this.key = secret;
     if (secret) this.saved.add(base);
     else this.saved.delete(base);
@@ -367,11 +372,12 @@ export class Desktop {
     const data = this.get(id);
     const { root } = data;
     await checkRoot(root);
-    const busy = (key) => this.get(key).root === root;
-    if (this.switching.has(root)) throw Error('A branch change is already running.');
+    const top = checkout(root);
+    const busy = (key) => checkout(this.get(key).root) === top;
+    if (this.switching.has(top)) throw Error('A branch change is already running.');
     if ([...this.runs.keys(), ...this.starting].some(busy) || [...this.commands.keys()].some(busy))
       throw Error('Stop running tasks in this project before changing branches.');
-    this.switching.add(root);
+    this.switching.add(top);
     try {
       const name = await move(root);
       if (data.worktree) {
@@ -382,7 +388,7 @@ export class Desktop {
       }
       this.emit({ type: 'switched', id, name });
     } finally {
-      this.switching.delete(root);
+      this.switching.delete(top);
     }
   }
   async attach(id, readers) {
@@ -598,7 +604,7 @@ export class Desktop {
         return;
       case 'command': {
         const data = this.get(id);
-        if (this.switching.has(data.root)) throw Error('Wait for the branch change to finish.');
+        if (this.switching.has(checkout(data.root))) throw Error('Wait for the branch change to finish.');
         if (this.commands.has(id)) throw Error('A command is already running.');
         const controller = new AbortController();
         this.commands.set(id, controller);
@@ -650,7 +656,7 @@ export class Desktop {
     const { root, demo } = data;
     const text = input.text?.trim();
     if (!text || text.length > 100000) throw Error('Enter a prompt up to 100,000 characters.');
-    if (this.switching.has(root)) throw Error('Wait for the branch change to finish.');
+    if (this.switching.has(checkout(root))) throw Error('Wait for the branch change to finish.');
     // A worktree has its own folder, so it can run beside the project.
     if (!input.worktree && [...this.runs.values()].some((run) => run.data.root === root))
       throw Error('Another task is running in this project.');
@@ -669,7 +675,6 @@ export class Desktop {
       base,
       key,
     );
-    const { budget } = this.settings;
     const plan = !!input.plan;
     data.effort = effort;
     data.permission = permission === 'full' ? 'ask' : permission;
@@ -697,10 +702,10 @@ export class Desktop {
     this.store(data);
     this.state();
     this.snapshot(data);
-    run.done = this.drive(run, config, budget, (attached?.intro ?? '') + text, attached?.photos);
+    run.done = this.drive(run, config, (attached?.intro ?? '') + text, attached?.photos);
   }
 
-  async drive(run, config, budget, text, photos) {
+  async drive(run, config, text, photos) {
     const { data, controller } = run;
     const { id, root, plan, model, demo } = data;
     const { signal } = controller;
@@ -796,8 +801,6 @@ export class Desktop {
         plan: plan || run.permission === 'read',
         reasoning: run.options,
         config,
-        // Pilot limits are enforced by the gateway, which keeps receipts private.
-        budget: demo || data.base === pilot || data.base === personal ? 0 : budget,
         write,
         onEvent,
         approve,
