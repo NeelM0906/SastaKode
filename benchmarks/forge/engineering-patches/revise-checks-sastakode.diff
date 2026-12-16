@@ -1,0 +1,130 @@
+diff --git a/src/checks.js b/src/checks.js
+new file mode 100644
+index 0000000..c14c2fb
+--- /dev/null
++++ b/src/checks.js
+@@ -0,0 +1,56 @@
++// Conservative evidence classifier for shell command output.
++// Returns one of: 'passed' | 'failed' | 'empty' | 'unknown'.
++
++const RUNNERS = [
++  ['cargo', /(^|\s)cargo\s+test\b/],
++  ['go', /(^|\s)go\s+test\b/],
++  ['python', /(^|\s)(python3?|py|pytest|uv\s+run|pipenv\s+run)\b/],
++  ['node', /(^|\s)(node|npm|npx|pnpm|yarn|bun|deno)\b/],
++];
++
++function runnerFor(cmd) {
++  for (const [name, re] of RUNNERS) {
++    if (re.test(cmd)) {
++      if (name === 'python' && !/pytest|unittest|test/i.test(cmd)) return null;
++      if (name === 'node' && !/(test|jest|vitest|mocha|tap|ava|--test|node:test)/i.test(cmd)) return null;
++      return name;
++    }
++  }
++  return null;
++}
++
++function hasPass(body) {
++  return /(#\s*pass(?:ed)?\s+[1-9]\d*|\b[1-9]\d*\s+passed\b|test result: ok|Test Files\b[^\n]*\bpassed\b|\bTests\b[^\n]*\bpassed\b|^ok\b|\bPASS\b|\bOK\b)/im.test(body);
++}
++
++function hasFail(body) {
++  return /(test result: FAILED|#\s*fail(?:ed)?\s+[1-9]\d*|\b[1-9]\d*\s+failed\b|Tests?:[^\n]*\b[1-9]\d*\s+failed\b|\bFAILED\b|^FAIL\b|\bFAIL\b)/im.test(body);
++}
++
++function isZeroOrSkippedOnly(body) {
++  const zeroTests = /(no tests? (ran|found|to run)|collected 0|0 tests? (ran|passed|run)|no tests ran)/i.test(body);
++  const skippedOnly = /\b(skipped|ignored|deselected)\b/i.test(body) && !/(#\s*pass(?:ed)?\s+[1-9]|\b[1-9]\d*\s+passed\b|test result: ok|\b[1-9]\d*\s+passed)/i.test(body);
++  return zeroTests || skippedOnly;
++}
++
++export function checkEvidence(command, output) {
++  const text = String(output ?? '').trim();
++  const m = text.match(/^(Exit (\d+)|Timed out)/);
++  if (!m) return 'unknown';
++  if (m[1] === 'Timed out') return 'failed';
++  const code = Number(m[2]);
++  const cmd = String(command ?? '').trim();
++  if (!cmd || cmd.includes('|')) return 'unknown';
++  if (/(^|\s)(--version|-V|--help|-h|version)(\s|$)/.test(cmd)) return 'unknown';
++  const runner = runnerFor(cmd);
++  if (!runner) return 'unknown';
++  const body = text.replace(/^Exit \d+\s*/, '').trim();
++  if (!body) return 'empty';
++  if (isZeroOrSkippedOnly(body)) return 'empty';
++  const pass = hasPass(body);
++  const fail = hasFail(body);
++  if (code !== 0) return fail ? 'failed' : 'unknown';
++  if (pass) return 'passed';
++  if (fail) return 'failed';
++  return 'unknown';
++}
+diff --git a/test/checks.test.js b/test/checks.test.js
+new file mode 100644
+index 0000000..df1536e
+--- /dev/null
++++ b/test/checks.test.js
+@@ -0,0 +1,62 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { checkEvidence } from '../src/checks.js';
++
++test('node test runner pass', () => {
++  const out = 'Exit 0\n# pass 3\n# fail 0\n';
++  assert.equal(checkEvidence('node --test', out), 'passed');
++});
++
++test('node test runner fail', () => {
++  const out = 'Exit 1\n# pass 1\n# fail 2\nnot ok 2\n';
++  assert.equal(checkEvidence('npm test', out), 'failed');
++});
++
++test('pytest pass', () => {
++  assert.equal(checkEvidence('python -m pytest tests/', 'Exit 0\n5 passed in 0.2s\n'), 'passed');
++});
++
++test('pytest failed', () => {
++  assert.equal(checkEvidence('pytest', 'Exit 1\n2 passed, 1 failed in 0.3s\n'), 'failed');
++});
++
++test('cargo test result', () => {
++  assert.equal(checkEvidence('cargo test', 'Exit 0\ntest result: ok. 4 passed; 0 failed\n'), 'passed');
++  assert.equal(checkEvidence('cargo test', 'Exit 101\ntest result: FAILED. 1 passed; 1 failed\n'), 'failed');
++});
++
++test('go test result', () => {
++  assert.equal(checkEvidence('go test ./...', 'Exit 0\nok  	github.com/x\t0.5s\n'), 'passed');
++  assert.equal(checkEvidence('go test ./...', 'Exit 1\nFAIL\tgo test failed\n'), 'failed');
++});
++
++test('timed out is failed', () => {
++  assert.equal(checkEvidence('cargo test', 'Timed out\n'), 'failed');
++});
++
++test('skipped-only and zero-test suites are empty', () => {
++  assert.equal(checkEvidence('pytest', 'Exit 0\n3 skipped\n'), 'empty');
++  assert.equal(checkEvidence('go test ./...', 'Exit 0\nno tests to run\n'), 'empty');
++});
++
++test('empty body', () => {
++  assert.equal(checkEvidence('pytest', 'Exit 0'), 'empty');
++});
++
++test('no prefix or unrecognized command is unknown', () => {
++  assert.equal(checkEvidence('cargo test', 'ok 4 passed'), 'unknown');
++  assert.equal(checkEvidence('echo hello', 'Exit 0\nhello'), 'unknown');
++  assert.equal(checkEvidence('grep foo bar', 'Exit 0\nhello foo\n'), 'unknown');
++});
++
++test('version commands are unknown', () => {
++  assert.equal(checkEvidence('node --version', 'Exit 0\nv22.13.0\n'), 'unknown');
++});
++
++test('piped commands are unknown', () => {
++  assert.equal(checkEvidence('pytest | grep passed', 'Exit 0\n1 passed\n'), 'unknown');
++});
++
++test('failure without test evidence is unknown', () => {
++  assert.equal(checkEvidence('cargo test', 'Exit 1\nsomething odd\n'), 'unknown');
++});

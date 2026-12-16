@@ -1,0 +1,265 @@
+{
+  "forge": {
+    "sastakode": {
+      "attempts": 128,
+      "passing": 49,
+      "clean": 49,
+      "charged": 4.201089119448696,
+      "perAttempt": 0.03282100874569294,
+      "perPass": 0.08573651264181012,
+      "perClean": 0.08573651264181012,
+      "models": {
+        "flash": {
+          "attempts": 32,
+          "passing": 14,
+          "clean": 14,
+          "charged": 0.5168079115800001,
+          "perAttempt": 0.016150247236875002,
+          "perPass": 0.03691485082714286,
+          "perClean": 0.03691485082714286
+        },
+        "inkling": {
+          "attempts": 32,
+          "passing": 9,
+          "clean": 9,
+          "charged": 0.345959093328696,
+          "perAttempt": 0.01081122166652175,
+          "perPass": 0.038439899258744,
+          "perClean": 0.038439899258744
+        },
+        "qwen38": {
+          "attempts": 32,
+          "passing": 6,
+          "clean": 6,
+          "charged": 3.0424627961999997,
+          "perAttempt": 0.09507696238124999,
+          "perPass": 0.5070771327,
+          "perClean": 0.5070771327
+        },
+        "qwen4": {
+          "attempts": 32,
+          "passing": 20,
+          "clean": 20,
+          "charged": 0.29585931834,
+          "perAttempt": 0.009245603698125,
+          "perPass": 0.014792965917,
+          "perClean": 0.014792965917
+        }
+      },
+      "excludingQwen38": {
+        "attempts": 96,
+        "passing": 43,
+        "clean": 43,
+        "charged": 1.158626323248696,
+        "perAttempt": 0.012069024200507249,
+        "perPass": 0.02694479821508595,
+        "perClean": 0.02694479821508595
+      },
+      "inferenceFor100": {
+        "50": 164.11,
+        "200": 656.42,
+        "500": 1641.05
+      }
+    },
+    "opencode": {
+      "attempts": 128,
+      "passing": 47,
+      "clean": 28,
+      "charged": 8.311875990640791,
+      "perAttempt": 0.06493653117688118,
+      "perPass": 0.1768484253327828,
+      "perClean": 0.29685271395145685,
+      "models": {
+        "flash": {
+          "attempts": 32,
+          "passing": 15,
+          "clean": 15,
+          "charged": 0.50572614339,
+          "perAttempt": 0.0158039419809375,
+          "perPass": 0.033715076226,
+          "perClean": 0.033715076226
+        },
+        "inkling": {
+          "attempts": 32,
+          "passing": 9,
+          "clean": 8,
+          "charged": 0.5828893059847919,
+          "perAttempt": 0.018215290812024748,
+          "perPass": 0.06476547844275465,
+          "perClean": 0.07286116324809899
+        },
+        "qwen38": {
+          "attempts": 32,
+          "passing": 10,
+          "clean": 2,
+          "charged": 6.7126031821,
+          "perAttempt": 0.209768849440625,
+          "perPass": 0.67126031821,
+          "perClean": 3.35630159105
+        },
+        "qwen4": {
+          "attempts": 32,
+          "passing": 13,
+          "clean": 3,
+          "charged": 0.510657359166,
+          "perAttempt": 0.0159580424739375,
+          "perPass": 0.03928133532046153,
+          "perClean": 0.170219119722
+        }
+      },
+      "excludingQwen38": {
+        "attempts": 96,
+        "passing": 37,
+        "clean": 26,
+        "charged": 1.599272808540792,
+        "perAttempt": 0.016659091755633248,
+        "perPass": 0.0432235894200214,
+        "perClean": 0.06151049263618431
+      },
+      "inferenceFor100": {
+        "50": 324.68,
+        "200": 1298.73,
+        "500": 3246.83
+      }
+    },
+    "engineeringCost": 0.405074660799
+  },
+  "range": {
+    "sastakode": {
+      "attempts": 192,
+      "passing": 61,
+      "clean": 57,
+      "charged": 4.520936035229232,
+      "perAttempt": 0.023546541850152248,
+      "perPass": 0.07411370549556118,
+      "perClean": 0.07931466728472336,
+      "models": {
+        "flash": {
+          "attempts": 48,
+          "passing": 17,
+          "clean": 17,
+          "charged": 0.3609442792605,
+          "perAttempt": 0.0075196724845937495,
+          "perPass": 0.021232016427088236,
+          "perClean": 0.021232016427088236
+        },
+        "inkling": {
+          "attempts": 48,
+          "passing": 18,
+          "clean": 18,
+          "charged": 0.433607757148732,
+          "perAttempt": 0.009033494940598583,
+          "perPass": 0.02408931984159622,
+          "perClean": 0.02408931984159622
+        },
+        "qwen38": {
+          "attempts": 48,
+          "passing": 10,
+          "clean": 8,
+          "charged": 3.23974641782,
+          "perAttempt": 0.06749471703791667,
+          "perPass": 0.32397464178200003,
+          "perClean": 0.4049683022275
+        },
+        "qwen4": {
+          "attempts": 48,
+          "passing": 16,
+          "clean": 14,
+          "charged": 0.486637581,
+          "perAttempt": 0.0101382829375,
+          "perPass": 0.0304148488125,
+          "perClean": 0.034759827214285714
+        }
+      },
+      "excludingQwen38": {
+        "attempts": 144,
+        "passing": 51,
+        "clean": 49,
+        "charged": 1.281189617409232,
+        "perAttempt": 0.008897150120897444,
+        "perPass": 0.025121365047239844,
+        "perClean": 0.026146726885902697
+      },
+      "inferenceFor100": {
+        "50": 117.73,
+        "200": 470.93,
+        "500": 1177.33
+      }
+    },
+    "opencode": {
+      "attempts": 192,
+      "passing": 58,
+      "clean": 43,
+      "charged": 8.018585998880976,
+      "perAttempt": 0.04176346874417175,
+      "perPass": 0.13825148273932716,
+      "perClean": 0.1864787441600227,
+      "models": {
+        "flash": {
+          "attempts": 48,
+          "passing": 19,
+          "clean": 19,
+          "charged": 0.290903572695,
+          "perAttempt": 0.0060604910978125,
+          "perPass": 0.01531071435236842,
+          "perClean": 0.01531071435236842
+        },
+        "inkling": {
+          "attempts": 48,
+          "passing": 19,
+          "clean": 17,
+          "charged": 0.675079930485976,
+          "perAttempt": 0.014064165218457833,
+          "perPass": 0.03553052265715664,
+          "perClean": 0.039710584146233886
+        },
+        "qwen38": {
+          "attempts": 48,
+          "passing": 10,
+          "clean": 4,
+          "charged": 6.28641030761,
+          "perAttempt": 0.13096688140854165,
+          "perPass": 0.628641030761,
+          "perClean": 1.5716025769025
+        },
+        "qwen4": {
+          "attempts": 48,
+          "passing": 10,
+          "clean": 3,
+          "charged": 0.76619218809,
+          "perAttempt": 0.015962337251875,
+          "perPass": 0.076619218809,
+          "perClean": 0.25539739603
+        }
+      },
+      "excludingQwen38": {
+        "attempts": 144,
+        "passing": 48,
+        "clean": 39,
+        "charged": 1.732175691270976,
+        "perAttempt": 0.012028997856048445,
+        "perPass": 0.036086993568145334,
+        "perClean": 0.04441476131464041
+      },
+      "inferenceFor100": {
+        "50": 208.82,
+        "200": 835.27,
+        "500": 2088.17
+      }
+    },
+    "engineeringCost": 0.043939822905
+  },
+  "budget": {
+    "priorPriced": 31.958461525297018,
+    "providerPriced": {
+      "OpenRouter": 27.790674118864793,
+      "Vercel": 31.576240445999954
+    },
+    "totalPriced": 59.36691456486474,
+    "newCharges": 27.408453039567725,
+    "conservativeBound": 61.05334048450288,
+    "uncommitted": 38.94665951549712,
+    "calls": 18183,
+    "distinctTasks": 176
+  }
+}

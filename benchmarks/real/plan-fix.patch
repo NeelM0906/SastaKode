@@ -1,0 +1,13 @@
+--- ../candidate/agent.js	2026-12-15 05:25:48
++++ src/agent.js	2026-12-15 05:40:42
+@@ -142,7 +142,9 @@
+         : '') +
+       (plan ? ' Read-only mode. Only inspect, then answer.' : ''),
+   };
+-  const selected = plan ? tools.slice(0, 3) : tools;
++  const selected = plan
++    ? tools.filter((tool) => ['list', 'read', 'search'].includes(tool.function.name))
++    : tools;
+   for (let step = 1; step <= 24; step++) {
+     signal.throwIfAborted();
+     if (budget && (state.cost >= budget || state.unknown))

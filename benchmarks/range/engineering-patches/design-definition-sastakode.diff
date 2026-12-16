@@ -1,0 +1,236 @@
+diff --git a/src/tools.js b/src/tools.js
+index 1de05df..c5afd3d 100644
+--- a/src/tools.js
++++ b/src/tools.js
+@@ -25,16 +25,17 @@ export const tools = [
+     { path: str, start: int, end: int },
+     ['path'],
+   ),
+   tool(
+     'search',
+-    'Find literal text under a file or directory. Optional context adds up to 5 adjacent lines each side. Optional suffix keeps only files whose names end in it (e.g. .ts). Implementation folders are searched before tests, docs and fixtures, and tests are still searched when scoped to them. Use . for root.',
++    'Find literal text under a file or directory. Optional context adds up to 5 adjacent lines each side. Optional suffix keeps only files whose names end in it (e.g. .ts). Optional definitionsOnly returns only declaration lines of functions, methods, classes, types and named bindings. Implementation folders are searched before tests, docs and fixtures, and tests are still searched when scoped to them. Use . for root.',
+     {
+       path: str,
+       text: str,
+       context: { ...int, minimum: 0, maximum: 5 },
+       suffix: { type: 'string' },
++      definitionsOnly: { type: 'boolean' },
+     },
+     ['path', 'text'],
+   ),
+   tool(
+     'edit',
+@@ -202,14 +203,43 @@ export async function entries(dir) {
+   return (await readdir(dir, { withFileTypes: true })).filter(
+     (e) => !denied(e.name) && (e.isFile() || e.isDirectory()),
+   );
+ }
+ 
+-async function search(root, dir, text, signal, context = 0, suffix) {
++// Fixed declaration shapes; user search text is only compared literally.
++const declarationPatterns = [
++  /^(?:export\s+)?(?:declare\s+)?(?:default\s+)?(?:abstract\s+)?(?:(?:public|private|protected|internal|open|final|sealed|static|readonly|override|async|const)\s+)*(?:class|interface|type|enum|struct|trait|protocol|actor|record|typealias)\s+[A-Za-z_$][\w$]*/,
++  /^(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:async\s+)?function\s*\*?\s*[A-Za-z_$][\w$]*\s*\(/,
++  /^(?:export\s+)?(?:declare\s+)?(?:const|let|var)\s+[A-Za-z_$][\w$]*/,
++  /^(?!(?:if|for|while|switch|catch|with|function|return|else|do|try|finally|new|throw|await|yield|case|typeof|delete|void|class|const|let|var|import|export)\b)(?:(?:public|private|protected|static|async|get|set|readonly|override|abstract)\s+)*\*?[A-Za-z_$][\w$]*\s*\([^)]*\)\s*(?::[^{=;]+)?\{/,
++  /^(?:async\s+)?def\s+[A-Za-z_]\w*\s*\(/,
++  /^[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*(?::[^=\n]+)?=(?!=)/,
++  /^(?:pub(?:\([^)]*\))?\s+)?(?:(?:static|const)\s+(?:mut\s+)?|let\s+(?:mut\s+)?)[A-Za-z_]\w*/,
++  /^(?:pub(?:\([^)]*\))?\s+)?(?:default\s+)?(?:async\s+)?(?:unsafe\s+)?(?:const\s+)?(?:extern\s+(?:"[^"]*"\s+)?)?fn\s+[A-Za-z_]\w*/,
++  /^(?:(?:public|private|fileprivate|internal|open|final|static|class|override|mutating|nonmutating|convenience|required|lazy|weak|unowned)\s+|@[A-Za-z_]\w*(?:\([^)]*\))?\s+)*func\s+[A-Za-z_]\w*/,
++  /^(?:(?:public|private|fileprivate|internal|open|final|static|class|lazy|weak|unowned)\s+|@[A-Za-z_]\w*(?:\([^)]*\))?\s+)*(?:let|var)\s+[A-Za-z_]\w*/,
++  /^(?:(?:public|private|fileprivate|internal|open|final|static|class|override|mutating|nonmutating|convenience|required)\s+)*init[?!]?\s*[<(]/,
++  /^func\s+(?:\([^)]*\)\s*)?[A-Za-z_]\w*\s*(?:\[[^\]]*\]\s*)?\(/,
++  /^(?:var|const)\s+[A-Za-z_]\w*/,
++  /^(?!(?:return|throw|new|if|for|while|switch|catch|else|do|try|assert|yield|await|case|break|continue)\b)(?:(?:public|private|protected|static|final|volatile|transient|abstract|synchronized|native|default|strictfp)\s+)*(?:<[^>]+>\s+)?(?:[A-Za-z_$][\w$]*(?:<[^>]*>)?(?:\[\])*\s+)+[A-Za-z_$][\w$]*\s*\([^;]*\)\s*(?:throws\s+[\w.,\s]+)?[{;]/,
++  /^(?!(?:return|throw|new|if|for|while|switch|catch|else|do|try|assert|yield|await|case|break|continue)\b)(?:(?:public|private|protected|static|final|volatile|transient|abstract)\s+)*(?:[A-Za-z_$][\w$]*(?:<[^>]*>)?(?:\[\])*\s+)+[A-Za-z_$][\w$]*\s*(?:=|;)/,
++  /^(?:public|private|protected)\s+[A-Z]\w*\s*\([^;]*\)\s*(?:throws\s+[\w.,\s]+)?\{/,
++];
++
++function isDeclaration(line) {
++  const code = line.trim();
++  if (!code || code.startsWith('//') || code.startsWith('/*') || code.startsWith('*') || code.startsWith('#'))
++    return false;
++  return declarationPatterns.some((pattern) => pattern.test(code));
++}
++
++async function search(root, dir, text, signal, context = 0, suffix, definitionsOnly) {
+   if (!Number.isSafeInteger(context) || context < 0 || context > 5)
+     throw Error('Expected 0–5 lines of context.');
+   if (suffix !== undefined && typeof suffix !== 'string') throw Error('Expected a suffix string.');
++  if (definitionsOnly !== undefined && typeof definitionsOnly !== 'boolean')
++    throw Error('Expected definitionsOnly to be a boolean.');
+   function format(file, lines, index, offset) {
+     const line = lines[index];
+     const match =
+       path.relative(root, file) + ':' + (index + 1) + ': ' + line.slice(offset, offset + 300);
+     if (!context) return match;
+@@ -229,10 +259,11 @@ async function search(root, dir, text, signal, context = 0, suffix) {
+     const matches = [];
+     const lines = data.split('\n');
+     for (const [i, line] of lines.entries()) {
+       const hit = line.indexOf(text);
+       if (hit < 0) continue;
++      if (definitionsOnly && !isDeclaration(line)) continue;
+       const start = Math.max(0, hit - 80);
+       matches.push(format(dir, lines, i, start));
+       if (matches.length === 60) return crop(matches.join('\n') + '\n[limit reached]');
+     }
+     return crop(matches.join('\n') || 'No matches.');
+@@ -286,13 +317,15 @@ async function search(root, dir, text, signal, context = 0, suffix) {
+         const data = contents[i];
+         if (!data) continue;
+         size += data.length;
+         if (!data.includes(text)) continue;
+         const lines = data.split('\n');
++        if (definitionsOnly && !lines.some(isDeclaration)) continue;
+         for (let j = 0; j < lines.length && matches.length < 60; j++) {
+           const hit = lines[j].indexOf(text);
+           if (hit < 0) continue;
++          if (definitionsOnly && !isDeclaration(lines[j])) continue;
+           const offset = Math.max(0, hit - 80);
+           matches.push(format(readable[i], lines, j, offset));
+         }
+       }
+     }
+@@ -434,11 +467,12 @@ export async function execute({ root, approve, plan, signal, onOutput }, call) {
+       (await entries(file))
+         .map((e) => e.name + (e.isDirectory() ? '/' : ''))
+         .sort()
+         .join('\n') || '(empty)',
+     );
+-  if (name === 'search') return search(root, file, a.text, signal, a.context, a.suffix);
++  if (name === 'search')
++    return search(root, file, a.text, signal, a.context, a.suffix, a.definitionsOnly);
+   if (name === 'read') {
+     const start = a.start ?? 1;
+     if (!Number.isSafeInteger(start) || start < 1) throw Error('Invalid start line.');
+     const end = a.end ?? start + 99;
+     if (!Number.isSafeInteger(end) || end < start)
+diff --git a/test/definition.test.js b/test/definition.test.js
+new file mode 100644
+index 0000000..a27e35c
+--- /dev/null
++++ b/test/definition.test.js
+@@ -0,0 +1,120 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { join, dirname } from 'node:path';
++import { tmpdir } from 'node:os';
++import { mkdtemp, realpath, writeFile, mkdir, rm } from 'node:fs/promises';
++import { execute } from '../src/tools.js';
++
++async function folder(t) {
++  const root = await realpath(await mkdtemp(join(tmpdir(), 'sasta-def-')));
++  t.after(() => rm(root, { recursive: true, force: true }));
++  return root;
++}
++async function put(root, rel, content) {
++  await mkdir(join(root, dirname(rel)), { recursive: true });
++  await writeFile(join(root, rel), content);
++}
++const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
++const find = (root, args) =>
++  execute({ root, signal: AbortSignal.timeout(5000) }, call('search', args));
++
++test('definitionsOnly skips early same-name calls and reaches the declaration', async (t) => {
++  const root = await folder(t);
++  const calls = Array.from({ length: 70 }, () => 'target();').join('\n');
++  await put(root, 'src/app.js', `${calls}\nexport function target() {\n  return 1;\n}\n`);
++  const direct = await find(root, {
++    path: 'src/app.js',
++    text: 'target',
++    definitionsOnly: true,
++  });
++  assert.equal(direct, 'src/app.js:71: export function target() {');
++  const walked = await find(root, { path: '.', text: 'target', definitionsOnly: true });
++  assert.equal(walked, 'src/app.js:71: export function target() {');
++  const ordinary = await find(root, { path: 'src/app.js', text: 'target' });
++  assert.ok(ordinary.endsWith('[limit reached]'));
++  assert.equal(ordinary.split('\n').filter((line) => line.includes('target();')).length, 60);
++});
++
++test('definitionsOnly covers common Python, JS/TS, Rust, Swift, Go and Java forms', async (t) => {
++  const root = await folder(t);
++  const cases = {
++    'src/app.py':
++      'target()\nasync def target(x):\n  pass\ntarget = 1\ntarget: int = 2\nclass Other:\n  pass\n',
++    'src/app.ts':
++      'target();\nfunction target() {}\nconst target = () => 1;\nexport type target<T> = T;\nclass target {}\n',
++    'src/app.js': 'target();\nasync target() {}\nconst target = 1;\n',
++    'src/lib.rs':
++      'target();\npub async fn target() {}\nlet target = 1;\nstruct target;\ntrait target {}\n',
++    'src/App.swift':
++      'target()\nfunc target() {}\nclass target {}\nlet target = 1\nstruct target {}\n',
++    'src/app.go':
++      'target()\nfunc target() {}\nfunc (r *R) target() {}\nvar target = 1\ntype target struct{}\n',
++    'src/App.java':
++      'target();\npublic void target() {\nprivate int target;\npublic class target {}\nint target = 1;\npublic App() {}\n',
++  };
++  const expected = {
++    'src/app.py': ['2: async def target(x):', '4: target = 1', '5: target: int = 2'],
++    'src/app.ts': [
++      '2: function target() {}',
++      '3: const target = () => 1;',
++      '4: export type target<T> = T;',
++      '5: class target {}',
++    ],
++    'src/app.js': ['2: async target() {}', '3: const target = 1;'],
++    'src/lib.rs': [
++      '2: pub async fn target() {}',
++      '3: let target = 1;',
++      '4: struct target;',
++      '5: trait target {}',
++    ],
++    'src/App.swift': [
++      '2: func target() {}',
++      '3: class target {}',
++      '4: let target = 1',
++      '5: struct target {}',
++    ],
++    'src/app.go': [
++      '2: func target() {}',
++      '3: func (r *R) target() {}',
++      '4: var target = 1',
++      '5: type target struct{}',
++    ],
++    'src/App.java': [
++      '2: public void target() {',
++      '3: private int target;',
++      '4: public class target {}',
++      '5: int target = 1;',
++    ],
++  };
++  for (const [rel, content] of Object.entries(cases)) {
++    await put(root, rel, content);
++    const result = await find(root, { path: rel, text: 'target', definitionsOnly: true });
++    const want = expected[rel].map((line) => `${rel}:${line}`).join('\n');
++    assert.equal(result, want, rel);
++  }
++});
++
++test('default behavior is retained and false is equivalent to omitting definitionsOnly', async (t) => {
++  const root = await folder(t);
++  await put(root, 'src/a.js', 'target();\nconst target = 1;\n');
++  const plain = await find(root, { path: '.', text: 'target' });
++  assert.equal(plain, 'src/a.js:1: target();\nsrc/a.js:2: const target = 1;');
++  const explicit = await find(root, { path: '.', text: 'target', definitionsOnly: false });
++  assert.equal(explicit, plain);
++});
++
++test('definitionsOnly keeps context and validates its type', async (t) => {
++  const root = await folder(t);
++  await put(root, 'src/a.js', 'target();\nconst target = 1;\nother();\n');
++  const withContext = await find(root, {
++    path: '.',
++    text: 'target',
++    context: 1,
++    definitionsOnly: true,
++  });
++  assert.equal(withContext, '  1| target();\nsrc/a.js:2: const target = 1;\n  3| other();');
++  await assert.rejects(
++    find(root, { path: '.', text: 'target', definitionsOnly: 'yes' }),
++    /definitionsOnly/,
++  );
++});

@@ -1,0 +1,175 @@
+{
+  "months": 5000,
+  "seed": 20261215,
+  "price": 10,
+  "providerCeiling": 5,
+  "priceForFullBuckets": {
+    "pooled": {
+      "flash": {
+        "observedCash": 0.225673,
+        "observedReference": 0.232697,
+        "budget": 60,
+        "projectedCash": 58.189
+      },
+      "qwen4": {
+        "observedCash": 0.028831,
+        "observedReference": 0.02917,
+        "budget": 20,
+        "projectedCash": 19.768
+      },
+      "inkling": {
+        "observedCash": 0.04483,
+        "observedReference": 0.074178,
+        "budget": 10,
+        "projectedCash": 6.044
+      },
+      "qwen38": {
+        "observedCash": 0.382823,
+        "observedReference": 0.426478,
+        "budget": 30,
+        "projectedCash": 26.929
+      },
+      "total": 110.93
+    },
+    "OpenRouter": {
+      "flash": {
+        "observedCash": 0.065784,
+        "observedReference": 0.102011,
+        "budget": 60,
+        "projectedCash": 38.692
+      },
+      "qwen4": {
+        "observedCash": 0.018296,
+        "observedReference": 0.018635,
+        "budget": 20,
+        "projectedCash": 19.636
+      },
+      "inkling": {
+        "observedCash": 0.024569,
+        "observedReference": 0.038887,
+        "budget": 10,
+        "projectedCash": 6.318
+      },
+      "qwen38": {
+        "observedCash": 0.075249,
+        "observedReference": 0.165025,
+        "budget": 30,
+        "projectedCash": 13.68
+      },
+      "total": 78.326
+    },
+    "Vercel": {
+      "flash": {
+        "observedCash": 0.159889,
+        "observedReference": 0.130686,
+        "budget": 60,
+        "projectedCash": 73.408
+      },
+      "qwen4": {
+        "observedCash": 0.010535,
+        "observedReference": 0.010535,
+        "budget": 20,
+        "projectedCash": 20
+      },
+      "inkling": {
+        "observedCash": 0.020261,
+        "observedReference": 0.035291,
+        "budget": 10,
+        "projectedCash": 5.741
+      },
+      "qwen38": {
+        "observedCash": 0.307574,
+        "observedReference": 0.261453,
+        "budget": 30,
+        "projectedCash": 35.292
+      },
+      "total": 134.441
+    }
+  },
+  "output": {
+    "light": {
+      "days": 22,
+      "perDay": 2,
+      "reviews": 1,
+      "attempts": 45,
+      "sastakode": {
+        "meanDemand": 0.3874,
+        "p90Demand": 0.514092,
+        "meanPaid": 0.3874,
+        "meanReferenceDelivered": 0.4374,
+        "meanSolved": 39.4326,
+        "unlimitedSolved": 39.4326,
+        "meanInterrupted": 0,
+        "pctMonthsLimited": 0,
+        "meanLeftBeforeOverhead": 9.6126
+      },
+      "opencode": {
+        "meanDemand": 0.6603,
+        "p90Demand": 0.829439,
+        "meanPaid": 0.6603,
+        "meanReferenceDelivered": 0.7947,
+        "meanSolved": 39.4856,
+        "unlimitedSolved": 39.4856,
+        "meanInterrupted": 0,
+        "pctMonthsLimited": 0,
+        "meanLeftBeforeOverhead": 9.3397
+      }
+    },
+    "regular": {
+      "days": 22,
+      "perDay": 10,
+      "reviews": 4,
+      "attempts": 224,
+      "sastakode": {
+        "meanDemand": 1.8866,
+        "p90Demand": 2.165032,
+        "meanPaid": 1.8866,
+        "meanReferenceDelivered": 2.1334,
+        "meanSolved": 196.5954,
+        "unlimitedSolved": 196.5954,
+        "meanInterrupted": 0,
+        "pctMonthsLimited": 0,
+        "meanLeftBeforeOverhead": 8.1134
+      },
+      "opencode": {
+        "meanDemand": 3.235,
+        "p90Demand": 3.604252,
+        "meanPaid": 3.235,
+        "meanReferenceDelivered": 3.9224,
+        "meanSolved": 196.4964,
+        "unlimitedSolved": 196.4964,
+        "meanInterrupted": 0,
+        "pctMonthsLimited": 0,
+        "meanLeftBeforeOverhead": 6.765
+      }
+    },
+    "heavy": {
+      "days": 26,
+      "perDay": 35,
+      "reviews": 20,
+      "attempts": 930,
+      "sastakode": {
+        "meanDemand": 7.9778,
+        "p90Demand": 8.533723,
+        "meanPaid": 5.0036,
+        "meanReferenceDelivered": 5.6602,
+        "meanSolved": 515.828,
+        "unlimitedSolved": 816.1376,
+        "meanInterrupted": 342.2172,
+        "pctMonthsLimited": 100,
+        "meanLeftBeforeOverhead": 4.9964
+      },
+      "opencode": {
+        "meanDemand": 13.6179,
+        "p90Demand": 14.346229,
+        "meanPaid": 5.0024,
+        "meanReferenceDelivered": 6.0663,
+        "meanSolved": 302.9968,
+        "unlimitedSolved": 816.3544,
+        "meanInterrupted": 584.589,
+        "pctMonthsLimited": 100,
+        "meanLeftBeforeOverhead": 4.9976
+      }
+    }
+  }
+}

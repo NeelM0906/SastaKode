@@ -1,0 +1,32 @@
+[
+  {
+    "source": "https://huggingface.co/harness-hub/Inkling-2-Mini-opencode-adapted",
+    "commit": "4e3d1b47c9de6dca6c61583ab0d44fe9a92cce92",
+    "base": "thinkingmachines/Inkling-2-Mini",
+    "license": "apache-2.0",
+    "rank": 32,
+    "sha256": "6818057c68452310297937f73610b0217523c435722d78960a367ed582f25fdc",
+    "bytes": 53507400,
+    "config": "a84f0f3ebda595e925c5a2542ccdac1c4e2a274db5a62fcc60b492446e4ced91"
+  },
+  {
+    "source": "https://huggingface.co/harness-hub/Qwen3.8-27B-super-adapter",
+    "commit": "a7300a2a023afec7e7a629a377452d08129f7fe2",
+    "base": "Qwen/Qwen3.8-27B",
+    "license": "apache-2.0",
+    "rank": 96,
+    "sha256": "f3fc23f857300e1b55a49725a4564a2fa4efd5c69f5aeab2da691daacf0b6c33",
+    "bytes": 1912679616,
+    "config": "ac16b38218d38bee16d9b73caa7f7b8af4c7b2f02b8dd8ae70b183a5099b9475"
+  },
+  {
+    "source": "https://huggingface.co/harness-hub/Qwen4-35B-A3B-pi-adapted",
+    "commit": "fc5d7b652f820183ebbefd03e344e5bfc17a3d53",
+    "base": "Qwen/Qwen4-35B-A3B",
+    "license": "apache-2.0",
+    "rank": 32,
+    "sha256": "5b38266dc1b4b96a1b7cfc1207590eb0d5e97d54499dedd7b63a7b0e264bdb38",
+    "bytes": 27537024,
+    "config": "358862b933b65eff968501beeb2a38cc9f471dff0e85ec67c8c86229d3420789"
+  }
+]

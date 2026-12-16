@@ -1,0 +1,38 @@
+{
+  "git status --short": {
+    "code": 0,
+    "timeout": false
+  },
+  "rg --version": {
+    "code": 0,
+    "timeout": false
+  },
+  "pytest --version": {
+    "code": 0,
+    "timeout": false
+  },
+  "python3 --version": {
+    "code": 0,
+    "timeout": false
+  },
+  "node --version": {
+    "code": 0,
+    "timeout": false
+  },
+  "cargo --version": {
+    "code": 0,
+    "timeout": false
+  },
+  "rustfmt --version": {
+    "code": 0,
+    "timeout": false
+  },
+  "bun --version": {
+    "code": 0,
+    "timeout": false
+  },
+  "npm --version": {
+    "code": 0,
+    "timeout": false
+  }
+}

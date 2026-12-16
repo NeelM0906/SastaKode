@@ -1,0 +1,5 @@
+[
+  {"model":"anthropic/claude-sonnet-4.5","provider":"OpenRouter","input":3,"output":15,"max":1200},
+  {"model":"openai/gpt-5-codex","provider":"Vercel","input":1.25,"output":10,"max":2600},
+  {"model":"google/gemini-3.1-flash-lite","provider":"OpenRouter","input":0.25,"output":1.5,"max":2200}
+]

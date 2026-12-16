@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>Sastakode</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div id="shell">
+      <aside id="nav">
+        <div class="titlebar" data-drag>
+          <button data-act="toggleSidebar" title="Hide sidebar  ⌘B" data-icon="panel-left"></button>
+        </div>
+        <nav>
+          <button data-act="newSession"><i data-icon="square-pen"></i>New session<kbd>⌘ N</kbd></button>
+          <button data-act="search"><i data-icon="search"></i>Search<kbd>⌘ K</kbd></button>
+        </nav>
+        <div class="sectiontitle">
+          <span>Projects</span
+          ><button data-act="pick" title="Open project  ⌘O" data-icon="folder-plus"></button>
+        </div>
+        <div id="projects"></div>
+        <footer>
+          <button data-act="practice" id="practice" hidden>
+            <i data-icon="flask-conical"></i>Test model
+          </button>
+          <button data-act="pilotUsage" id="pilotUsage" hidden><i data-icon="gauge"></i>Pilot allowance</button>
+          <button data-act="provider"  id="connection"></button>
+          <button data-act="settings"><i data-icon="settings"></i>Settings<kbd>⌘ ,</kbd></button>
+        </footer>
+      </aside>
+      <div id="workspace">
+        <header class="titlebar" data-drag>
+          <button
+            id="show-nav"
+            data-act="toggleSidebar"
+            title="Show sidebar  ⌘B"
+            data-icon="panel-left"
+          ></button>
+          <div id="crumb"></div>
+          <div id="actions"></div>
+        </header>
+        <div id="panes">
+          <main id="main">
+            <section id="conversation" class="empty">
+              <div id="thread"><div id="timeline"></div></div>
+              <button
+                id="jump"
+                hidden
+                data-act="jump"
+                data-icon="arrow-down"
+                title="Jump to latest"
+              ></button>
+              <div id="welcome">
+                <canvas id="scene" width="600" height="144" aria-hidden="true"></canvas>
+                <h1>What should we build?</h1>
+              </div>
+              <div id="bottom">
+                <div id="approval"></div>
+                <div id="compose">
+                  <div id="attached"></div>
+                  <textarea
+                    id="prompt"
+                    rows="2"
+                    aria-label="Message"
+                    spellcheck="false"
+                    placeholder="Ask Sastakode to build, fix, or explore…"
+                  ></textarea>
+                  <div class="controls">
+                    <button data-act="attach" data-icon="plus" title="Add file context"></button>
+                    <div class="rule"></div>
+                    <button data-act="mode" id="mode"></button>
+                    <button data-act="model" id="model"></button>
+                    <button id="effort" data-act="effort"></button>
+                    <button id="permissions" data-act="permissions"></button>
+                    <div class="grow"></div>
+                    <button id="context" data-act="contextMeter"></button>
+                    <button id="send" data-act="send"></button>
+                  </div>
+                </div>
+                <div id="meta"></div>
+                <div id="demodone"></div>
+              </div>
+            </section>
+            <section id="terminal" hidden>
+              <div class="panehead">
+                <i data-icon="terminal"></i><strong>Commands</strong><span class="grow"></span
+                ><button data-act="clearCommand" title="Clear output" data-icon="trash-2"></button
+                ><button data-act="terminal" title="Close commands" data-icon="x"></button>
+              </div>
+              <pre id="output"></pre>
+              <div class="cmdline">
+                <i data-icon="chevron-right"></i
+                ><input
+                  id="command"
+                  placeholder="Run a command in this folder…"
+                  aria-label="Shell command"
+                  spellcheck="false"
+                /><button data-act="command" id="runcommand"></button>
+              </div>
+            </section>
+          </main>
+          <aside id="panel" hidden>
+            <div id="handle"></div>
+            <div class="panehead" id="tabs"></div>
+            <div id="viewer"></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <div id="popover" hidden></div>
+    <dialog id="modal"></dialog>
+    <div role="status" id="toast" hidden></div>
+    <script src="icons.js"></script>
+    <script src="render.js"></script>
+    <script src="app.js"></script>
+    <script src="panels.js"></script>
+    <script src="choices.js"></script>
+    <script src="events.js"></script>
+  </body>
+</html>

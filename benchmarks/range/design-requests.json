@@ -1,0 +1,18 @@
+{
+  "definition": {
+    "alias":"flash",
+    "prompt":"Improve our code navigation in src/tools.js only plus new test/definition.test.js. Large projects and common symbol names exhaust the search results before the definition. Add an optional boolean definitionsOnly on the existing literal search tool to return only matching declaration lines of functions, methods, classes, types and named bindings, including common Python, JS/TS, Rust, Swift, Go and Java forms. Use small fixed regexes and never interpolate user text into regexes. Literal matching, line numbers and all current privacy, path, scope, context and scan limits stay unchanged. Keep the default existing behavior. Add focused tests, including same-name calls ahead of declarations, and run them."
+  },
+  "review": {
+    "alias":"flash",
+    "prompt":"In src/workflow.js only plus new test/recheck.test.js, help the coding agent catch partial fixes. After an edit, passing a test on an adjacent path can lead it to finish prematurely. Keep the state machine tiny. Make the first positive test hint after a save ask for a brief comparison to the original acceptance criteria, a concrete failing-before/passing-now example and the nearest boundary or regression risk before finishing. On successful saves ask for the original reproduction plus targeted regressions. If repeated checks already covered behavior, allow a short handoff without new requests. A successful shell command with no evidence is not a test. Avoid false finish or success hints if subsequent checks failed. No instructions to write in plan mode, no bypassing approvals, no extra forced calls. Preserve existing recovery, budgets, and diagnostic compaction. Add and run focused tests."
+  },
+  "stalls": {
+    "alias":"flash",
+    "prompt":"Build a small general utility in new src/focus.js and test/focus.test.js only. Export function focus() that returns an observer (name, args, ok, declined, step, plan) => string. Called after each tool, args is a parsed object. Detect extended read-only investigation without saving an edit. After at least 7 distinct investigation rounds (list, read, search or shell), give one short actionable prompt to localize, implement the smallest justified change when requested and verify. At 14 distinct rounds, remind once to avoid analysis loops, compare the current workspace edits with the request, and act on missing behavior where justified. A shell command can have changed files, so never assert no changes were made. No prompting in plan mode, after a denial or after a successful edit, create or batch_edit. No more than two total hints per turn. No paths, commands or untrusted data in returned text. Short concise code and tests please. Run focused tests."
+  },
+  "context": {
+    "alias":"flash",
+    "prompt":"Add a small optional helper src/outline.js exporting outline(text) and new test/outline.test.js only. Given a source file string, return a bounded structural map of top-level and nested classes, methods, functions and types, in source order with original 1-based line numbers. Use fixed safe line-based regexes for common languages Python, JS/TS, Go, Rust, Java and Swift. Include indentation. Avoid call sites and comments. Bound line lengths, total characters to 6000, mark omissions, handle empty files clearly. Do not read any files yourself in this utility. Avoid new dependencies. Test both usefulness and limits. Run the new tests."
+  }
+}

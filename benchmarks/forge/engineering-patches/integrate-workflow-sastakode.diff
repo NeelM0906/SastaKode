@@ -1,0 +1,59 @@
+diff --git a/src/workflow.js b/src/workflow.js
+index 1d573da..d92792d 100644
+--- a/src/workflow.js
++++ b/src/workflow.js
+@@ -1,8 +1,10 @@
+ import { access, lstat } from 'node:fs/promises';
+ import { constants } from 'node:fs';
+ import { join, isAbsolute } from 'node:path';
++import { checkEvidence } from './checks.js';
++import { compactDiagnostics } from './diagnostics.js';
+ 
+ const manifests = [
+   [
+     ['pyproject.toml', 'setup.py', 'requirements.txt', 'pytest.ini'],
+     ['python3', 'python', 'pytest', 'uv'],
+@@ -101,11 +103,27 @@ export function workflow() {
+       commandSinceEdit = false;
+       if (ok) hint = 'Verify the changed behavior with a focused check now.';
+     }
+     if (name === 'shell' && !declined && !text.startsWith('Tool error:')) {
+       commandSinceEdit = edited;
+-      if (
++      let command = '';
++      try {
++        command = JSON.parse(args).command ?? '';
++      } catch {
++        /* command unknown */
++      }
++      const evidence = checkEvidence(command, text);
++      if (evidence === 'passed' || evidence === 'failed') {
++        // Clear test output: compact only when long.
++        if (text.length > 5000) message.content = compactDiagnostics(text);
++        if (evidence === 'passed')
++          hint = edited
++            ? 'Tests passed. State what actually ran; finish only if it covers the requested behavior and regressions.'
++            : 'Tests passed.';
++        else
++          hint = 'Tests failed. Fix the remaining failures and re-run the check before finishing.';
++      } else if (
+         !ok ||
+         /no tests ran|no tests collected|no tests found|found 0 tests|ran 0 tests\b/i.test(text)
+       )
+         hint = recovery(text);
+       else if (edited)
+@@ -139,11 +157,13 @@ export function workflow() {
+         ' For implementation requests, focus on the cause now. If located, make the smallest complete fix and check it. Otherwise use one targeted query to resolve the missing evidence.';
+     }
+     const toolRounds = maxSteps - 1 - step;
+     if (
+       lastReminder !== step &&
+-      ([16, 20, 22, 23].includes(step) || (step > 24 && toolRounds <= 4))
++      ([16, 20, 22].includes(step) ||
++        (step === 23 && (plan || step > 24)) ||
++        (step > 24 && toolRounds <= 4))
+     ) {
+       lastReminder = step;
+       hint +=
+         ' ' +
+         toolRounds +

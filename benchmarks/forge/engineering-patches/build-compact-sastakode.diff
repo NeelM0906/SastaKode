@@ -1,0 +1,323 @@
+diff --git a/src/diagnostics.js b/src/diagnostics.js
+new file mode 100644
+index 0000000..7f7f481
+--- /dev/null
++++ b/src/diagnostics.js
+@@ -0,0 +1,191 @@
++/**
++ * Compact large shell-check output for model-facing use.
++ *
++ * Shell results in this project begin with a status line:
++ *   "Exit N\n..."  or  "Timed out...\n..."
++ *
++ * For output over 5000 characters we keep:
++ *   1. The initial status line
++ *   2. The earliest relevant assertion / traceback with a few adjacent lines
++ *   3. The final summary (last lines)
++ *
++ * Omissions are explicitly marked. Total output is kept under 5000 characters.
++ */
++
++const LIMIT = 5000;
++
++/** Patterns that indicate a relevant diagnostic line (error, assertion, traceback). */
++const RELEVANT =
++  /^(.*(?:Error|Exception|Traceback|FAILED|FAIL|AssertionError|panic|Segmentation).*|.*(?:^|\s)(?:FAILED|FAIL|AssertionError|Error|Exception|panic)(?:\s|$).*)$/i;
++
++/** Trailing summary lines: test counts, exit summaries, etc. */
++const SUMMARY =
++  /^(.*(?:passed|failed|skipped|warnings?|tests? (?:ran|run|passed|failed)|Total|OK\b|Summary|===|----).*|.*(?:^\d+ (?:failed|passed|skipped)|^FAIL\b|^OK\b).*)$/i;
++
++/**
++ * Split a shell result into its status line and body lines.
++ * Returns { status, body } where body is an array of lines (without the status).
++ */
++function splitStatus(text) {
++  const nl = text.indexOf('\n');
++  if (nl === -1) return { status: text, body: [] };
++  const status = text.slice(0, nl);
++  if (!/^(Exit \d+|Timed out)/.test(status)) {
++    // Not a recognised shell result; treat whole text as body with no status.
++    return { status: '', body: text.split('\n') };
++  }
++  return { status, body: text.slice(nl + 1).split('\n') };
++}
++
++/**
++ * Find the index of the earliest line matching RELEVANT.
++ * Returns -1 if none found.
++ */
++function findRelevant(lines) {
++  for (let i = 0; i < lines.length; i++) {
++    if (RELEVANT.test(lines[i].trim())) return i;
++  }
++  return -1;
++}
++
++/**
++ * Find the start index of the final summary block (last contiguous block
++ * of lines matching SUMMARY at the tail).
++ * Returns the index where the summary block starts, or lines.length if none.
++ */
++function findSummaryStart(lines) {
++  if (lines.length === 0) return 0;
++  let i = lines.length - 1;
++  // Walk backwards while lines look like summary or are blank.
++  while (i >= 0 && (SUMMARY.test(lines[i].trim()) || lines[i].trim() === '')) {
++    i--;
++  }
++  // If we went to the top, it's all summary – no separate summary block.
++  if (i < 0) return lines.length;
++  return i + 1;
++}
++
++/**
++ * Build a compact version of `text` under LIMIT characters.
++ *
++ * @param {string} text – full shell result string
++ * @returns {string} compact result
++ */
++export function compactDiagnostics(text) {
++  // Short messages pass through unchanged.
++  if (text.length <= LIMIT) return text;
++
++  const { status, body } = splitStatus(text);
++  if (body.length === 0) return text; // nothing to compact
++
++  const relevantIdx = findRelevant(body);
++  const summaryStart = findSummaryStart(body);
++
++  const CONTEXT_BEFORE = 3;
++  const CONTEXT_AFTER = 7;
++
++  // Build the "diagnostic window" around the first relevant line.
++  let winStart, winEnd;
++  if (relevantIdx >= 0) {
++    winStart = Math.max(0, relevantIdx - CONTEXT_BEFORE);
++    winEnd = Math.min(body.length - 1, relevantIdx + CONTEXT_AFTER);
++  } else {
++    // No clear error line – keep first few lines as the "top".
++    winStart = 0;
++    winEnd = Math.min(body.length - 1, CONTEXT_AFTER);
++  }
++
++  const summaryEnd = body.length - 1;
++
++  // Determine segments (ranges in body indices, inclusive).
++  const segments = [];
++
++  // Segment 1: diagnostic window
++  segments.push([winStart, winEnd]);
++
++  // Segment 2: final summary (if it doesn't overlap with the window)
++  if (summaryStart <= summaryEnd && summaryStart > winEnd) {
++    segments.push([summaryStart, summaryEnd]);
++  }
++
++  // Build the compact text.
++  const parts = [status];
++
++  // If the window starts after 0, mark the omission before it.
++  if (winStart > 0) {
++    parts.push(`... [${winStart} line(s) omitted] ...`);
++  }
++
++  for (const [s, e] of segments) {
++    // Skip if this segment duplicates content already included.
++    // (Segments are non-overlapping by construction, so this is safe.)
++    for (let i = s; i <= e; i++) {
++      parts.push(body[i]);
++    }
++    // Mark omissions between consecutive segments.
++    if (s > winEnd && s > 0 && summaryStart < s) {
++      // gap between window-end+1 and s-1
++      const gap = s - winEnd - 1;
++      if (gap > 0) {
++        // Insert omission marker before this segment
++        parts.length = parts.length - (e - s + 1); // roll back just-pushed lines
++        parts.push(`... [${gap} line(s) omitted] ...`);
++        for (let j = s; j <= e; j++) parts.push(body[j]);
++      }
++    }
++  }
++
++  // Mark omissions after the last segment if it doesn't reach the end.
++  const lastSegEnd = segments.length ? segments[segments.length - 1][1] : winEnd;
++  if (lastSegEnd < body.length - 1) {
++    parts.push(`... [${body.length - 1 - lastSegEnd} line(s) omitted] ...`);
++  }
++
++  let result = parts.join('\n');
++
++  // If still over the limit (can happen if context lines are very long),
++  // progressively trim the window.
++  while (result.length > LIMIT && winEnd > winStart) {
++    winEnd--;
++    // Rebuild
++    result = rebuildParts(status, body, segments, winStart, winEnd);
++    if (result.length > LIMIT) {
++      // Further trim: shorten summary too
++      if (segments.length > 1) {
++        const [, se] = segments[1];
++        if (se > summaryStart + 1) {
++          segments[1][1] = se - 1;
++          result = rebuildParts(status, body, segments, winStart, winEnd);
++          continue;
++        }
++      }
++      // Last resort: hard-truncate
++      result = result.slice(0, LIMIT - 1) + '\n... [truncated] ...';
++      break;
++    }
++  }
++
++  return result;
++}
++
++/**
++ * Rebuild the parts array given the current segment boundaries.
++ */
++function rebuildParts(status, body, segments, winStart, winEnd) {
++  const parts = [status];
++  if (winStart > 0) parts.push(`... [${winStart} line(s) omitted] ...`);
++  for (let i = winStart; i <= winEnd; i++) parts.push(body[i]);
++  if (segments.length > 1) {
++    const [ss, se] = segments[1];
++    if (ss > winEnd) {
++      const gap = ss - winEnd - 1;
++      if (gap > 0) parts.push(`... [${gap} line(s) omitted] ...`);
++      for (let i = ss; i <= se; i++) parts.push(body[i]);
++    }
++  }
++  const lastEnd = segments.length > 1 ? segments[segments.length - 1][1] : winEnd;
++  if (lastEnd < body.length - 1) {
++    parts.push(`... [${body.length - 1 - lastEnd} line(s) omitted] ...`);
++  }
++  return parts.join('\n');
++}
+diff --git a/test/diagnostics.test.js b/test/diagnostics.test.js
+new file mode 100644
+index 0000000..51afc8b
+--- /dev/null
++++ b/test/diagnostics.test.js
+@@ -0,0 +1,120 @@
++import { test, describe } from 'node:test';
++import assert from 'node:assert/strict';
++import { compactDiagnostics } from '../src/diagnostics.js';
++
++describe('compactDiagnostics', () => {
++  test('returns short text unchanged', () => {
++    const text = 'Exit 0\nAll tests passed.\n';
++    assert.equal(compactDiagnostics(text), text);
++  });
++
++  test('returns text at exactly 5000 chars unchanged', () => {
++    const text = 'Exit 1\n' + 'x'.repeat(4993);
++    assert.equal(text.length, 5000);
++    assert.equal(compactDiagnostics(text), text);
++  });
++
++  test('compacts large output and keeps it under 5000 chars', () => {
++    // Build a large shell output with a traceback in the middle.
++    const filler = 'INFO: step passed\n';
++    const top = Array(200).fill(filler).join('');
++    const traceback = [
++      'Traceback (most recent call last):',
++      '  File "test_x.py", line 42, in test_add',
++      "    assert 1 + 1 == 3",
++      "AssertionError: 2 != 3",
++      '',
++    ].join('\n');
++    const bottom = Array(200).fill(filler).join('');
++    const summary = '1 failed, 99 passed\n';
++
++    const text = 'Exit 1\n' + top + traceback + bottom + summary;
++    assert.ok(text.length > 5000, 'test fixture must exceed limit');
++
++    const result = compactDiagnostics(text);
++    assert.ok(result.length < 5000, `result length ${result.length} >= 5000`);
++    assert.ok(result.startsWith('Exit 1\n'), 'must preserve status line');
++    assert.ok(result.includes('AssertionError'), 'must include the assertion');
++    assert.ok(result.includes('1 failed'), 'must include the final summary');
++    assert.ok(result.includes('omitted'), 'must mark omissions');
++  });
++
++  test('preserves order of diagnostics', () => {
++    const top = Array(300).fill('A\n').join('');
++    const mid = Array(300).fill('B\n').join('');
++    const err = 'Error: something broke\n';
++    const summary = '2 failed\n';
++    const text = 'Exit 1\n' + top + mid + err + summary;
++    assert.ok(text.length > 5000);
++
++    const result = compactDiagnostics(text);
++    const errIdx = result.indexOf('Error: something broke');
++    const sumIdx = result.indexOf('2 failed');
++    assert.ok(errIdx > -1);
++    assert.ok(sumIdx > -1);
++    assert.ok(errIdx < sumIdx, 'error must come before summary in output');
++  });
++
++  test('marks omissions explicitly', () => {
++    const lines = Array(500).fill('data line\n').join('');
++    const text = 'Exit 1\n' + lines;
++    assert.ok(text.length > 5000);
++
++    const result = compactDiagnostics(text);
++    assert.ok(result.length < 5000);
++    assert.match(result, /omitted/, 'must contain an explicit omission marker');
++  });
++
++  test('does not duplicate lines', () => {
++    // Construct output where the relevant window overlaps with the summary.
++    const err = 'FAILED: test_x\n';
++    const summary = '1 failed, 0 passed\n';
++    const pad = 'line\n'.repeat(600);
++    const text = 'Exit 1\n' + pad + err + summary;
++    assert.ok(text.length > 5000);
++
++    const result = compactDiagnostics(text);
++    const lines = result.split('\n');
++    // Count occurrences of the error line – should appear at most once.
++    const occurrences = lines.filter((l) => l === 'FAILED: test_x').length;
++    assert.ok(occurrences <= 1, `error line duplicated ${occurrences} times`);
++  });
++
++  test('handles "Timed out" prefix', () => {
++    const pad = 'waiting...\n'.repeat(600);
++    const text = 'Timed out\n' + pad;
++    assert.ok(text.length > 5000);
++
++    const result = compactDiagnostics(text);
++    assert.ok(result.length < 5000);
++    assert.ok(result.startsWith('Timed out'), 'must preserve Timed out status');
++  });
++
++  test('handles output with no clear error pattern', () => {
++    const pad = Array(600).fill('verbose log line\n').join('');
++    const text = 'Exit 0\n' + pad;
++    assert.ok(text.length > 5000);
++
++    const result = compactDiagnostics(text);
++    assert.ok(result.length < 5000);
++    assert.ok(result.startsWith('Exit 0\n'));
++  });
++
++  test('preserves the exact first line', () => {
++    const pad = 'x\n'.repeat(600);
++    const text = 'Exit 127\n' + pad;
++    const result = compactDiagnostics(text);
++    assert.equal(result.split('\n')[0], 'Exit 127');
++  });
++
++  test('very large output stays well under limit', () => {
++    const pad = Array(5000).fill('some output line\n').join('');
++    const text = 'Exit 1\n' + pad + 'AssertionError: big failure\n' + pad + '3 failed\n';
++    assert.ok(text.length > 50000);
++
++    const result = compactDiagnostics(text);
++    assert.ok(result.length < 5000, `got ${result.length}`);
++    assert.ok(result.includes('AssertionError'));
++    assert.ok(result.includes('3 failed'));
++  });
++});

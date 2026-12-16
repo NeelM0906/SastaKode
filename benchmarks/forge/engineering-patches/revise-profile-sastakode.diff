@@ -1,0 +1,26 @@
+diff --git a/src/profiles.js b/src/profiles.js
+index def3461..fc1ee3e 100644
+--- a/src/profiles.js
++++ b/src/profiles.js
+@@ -3,17 +3,17 @@ import { lists, capacities } from './choices.js';
+ 
+ // These profiles only describe how to use the local tools. They do not
+ // select a different backend model, alter sampling or load weights.
+ const profiles = {
+   flash:
+-    'Batch independent reads. Use small exact edits, then verify the public behavior and the surrounding integration points. Avoid re-reading unchanged code.',
++    'Batch independent reads and act in short cycles instead of rereading unchanged code. Reproduce the reported behavior where feasible, make small exact edits, then verify the public behavior, callers and regressions. Keep reports short.',
+   qwen4:
+-    'Keep reasoning focused and avoid restating observations. Inspect the closest existing implementation. Make the smallest complete patch in the same style. Check each requested behavior against the diff, including defaults and compatibility. Keep explanations brief.',
++    'Keep reasoning focused and avoid restating observations. Inspect the closest implementation, then make a concrete, minimal patch in the same style. Batch actions into short cycles. Check requested behavior, defaults, compatibility and regressions, then state the outcome briefly.',
+   qwen38:
+-    'Group the search and related reads. Follow the failing path directly to the implementation. Read only the sections needed, edit promptly, then check the result. Skip progress narration. Avoid broad surveys of tests after finding the cause.',
++    'Follow the failing path directly to the implementation and read only needed sections. Act promptly in short batches rather than repeatedly inspecting or narrating progress. Reproduce the behavior where feasible, edit, check the result and regressions, then stop.',
+   inkling:
+-    'Use list, search and read for navigation. Use edit for existing files and create only for new files. Shell is for authorized checks. If an operation is denied, respect it and use the information already available. Stop once verified.',
++    'Use list, search and read to navigate, edit for existing files, create only for new files. Shell is for authorized checks. Reproduce where feasible and batch actions. Verify behavior and regressions; if denied, respect it and use known info. Stop once verified without repeated reporting.',
+ };
+ export function modelProfile(model, base) {
+   const family =
+     Object.keys(models).find((k) => model === models[k] || model === vercelModels[k]) ??
+     (['deepseek-flash', 'deepseek-v4-pro'].includes(model) ? 'flash' : undefined);

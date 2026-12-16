@@ -1,0 +1,193 @@
+diff --git a/src/outline.js b/src/outline.js
+index c88ab09..7830a7b 100644
+--- a/src/outline.js
++++ b/src/outline.js
+@@ -61,11 +61,11 @@ const JS_METHOD =
+ const JAVA_METHOD =
+   /^(?:(?:public|protected|private|static|final|abstract|synchronized|native|default|strictfp)\s+)*(?:<[^>]+>\s*)?(?:@\w+(?:\([^)]*\))?\s+)*([A-Za-z_$][\w$<>,.\[\]?]*)\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?:throws\s+[\w.,\s]+)?[;{]\s*$/;
+ const JAVA_CTOR =
+   /^(?:public|protected|private)\s+([A-Z][\w$]*)\s*\([^)]*\)\s*(?:throws\s+[\w.,\s]+)?\{\s*$/;
+ 
+-function matchesDeclaration(body) {
++export function matchesDeclaration(body) {
+   for (const re of DECLARATIONS) {
+     if (re.test(body)) return true;
+   }
+   const js = JS_METHOD.exec(body);
+   if (js && !CONTROL.has(js[1].replace(/^#/, ''))) return true;
+diff --git a/src/tools.js b/src/tools.js
+index c5afd3d..06a2e07 100644
+--- a/src/tools.js
++++ b/src/tools.js
+@@ -2,10 +2,11 @@ import { lstat, mkdir, open, readdir, realpath, rename, unlink } from 'node:fs/p
+ import { constants } from 'node:fs';
+ import { spawn } from 'node:child_process';
+ import { randomUUID } from 'node:crypto';
+ import path from 'node:path';
+ import { createPatch } from 'diff';
++import { matchesDeclaration, outline } from './outline.js';
+ 
+ const str = { type: 'string' };
+ const int = { type: 'integer', minimum: 1 };
+ function tool(name, description, properties, required = Object.keys(properties)) {
+   return {
+@@ -19,12 +20,12 @@ function tool(name, description, properties, required = Object.keys(properties))
+ }
+ export const tools = [
+   tool('list', 'List project files and folders one level deep. Use . for root.', { path: str }),
+   tool(
+     'read',
+-    'Read a text file. Optional start and end are inclusive 1-based lines. Use short ranges in long files. Default 100 lines, max 250.',
+-    { path: str, start: int, end: int },
++    'Read a text file. Optional start and end are inclusive 1-based lines. Use short ranges in long files. Default 100 lines, max 250. Optional outline returns a declaration outline and cannot be combined with line ranges.',
++    { path: str, start: int, end: int, outline: { type: 'boolean' } },
+     ['path'],
+   ),
+   tool(
+     'search',
+     'Find literal text under a file or directory. Optional context adds up to 5 adjacent lines each side. Optional suffix keeps only files whose names end in it (e.g. .ts). Optional definitionsOnly returns only declaration lines of functions, methods, classes, types and named bindings. Implementation folders are searched before tests, docs and fixtures, and tests are still searched when scoped to them. Use . for root.',
+@@ -203,35 +204,30 @@ export async function entries(dir) {
+   return (await readdir(dir, { withFileTypes: true })).filter(
+     (e) => !denied(e.name) && (e.isFile() || e.isDirectory()),
+   );
+ }
+ 
+-// Fixed declaration shapes; user search text is only compared literally.
+-const declarationPatterns = [
+-  /^(?:export\s+)?(?:declare\s+)?(?:default\s+)?(?:abstract\s+)?(?:(?:public|private|protected|internal|open|final|sealed|static|readonly|override|async|const)\s+)*(?:class|interface|type|enum|struct|trait|protocol|actor|record|typealias)\s+[A-Za-z_$][\w$]*/,
+-  /^(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:async\s+)?function\s*\*?\s*[A-Za-z_$][\w$]*\s*\(/,
+-  /^(?:export\s+)?(?:declare\s+)?(?:const|let|var)\s+[A-Za-z_$][\w$]*/,
+-  /^(?!(?:if|for|while|switch|catch|with|function|return|else|do|try|finally|new|throw|await|yield|case|typeof|delete|void|class|const|let|var|import|export)\b)(?:(?:public|private|protected|static|async|get|set|readonly|override|abstract)\s+)*\*?[A-Za-z_$][\w$]*\s*\([^)]*\)\s*(?::[^{=;]+)?\{/,
+-  /^(?:async\s+)?def\s+[A-Za-z_]\w*\s*\(/,
++// Declaration shapes come from outline(); only named bindings missing there.
++const bindingPatterns = [
+   /^[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*(?::[^=\n]+)?=(?!=)/,
+-  /^(?:pub(?:\([^)]*\))?\s+)?(?:(?:static|const)\s+(?:mut\s+)?|let\s+(?:mut\s+)?)[A-Za-z_]\w*/,
+-  /^(?:pub(?:\([^)]*\))?\s+)?(?:default\s+)?(?:async\s+)?(?:unsafe\s+)?(?:const\s+)?(?:extern\s+(?:"[^"]*"\s+)?)?fn\s+[A-Za-z_]\w*/,
+-  /^(?:(?:public|private|fileprivate|internal|open|final|static|class|override|mutating|nonmutating|convenience|required|lazy|weak|unowned)\s+|@[A-Za-z_]\w*(?:\([^)]*\))?\s+)*func\s+[A-Za-z_]\w*/,
+-  /^(?:(?:public|private|fileprivate|internal|open|final|static|class|lazy|weak|unowned)\s+|@[A-Za-z_]\w*(?:\([^)]*\))?\s+)*(?:let|var)\s+[A-Za-z_]\w*/,
+-  /^(?:(?:public|private|fileprivate|internal|open|final|static|class|override|mutating|nonmutating|convenience|required)\s+)*init[?!]?\s*[<(]/,
+-  /^func\s+(?:\([^)]*\)\s*)?[A-Za-z_]\w*\s*(?:\[[^\]]*\]\s*)?\(/,
+-  /^(?:var|const)\s+[A-Za-z_]\w*/,
+-  /^(?!(?:return|throw|new|if|for|while|switch|catch|else|do|try|assert|yield|await|case|break|continue)\b)(?:(?:public|private|protected|static|final|volatile|transient|abstract|synchronized|native|default|strictfp)\s+)*(?:<[^>]+>\s+)?(?:[A-Za-z_$][\w$]*(?:<[^>]*>)?(?:\[\])*\s+)+[A-Za-z_$][\w$]*\s*\([^;]*\)\s*(?:throws\s+[\w.,\s]+)?[{;]/,
+-  /^(?!(?:return|throw|new|if|for|while|switch|catch|else|do|try|assert|yield|await|case|break|continue)\b)(?:(?:public|private|protected|static|final|volatile|transient|abstract)\s+)*(?:[A-Za-z_$][\w$]*(?:<[^>]*>)?(?:\[\])*\s+)+[A-Za-z_$][\w$]*\s*(?:=|;)/,
+-  /^(?:public|private|protected)\s+[A-Z]\w*\s*\([^;]*\)\s*(?:throws\s+[\w.,\s]+)?\{/,
++  /^(?:(?:export|declare|pub(?:\([^)]*\))?|public|private|protected|fileprivate|internal|open|final|class|lazy|weak|unowned|static)\s+)*(?:const|let|var|static)\s+(?:mut\s+)?[A-Za-z_$][\w$]*/,
++  /^(?:(?:public|private|protected|static|final|volatile|transient|abstract|readonly)\s+)*(?:[A-Za-z_$][\w$]*(?:<[^>]*>)?(?:\[\])*\s+)+[A-Za-z_$][\w$]*\s*(?:=|;)/,
+ ];
+ 
+ function isDeclaration(line) {
+-  const code = line.trim();
++  const code = line.slice(0, 1000).trim();
+   if (!code || code.startsWith('//') || code.startsWith('/*') || code.startsWith('*') || code.startsWith('#'))
+     return false;
+-  return declarationPatterns.some((pattern) => pattern.test(code));
++  // Bridge single-line bodies and void return types in outline's classifier.
++  const header = code
++    .replace(/\s*\{[^{}]*\}\s*$/, ' {')
++    .replace(/\bvoid(?=\s+[A-Za-z_$][\w$]*\s*\()/, 'int');
++  return (
++    matchesDeclaration(code) ||
++    (header !== code && matchesDeclaration(header)) ||
++    bindingPatterns.some((pattern) => pattern.test(code))
++  );
+ }
+ 
+ async function search(root, dir, text, signal, context = 0, suffix, definitionsOnly) {
+   if (!Number.isSafeInteger(context) || context < 0 || context > 5)
+     throw Error('Expected 0–5 lines of context.');
+@@ -317,11 +313,10 @@ async function search(root, dir, text, signal, context = 0, suffix, definitionsO
+         const data = contents[i];
+         if (!data) continue;
+         size += data.length;
+         if (!data.includes(text)) continue;
+         const lines = data.split('\n');
+-        if (definitionsOnly && !lines.some(isDeclaration)) continue;
+         for (let j = 0; j < lines.length && matches.length < 60; j++) {
+           const hit = lines[j].indexOf(text);
+           if (hit < 0) continue;
+           if (definitionsOnly && !isDeclaration(lines[j])) continue;
+           const offset = Math.max(0, hit - 80);
+@@ -470,10 +465,15 @@ export async function execute({ root, approve, plan, signal, onOutput }, call) {
+         .join('\n') || '(empty)',
+     );
+   if (name === 'search')
+     return search(root, file, a.text, signal, a.context, a.suffix, a.definitionsOnly);
+   if (name === 'read') {
++    if (a.outline !== undefined && typeof a.outline !== 'boolean')
++      throw Error('Expected outline to be a boolean.');
++    if (a.outline && (a.start !== undefined || a.end !== undefined))
++      throw Error('Outline cannot be combined with line ranges.');
++    if (a.outline) return crop(outline(await readText(file)));
+     const start = a.start ?? 1;
+     if (!Number.isSafeInteger(start) || start < 1) throw Error('Invalid start line.');
+     const end = a.end ?? start + 99;
+     if (!Number.isSafeInteger(end) || end < start)
+       throw Error('End must be an integer at or after start.');
+diff --git a/test/read-outline.test.js b/test/read-outline.test.js
+new file mode 100644
+index 0000000..55719eb
+--- /dev/null
++++ b/test/read-outline.test.js
+@@ -0,0 +1,61 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { join, dirname } from 'node:path';
++import { tmpdir } from 'node:os';
++import { mkdtemp, realpath, writeFile, mkdir, rm } from 'node:fs/promises';
++import { execute, tools } from '../src/tools.js';
++
++async function folder(t) {
++  const root = await realpath(await mkdtemp(join(tmpdir(), 'sasta-outline-')));
++  t.after(() => rm(root, { recursive: true, force: true }));
++  return root;
++}
++async function put(root, rel, content) {
++  await mkdir(join(root, dirname(rel)), { recursive: true });
++  await writeFile(join(root, rel), content);
++}
++const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
++const read = (root, args) =>
++  execute({ root, signal: AbortSignal.timeout(5000) }, call('read', args));
++
++test('read with outline returns the declaration outline using normal reads', async (t) => {
++  const root = await folder(t);
++  await put(
++    root,
++    'src/app.js',
++    '// comment\nfunction target() {\n  return 1;\n}\nconst value = () => 2;\n',
++  );
++  assert.equal(
++    await read(root, { path: 'src/app.js', outline: true }),
++    '2: function target() {\n5: const value = () => 2;',
++  );
++  await put(root, 'src/blank.js', ' \n\t\n');
++  assert.match(await read(root, { path: 'src/blank.js', outline: true }), /empty/i);
++});
++
++test('outline cannot be combined with line ranges and must be boolean', async (t) => {
++  const root = await folder(t);
++  await put(root, 'a.js', 'function a() {}\n');
++  await assert.rejects(read(root, { path: 'a.js', outline: true, start: 1 }), /Outline/);
++  await assert.rejects(read(root, { path: 'a.js', outline: true, end: 2 }), /Outline/);
++  await assert.rejects(read(root, { path: 'a.js', outline: 'yes' }), /outline/);
++  assert.equal(
++    await read(root, { path: 'a.js', start: 1, end: 1, outline: false }),
++    'Lines 1–1 of 2\nfunction a() {}',
++  );
++});
++
++test('outline read uses existing path privacy and binary checks', async (t) => {
++  const root = await folder(t);
++  await put(root, '.env', 'SECRET=1\n');
++  await put(root, 'binary', 'a\0b');
++  await assert.rejects(read(root, { path: '.env', outline: true }), /visible/);
++  await assert.rejects(read(root, { path: 'binary', outline: true }), /Binary/);
++});
++
++test('read outline is an optional boolean on the existing tool', () => {
++  const readTool = tools.find((tool) => tool.function.name === 'read').function.parameters;
++  assert.deepEqual(readTool.properties.outline, { type: 'boolean' });
++  assert.deepEqual(readTool.required, ['path']);
++  assert.equal(tools.length, 7);
++});

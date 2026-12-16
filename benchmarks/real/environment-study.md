@@ -1,0 +1,5 @@
+## Tool-access sensitivity check
+
+During client execution, a diagnostic using the identical sandbox found that the system Git launcher and Python virtual environment could not resolve their runtime paths. npm and Bun were unavailable. The offline graders run in a separate environment. None of the 504 frozen runs are changed or replaced.
+
+Before comparing outcomes, schedule 28 additional episodes covering every current task, both gateways, both clients and the default DeepSeek Flash model, one attempt per cell. Preserve the same prompts, source hashes, engines, inference and scoring rules. Enable an explicit Git binary, the declared DataDog Python toolchain, npm, Bun 1.3.1, and read-only Sentry dependencies. Restrict network and workspace access as before. This is an environment sensitivity check only. Compare with the exact same first-round assignments and report separately even if both clients get worse. Caches and random sampling may change too. Do not pool the sensitivity runs into primary or upgrade decisions.

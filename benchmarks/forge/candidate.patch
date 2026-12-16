@@ -1,0 +1,1201 @@
+diff --git a/src/agent.js b/src/agent.js
+index 817c731..37244d5 100644
+--- a/src/agent.js
++++ b/src/agent.js
+@@ -1,6 +1,6 @@
+ import { modelProfile } from './profiles.js';
+ import { capacities } from './choices.js';
+-import { complete } from './provider.js';
++import { complete, OutputLimitError } from './provider.js';
+ import { tools, execute, resolve, readText } from './tools.js';
+ import { environment, workflow } from './workflow.js';
+ import { randomUUID } from 'node:crypto';
+@@ -47,7 +47,7 @@ function tokenCount(value) {
+   return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+ }
+ 
+-async function perform(call, opts, feedback, step) {
++async function perform(call, opts, feedback, step, maxSteps, progressKeys) {
+   const { signal, log, onEvent, approve } = opts;
+   signal.throwIfAborted();
+   const name = call.function.name,
+@@ -118,14 +118,33 @@ async function perform(call, opts, feedback, step) {
+     onEvent?.({ type: 'toolEnd', id, name, result, ok, declined });
+   }
+   signal.throwIfAborted();
+-  return feedback(
++  let progressKey;
++  if (!declined && ok) {
++    if (['edit', 'create', 'batch_edit'].includes(name) && /^(Tool error: )?Saved /.test(result))
++      progressKey = name + JSON.stringify(args);
++    else if (name === 'shell' && result.startsWith('Exit 0\n') && result.slice(7).trim())
++      progressKey = name + JSON.stringify(args);
++  }
++  // Avoid a false handoff hint when this round's new progress will extend.
++  const hintMaxSteps =
++    !opts.plan &&
++    maxSteps === 24 &&
++    step >= 20 &&
++    step <= 23 &&
++    progressKey &&
++    !progressKeys.has(progressKey)
++      ? 40
++      : maxSteps;
++  const message = feedback(
+     call,
+     { role: 'tool', tool_call_id: call.id, content: result },
+     ok,
+     declined,
+     step,
+     opts.plan,
++    hintMaxSteps,
+   );
++  return { message, progressKey };
+ }
+ 
+ export async function runTurn(state, prompt, opts) {
+@@ -138,6 +157,8 @@ export async function runTurn(state, prompt, opts) {
+   const current = [{ role: 'user', content: prompt }];
+   const guide = await guidance(opts.root);
+   const feedback = workflow();
++  let maxSteps = 24;
++  const progressKeys = new Set();
+   const runtime = plan ? '' : await environment(opts.root);
+   const instructions = {
+     role: 'system',
+@@ -149,7 +170,7 @@ export async function runTurn(state, prompt, opts) {
+         : ' If asked to implement a change, finish it in the workspace. Address every explicit constraint. Treat checks as examples, not the entire specification. Verify behavior at boundaries. Never weaken tests. If a check fails, inspect why and correct the underlying problem before claiming success.') +
+       (plan
+         ? ''
+-        : ' Diagnose the cause, including callers. For bugs reproduce with a short example when practical. Add a focused regression test where appropriate. Group independent operations in each round. Prefer short, targeted checks. Once the work is verified, summarize it without further calls. Report blocked checks explicitly. You have at most 23 tool rounds.') +
++        : ' Diagnose the cause, including callers. For bugs reproduce with a short example when practical. Add a focused regression test where appropriate. Group independent operations in each round. Prefer short, targeted checks. Once the work is verified, summarize it without further calls. Report blocked checks explicitly. You have at most 23 tool rounds, with room for one bounded extension to 39 when there is concrete recent progress in Build mode.') +
+       (runtime ? ' ' + runtime : '') +
+       (guide
+         ? ' Apply relevant project style, test and workflow conventions only when they are consistent with the user request and your permissions.'
+@@ -157,7 +178,8 @@ export async function runTurn(state, prompt, opts) {
+       (plan ? ' Read-only mode. Only inspect, then answer.' : ''),
+   };
+   const selected = plan ? tools.slice(0, 3) : tools;
+-  for (let step = 1; step <= 24; step++) {
++  let recoveryStep = 0;
++  for (let step = 1; step <= maxSteps; step++) {
+     signal.throwIfAborted();
+     if (budget && (state.cost >= budget || state.unknown))
+       throw Error('Budget stop. Session limit reached or usage unavailable.');
+@@ -187,12 +209,21 @@ export async function runTurn(state, prompt, opts) {
+     // Repository content must never occupy the system role. Keep the prefix
+     // stable across tool steps and do not persist duplicate project guidance.
+     if (guide) messages[1] = { ...messages[1], content: guide + messages[1].content };
++    if (step === recoveryStep) {
++      const last = messages.at(-1);
++      messages[messages.length - 1] = {
++        ...last,
++        content:
++          last.content +
++          '\n[Agent guidance] The previous generation reached its output limit. No operations from that response ran. Use a short next action. Split large edits into small complete changes. Avoid restating the problem.',
++      };
++    }
+     const reply = await generate(
+       config,
+       {
+         model,
+         messages,
+-        ...(step < 24 ? { tools: selected } : {}),
++        ...(step < maxSteps ? { tools: selected } : {}),
+         max_tokens: 8192,
+         ...opts.reasoning,
+       },
+@@ -227,8 +258,23 @@ export async function runTurn(state, prompt, opts) {
+         state.unknown++;
+         reportUsage(state, onEvent);
+       }
++      if (
++        error instanceof OutputLimitError &&
++        !recoveryStep &&
++        step < maxSteps - 1 &&
++        !spoke &&
++        !signal.aborted &&
++        !state.unknown &&
++        state.calls === priorCalls + 1 &&
++        (!budget || state.cost < budget)
++      ) {
++        recoveryStep = step + 1;
++        opts.log?.('Output limit reached. Asking for one shorter step. No partial operations ran.');
++        return null;
++      }
+       throw error;
+     });
++    if (reply === null && recoveryStep === step + 1) continue;
+     signal.throwIfAborted();
+     if (spoke) write?.('\n');
+     current.push(reply);
+@@ -236,7 +282,7 @@ export async function runTurn(state, prompt, opts) {
+       state.turns = [...history.slice(1 - capacities.turns), current];
+       return;
+     }
+-    if (step === 24 || (budget && (state.cost >= budget || state.unknown)))
++    if (step === maxSteps || (budget && (state.cost >= budget || state.unknown)))
+       throw Error('Stopped before tools at step or spending limit.');
+     // Keep edits ordered. Only parallelize adjacent side-effect-free file reads.
+     const pending = [...reply.tool_calls];
+@@ -248,10 +294,27 @@ export async function runTurn(state, prompt, opts) {
+         ['list', 'read'].includes(pending[0]?.function.name)
+       )
+         batch.push(pending.shift());
+-      current.push(
+-        ...(await Promise.all(batch.map((call) => perform(call, opts, feedback, step)))),
++      const wrappers = await Promise.all(
++        batch.map((call) => perform(call, opts, feedback, step, maxSteps, progressKeys)),
+       );
++      current.push(...wrappers.map((wrapper) => wrapper.message));
++      let progressed = false;
++      for (const { progressKey } of wrappers) {
++        if (progressKey && !progressKeys.has(progressKey)) {
++          progressKeys.add(progressKey);
++          progressed = true;
++        }
++      }
++      // One bounded extension: only Build mode, only once, and only at the end
++      // of a round 20-23 with new concrete progress (a real save or approved
++      // shell output), never on repeats, denials or empty output.
++      if (!plan && maxSteps === 24 && step >= 20 && step <= 23 && progressed) maxSteps = 40;
+     }
++    // A batch may make progress on its last call. Only announce the final
++    // handoff once we have seen the whole batch and know it did not extend.
++    if (!plan && step === 23 && maxSteps === 24 && current.at(-1)?.role === 'tool')
++      current.at(-1).content +=
++        '\n[Agent guidance] Final response now. Report unfinished work, missing checks and failures accurately.';
+     // If a follow-up request fails, preserve the completed operations for the
+     // next user turn without retaining any unpaired tool calls.
+     state.turns = [...history.slice(1 - capacities.turns), current.slice()];
+diff --git a/src/checks.js b/src/checks.js
+new file mode 100644
+index 0000000..57f0f3e
+--- /dev/null
++++ b/src/checks.js
+@@ -0,0 +1,73 @@
++// Conservative evidence classifier for shell command output.
++// Returns one of: 'passed' | 'failed' | 'empty' | 'unknown'.
++
++const RUNNERS = [
++  ['cargo', /^cargo\s+test\b/],
++  ['go', /^go\s+test\b/],
++  ['python', /^(python3?|py|pytest|uv\s+run|pipenv\s+run)\b/],
++  ['node', /^(node|npm|npx|pnpm|yarn|bun|deno)\b/],
++];
++
++function runnerFor(cmd) {
++  for (const [name, re] of RUNNERS) {
++    if (re.test(cmd)) {
++      if (name === 'python' && !/pytest|unittest|test/i.test(cmd)) return null;
++      if (name === 'node' && !/(test|jest|vitest|mocha|tap|ava|--test|node:test)/i.test(cmd))
++        return null;
++      return name;
++    }
++  }
++  return null;
++}
++
++function hasPass(body) {
++  return /(#\s*pass(?:ed)?\s+[1-9]\d*|\b[1-9]\d*\s+passed\b|^ℹ pass [1-9]\d*|^Ran [1-9]\d* tests? in [^\n]+\n\s*OK\s*$|^ok\s+\S+\s+(?:\d+(?:\.\d+)?s|\(cached\)))/im.test(
++    body,
++  );
++}
++
++function hasFail(body) {
++  return /(test result: FAILED|#\s*fail(?:ed)?\s+[1-9]\d*|\b[1-9]\d*\s+failed\b|Tests?:[^\n]*\b[1-9]\d*\s+failed\b|^ℹ fail [1-9]\d*|^FAIL\b)/im.test(
++    body,
++  );
++}
++
++function isZeroOrSkippedOnly(body) {
++  const zeroTests =
++    /(no tests? (ran|found|to run|were? run)|collected 0|0 tests? (ran|passed|run)|Ran 0 tests?|0\s+passed)/i.test(
++      body,
++    );
++  const skippedOnly =
++    /\b(skipped|ignored|deselected)\b/i.test(body) &&
++    !/(#\s*pass(?:ed)?\s+[1-9]|\b[1-9]\d*\s+passed\b|test result: ok|\b[1-9]\d*\s+passed)/i.test(
++      body,
++    );
++  return zeroTests || skippedOnly;
++}
++
++export function checkEvidence(command, output) {
++  const text = String(output ?? '')
++    .replace(/\x1b\[[0-9;]*m/g, '')
++    .trim();
++  const m = text.match(/^(Exit (\d+)|Timed out)/);
++  if (!m) return 'unknown';
++  if (m[1] === 'Timed out') return 'failed';
++  const code = Number(m[2]);
++  const cmd = String(command ?? '').trim();
++  if (!cmd) return 'unknown';
++  if (/[\r\n]/.test(cmd)) return 'unknown';
++  if (/[|;&`$<>]/.test(cmd)) return 'unknown';
++  if (/(^|\s)(--version|-V|--help|-h|version)(\s|$)/.test(cmd)) return 'unknown';
++  if (/(^|\s)(python3?|py|node|deno|bun)\s+(-c|-e|-p|--eval|--exec|--print)\b/.test(cmd))
++    return 'unknown';
++  const runner = runnerFor(cmd);
++  if (!runner) return 'unknown';
++  const body = text.replace(/^Exit \d+\s*/, '').trim();
++  if (!body) return 'empty';
++  const pass = hasPass(body);
++  const fail = hasFail(body);
++  if (fail) return 'failed';
++  if (!pass && isZeroOrSkippedOnly(body)) return 'empty';
++  if (code === 0 && pass) return 'passed';
++  return 'unknown';
++}
+diff --git a/src/diagnostics.js b/src/diagnostics.js
+new file mode 100644
+index 0000000..13a7c12
+--- /dev/null
++++ b/src/diagnostics.js
+@@ -0,0 +1,44 @@
++/**
++ * Compact large shell-check output for model-facing use.
++ * Keeps the status line, first 500 chars, a window around the first
++ * diagnostic (with nearby/traceback text), and the last 1300 chars.
++ * All gaps are marked with [omitted]; output stays strictly under 5000.
++ */
++
++const LIMIT = 5000;
++const HEAD = 500;
++const TAIL = 1300;
++const BEFORE = 300;
++const AFTER = 600;
++const RELEVANT = /Error|Exception|Traceback|FAILED|FAIL|AssertionError|panic|Segmentation/i;
++
++export function compactDiagnostics(text) {
++  if (text.length <= LIMIT) return text;
++  const m = text.match(/^(Exit \d+|Timed out)[^\n]*/);
++  let header = m ? m[0] : '';
++  if (header.length > 1000) header = header.slice(0, 1000);
++  const body = m ? text.slice(m[0].length).replace(/^\n/, '') : text;
++
++  const ranges = [[0, HEAD]];
++  const diag = body.search(RELEVANT);
++  if (diag >= 0) ranges.push([Math.max(0, diag - BEFORE), Math.min(body.length, diag + AFTER)]);
++  ranges.push([Math.max(0, body.length - TAIL), body.length]);
++  ranges.sort((a, b) => a[0] - b[0]);
++
++  const merged = [];
++  for (const [s, e] of ranges) {
++    const last = merged[merged.length - 1];
++    if (!last || s > last[1]) merged.push([s, e]);
++    else last[1] = Math.max(last[1], e);
++  }
++
++  const parts = header ? [header] : [];
++  let cursor = 0;
++  for (const [s, e] of merged) {
++    if (s > cursor) parts.push('... [omitted] ...');
++    parts.push(body.slice(s, e));
++    cursor = e;
++  }
++  if (cursor < body.length) parts.push('... [omitted] ...');
++  return parts.join('\n');
++}
+diff --git a/src/profiles.js b/src/profiles.js
+index def3461..94c8e58 100644
+--- a/src/profiles.js
++++ b/src/profiles.js
+@@ -5,13 +5,13 @@ import { lists, capacities } from './choices.js';
+ // select a different backend model, alter sampling or load weights.
+ const profiles = {
+   flash:
+-    'Batch independent reads. Use small exact edits, then verify the public behavior and the surrounding integration points. Avoid re-reading unchanged code.',
++    'Batch independent reads and act in short cycles and avoid rereading unchanged code. Reproduce the reported behavior where feasible, make small exact edits, then verify the public behavior, callers and regressions. Keep reports short.',
+   qwen4:
+-    'Keep reasoning focused and avoid restating observations. Inspect the closest existing implementation. Make the smallest complete patch in the same style. Check each requested behavior against the diff, including defaults and compatibility. Keep explanations brief.',
++    'Keep reasoning focused and avoid restating observations. Inspect the closest implementation, then make a concrete, minimal patch in the same style. Batch actions into short cycles. Check requested behavior, defaults, compatibility and regressions, then state the outcome briefly.',
+   qwen38:
+-    'Group the search and related reads. Follow the failing path directly to the implementation. Read only the sections needed, edit promptly, then check the result. Skip progress narration. Avoid broad surveys of tests after finding the cause.',
++    'Follow the failing path directly to the implementation and read only needed sections. Act promptly in short batches without repeated inspections or progress narration. Reproduce the behavior where feasible, edit, check the result and regressions, then stop.',
+   inkling:
+-    'Use list, search and read for navigation. Use edit for existing files and create only for new files. Shell is for authorized checks. If an operation is denied, respect it and use the information already available. Stop once verified.',
++    'Use list, search and read to navigate, edit for existing files, create only for new files. Shell is for authorized checks. Reproduce where feasible and batch actions. Verify behavior and regressions. Respect denials and use known information. Stop once verified without repeated reporting.',
+ };
+ export function modelProfile(model, base) {
+   const family =
+diff --git a/src/provider.js b/src/provider.js
+index 42eb8dc..7098225 100644
+--- a/src/provider.js
++++ b/src/provider.js
+@@ -38,13 +38,20 @@ export function connection(env = process.env) {
+     url.hash ||
+     !(url.protocol === 'https:' || (local && url.protocol === 'http:'))
+   ) {
+-    throw Error('Use an HTTPS base URL or HTTP on loopback, without credentials or query parameters.');
++    throw Error(
++      'Use an HTTPS base URL or HTTP on loopback, without credentials or query parameters.',
++    );
+   }
+   const base = url.href.replace(/\/+$/, '');
+   const keyName =
+-    base === router ? 'OPENROUTER_API_KEY' : isVercel(base) ? 'AI_GATEWAY_API_KEY' : 'SASTAKODE_API_KEY';
++    base === router
++      ? 'OPENROUTER_API_KEY'
++      : isVercel(base)
++        ? 'AI_GATEWAY_API_KEY'
++        : 'SASTAKODE_API_KEY';
+   const key =
+-    env[keyName] || (base === 'https://ai-gateway.vercel.sh/v1' ? env.SASTAKODE_API_KEY : undefined);
++    env[keyName] ||
++    (base === 'https://ai-gateway.vercel.sh/v1' ? env.SASTAKODE_API_KEY : undefined);
+   if (!key && !local) throw Error('Set ' + keyName + ' or run sastakode demo.');
+   return { base, key };
+ }
+@@ -61,9 +68,12 @@ export async function request({ base, key }, payload, signal) {
+   });
+   if (!response.ok) {
+     const reason = providerMessage((await response.json().catch(() => null))?.error?.message, key);
+-    throw Object.assign(Error('Provider HTTP ' + response.status + (reason ? ' · ' + reason : '')), {
+-      status: response.status,
+-    });
++    throw Object.assign(
++      Error('Provider HTTP ' + response.status + (reason ? ' · ' + reason : '')),
++      {
++        status: response.status,
++      },
++    );
+   }
+   return response;
+ }
+@@ -75,7 +85,10 @@ export async function* events(response) {
+     return;
+   }
+   let queue = [];
+-  const parser = createParser({ maxBufferSize: 2_000_000, onEvent: ({ data }) => queue.push(data) });
++  const parser = createParser({
++    maxBufferSize: 2_000_000,
++    onEvent: ({ data }) => queue.push(data),
++  });
+   for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+     parser.feed(chunk);
+     for (const data of queue) {
+@@ -165,6 +178,7 @@ export async function complete(config, payload, signal, onText, onUsage) {
+     if (choice.finish_reason) finish = choice.finish_reason;
+   }
+   onUsage(gatewayCost === undefined ? usage : { ...usage, cost: gatewayCost });
++  if (finish === 'length') throw new OutputLimitError();
+   if (!['stop', 'tool_calls'].includes(finish))
+     throw Error('Incomplete model response (' + (finish || 'no finish reason') + ').');
+   if (reasoning.size) message.reasoning_details = [...reasoning.values()];
+@@ -179,3 +193,12 @@ export async function complete(config, payload, signal, onText, onUsage) {
+   } else if (!message.content) throw Error('Empty model response.');
+   return message;
+ }
++
++// A completed, metered response may still end halfway through an operation.
++// Do not attach its tool payload to the error or persist it in the history.
++export class OutputLimitError extends Error {
++  constructor() {
++    super('Generation reached the output limit. No partial tool calls were run.');
++    this.name = 'OutputLimitError';
++  }
++}
+diff --git a/src/tools.js b/src/tools.js
+index 033aa0e..1de05df 100644
+--- a/src/tools.js
++++ b/src/tools.js
+@@ -27,11 +27,12 @@ export const tools = [
+   ),
+   tool(
+     'search',
+-    'Find literal text under a file or directory. Optional context adds up to 5 adjacent lines each side. Use . for root.',
++    'Find literal text under a file or directory. Optional context adds up to 5 adjacent lines each side. Optional suffix keeps only files whose names end in it (e.g. .ts). Implementation folders are searched before tests, docs and fixtures, and tests are still searched when scoped to them. Use . for root.',
+     {
+       path: str,
+       text: str,
+       context: { ...int, minimum: 0, maximum: 5 },
++      suffix: { type: 'string' },
+     },
+     ['path', 'text'],
+   ),
+@@ -79,6 +80,65 @@ const skipped = new Set([
+   'DerivedData',
+   'venv',
+ ]);
++// Directories likely to hold implementation, ranked so they are searched
++// first; noise directories (tests, docs, fixtures) are searched last so a
++// bounded read budget reaches source before it is spent. Both are still
++// searched - only their order changes, and an explicitly scoped root is
++// always searched first.
++const implDirs = new Set([
++  'src',
++  'source',
++  'lib',
++  'libs',
++  'app',
++  'apps',
++  'main',
++  'internal',
++  'pkg',
++  'packages',
++  'core',
++  'engine',
++  'runtime',
++  'modules',
++  'components',
++  'server',
++  'client',
++  'bin',
++  'cmd',
++]);
++const noiseDirs = new Set([
++  'test',
++  'tests',
++  '__tests__',
++  'testing',
++  'spec',
++  'specs',
++  'docs',
++  'doc',
++  'documentation',
++  'examples',
++  'example',
++  'fixture',
++  'fixtures',
++  'samples',
++  'sample',
++  'demo',
++  'demos',
++  'e2e',
++  'storybook',
++  'playground',
++  'snapshot',
++  'snapshots',
++  'mock',
++  'mocks',
++  'testdata',
++  'benchmark',
++  'benchmarks',
++  'bench',
++  'scratch',
++]);
++const dirRank = (name) => (implDirs.has(name) ? 0 : noiseDirs.has(name) ? 2 : 1);
++
+ export const denied = (name) =>
+   !name ||
+   name.startsWith('.') ||
+@@ -144,9 +204,10 @@ export async function entries(dir) {
+   );
+ }
+ 
+-async function search(root, dir, text, signal, context = 0) {
++async function search(root, dir, text, signal, context = 0, suffix) {
+   if (!Number.isSafeInteger(context) || context < 0 || context > 5)
+     throw Error('Expected 0–5 lines of context.');
++  if (suffix !== undefined && typeof suffix !== 'string') throw Error('Expected a suffix string.');
+   function format(file, lines, index, offset) {
+     const line = lines[index];
+     const match =
+@@ -176,39 +237,62 @@ async function search(root, dir, text, signal, context = 0) {
+     }
+     return crop(matches.join('\n') || 'No matches.');
+   }
+-  const dirs = [dir],
+-    matches = [];
++  // Priority-ordered traversal: implementation folders are drained before
++  // ordinary folders, which are drained before test/doc/fixture folders. Each
++  // priority level is a FIFO queue with a read cursor, and each directory's
++  // children are sorted, so the visit order is deterministic regardless of
++  // readdir order without re-sorting the whole queue. The explicitly scoped
++  // root starts at the top priority, so tests are still searched when scoped.
++  // Traversal is bounded to 4000 directories and 4000 matching files.
++  const queues = [[dir], [], []];
++  const cursors = [0, 0, 0];
++  const matches = [];
+   let count = 0,
+-    size = 0;
+-  while (dirs.length) {
+-    const current = dirs.pop();
++    size = 0,
++    dirs = 0;
++  for (;;) {
++    signal.throwIfAborted();
++    let current = null;
++    for (let rank = 0; rank < 3 && current === null; rank++)
++      if (cursors[rank] < queues[rank].length) current = queues[rank][cursors[rank]++];
++    if (current === null) break;
++    if (dirs >= 4000)
++      return crop(matches.join('\n') + '\n[directory limit reached, narrow the directory]');
++    dirs++;
+     if ((await realpath(current)) !== current) continue;
+     const items = await entries(current);
+-    // Keep a bounded number of files open, and preserve directory order
+-    // regardless of the order in which their reads complete.
+-    for (let start = 0; start < items.length; start += 6) {
++    items.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
++    const files = [];
++    for (const item of items) {
++      const file = path.join(current, item.name);
++      if (item.isDirectory()) queues[dirRank(item.name)].push(file);
++      else files.push(file);
++    }
++    // Keep a bounded number of files open, read in small batches, and stop on
++    // cancellation or any budget limit. A suffix skips non-matching files so
++    // they do not spend the read budget.
++    for (let start = 0; start < files.length; start += 6) {
+       signal.throwIfAborted();
+       if (count >= 4000 || size >= 24000000 || matches.length >= 60)
+         return crop(matches.join('\n') + '\n[limit reached, narrow the directory]');
+-      const batch = items.slice(start, start + Math.min(6, 4000 - count));
+-      count += batch.length;
+-      const files = [];
+-      for (const item of batch) {
+-        const file = path.join(current, item.name);
+-        if (item.isDirectory()) dirs.push(file);
+-        else files.push(file);
+-      }
+-      const contents = await Promise.all(files.map((file) => readText(file).catch(() => null)));
+-      for (const [index, data] of contents.entries()) {
++      const readable = files
++        .slice(start, start + 6)
++        .filter((file) => !suffix || file.endsWith(suffix))
++        .slice(0, 4000 - count);
++      if (!readable.length) continue;
++      count += readable.length;
++      const contents = await Promise.all(readable.map((file) => readText(file).catch(() => null)));
++      for (let i = 0; i < contents.length; i++) {
++        const data = contents[i];
+         if (!data) continue;
+         size += data.length;
+         if (!data.includes(text)) continue;
+         const lines = data.split('\n');
+-        for (let i = 0; i < lines.length && matches.length < 60; i++) {
+-          const hit = lines[i].indexOf(text);
++        for (let j = 0; j < lines.length && matches.length < 60; j++) {
++          const hit = lines[j].indexOf(text);
+           if (hit < 0) continue;
+           const offset = Math.max(0, hit - 80);
+-          matches.push(format(files[index], lines, i, offset));
++          matches.push(format(readable[i], lines, j, offset));
+         }
+       }
+     }
+@@ -352,7 +436,7 @@ export async function execute({ root, approve, plan, signal, onOutput }, call) {
+         .sort()
+         .join('\n') || '(empty)',
+     );
+-  if (name === 'search') return search(root, file, a.text, signal, a.context);
++  if (name === 'search') return search(root, file, a.text, signal, a.context, a.suffix);
+   if (name === 'read') {
+     const start = a.start ?? 1;
+     if (!Number.isSafeInteger(start) || start < 1) throw Error('Invalid start line.');
+diff --git a/src/workflow.js b/src/workflow.js
+index 2552e75..4938227 100644
+--- a/src/workflow.js
++++ b/src/workflow.js
+@@ -1,6 +1,8 @@
+ import { access, lstat } from 'node:fs/promises';
+ import { constants } from 'node:fs';
+ import { join, isAbsolute } from 'node:path';
++import { checkEvidence } from './checks.js';
++import { compactDiagnostics } from './diagnostics.js';
+ 
+ const manifests = [
+   [
+@@ -87,7 +89,7 @@ export function workflow() {
+     previousFailure,
+     lastReminder;
+   const seen = new Map();
+-  return function feedback(call, message, ok, declined, step, plan) {
++  return function feedback(call, message, ok, declined, step, plan, maxSteps = 24) {
+     const { name, arguments: args } = call.function;
+     const text = message.content;
+     const key = name + args;
+@@ -103,7 +105,27 @@ export function workflow() {
+     }
+     if (name === 'shell' && !declined && !text.startsWith('Tool error:')) {
+       commandSinceEdit = edited;
+-      if (
++      let command = '';
++      try {
++        command = JSON.parse(args).command ?? '';
++      } catch {
++        /* command unknown */
++      }
++      const evidence = checkEvidence(command, text);
++      if (text.startsWith('Timed out')) hint = recovery(text);
++      else if (evidence === 'empty')
++        hint =
++          'No positive test evidence. Check the selector and discovery before claiming success.';
++      else if (evidence === 'passed' || evidence === 'failed') {
++        // Clear test output: compact only when long.
++        if (text.length > 5000) message.content = compactDiagnostics(text);
++        if (evidence === 'passed')
++          hint = edited
++            ? 'This command reported passing tests. Check that they cover the requested behavior and regressions, then finish.'
++            : 'This command reported passing tests.';
++        else
++          hint = 'Tests failed. Fix the remaining failures and re-run the check before finishing.';
++      } else if (
+         !ok ||
+         /no tests ran|no tests collected|no tests found|found 0 tests|ran 0 tests\b/i.test(text)
+       )
+@@ -138,14 +160,18 @@ export function workflow() {
+       hint +=
+         ' For implementation requests, focus on the cause now. If located, make the smallest complete fix and check it. Otherwise use one targeted query to resolve the missing evidence.';
+     }
+-    if (lastReminder !== step && [16, 20, 22, 23].includes(step)) {
++    const toolRounds = maxSteps - 1 - step;
++    if (
++      lastReminder !== step &&
++      ([16, 20, 22].includes(step) || (step === 23 && plan) || (step > 24 && toolRounds <= 4))
++    ) {
+       lastReminder = step;
+       hint +=
+         ' ' +
+-        (23 - step) +
++        toolRounds +
+         ' tool rounds left. ' +
+         (edited && !commandSinceEdit ? 'Latest edits have no subsequent command. ' : '') +
+-        (step === 23
++        (toolRounds === 0
+           ? 'Give an honest handoff including unfinished work and failed or missing checks.'
+           : 'Prioritize the requested fix and focused verification.');
+     }
+diff --git a/test/checks.test.js b/test/checks.test.js
+new file mode 100644
+index 0000000..badaafe
+--- /dev/null
++++ b/test/checks.test.js
+@@ -0,0 +1,68 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { checkEvidence } from '../src/checks.js';
++
++test('node test runner pass', () => {
++  const out = 'Exit 0\n# pass 3\n# fail 0\n';
++  assert.equal(checkEvidence('node --test', out), 'passed');
++});
++
++test('node test runner fail', () => {
++  const out = 'Exit 1\n# pass 1\n# fail 2\nnot ok 2\n';
++  assert.equal(checkEvidence('npm test', out), 'failed');
++});
++
++test('pytest pass', () => {
++  assert.equal(checkEvidence('python -m pytest tests/', 'Exit 0\n5 passed in 0.2s\n'), 'passed');
++});
++
++test('pytest failed', () => {
++  assert.equal(checkEvidence('pytest', 'Exit 1\n2 passed, 1 failed in 0.3s\n'), 'failed');
++});
++
++test('cargo test result', () => {
++  assert.equal(
++    checkEvidence('cargo test', 'Exit 0\ntest result: ok. 4 passed; 0 failed\n'),
++    'passed',
++  );
++  assert.equal(
++    checkEvidence('cargo test', 'Exit 101\ntest result: FAILED. 1 passed; 1 failed\n'),
++    'failed',
++  );
++});
++
++test('go test result', () => {
++  assert.equal(checkEvidence('go test ./...', 'Exit 0\nok  	github.com/x\t0.5s\n'), 'passed');
++  assert.equal(checkEvidence('go test ./...', 'Exit 1\nFAIL\tgo test failed\n'), 'failed');
++});
++
++test('timed out is failed', () => {
++  assert.equal(checkEvidence('cargo test', 'Timed out\n'), 'failed');
++});
++
++test('skipped-only and zero-test suites are empty', () => {
++  assert.equal(checkEvidence('pytest', 'Exit 0\n3 skipped\n'), 'empty');
++  assert.equal(checkEvidence('go test ./...', 'Exit 0\nno tests to run\n'), 'empty');
++});
++
++test('empty body', () => {
++  assert.equal(checkEvidence('pytest', 'Exit 0'), 'empty');
++});
++
++test('no prefix or unrecognized command is unknown', () => {
++  assert.equal(checkEvidence('cargo test', 'ok 4 passed'), 'unknown');
++  assert.equal(checkEvidence('echo hello', 'Exit 0\nhello'), 'unknown');
++  assert.equal(checkEvidence('grep foo bar', 'Exit 0\nhello foo\n'), 'unknown');
++});
++
++test('version commands are unknown', () => {
++  assert.equal(checkEvidence('node --version', 'Exit 0\nv22.13.0\n'), 'unknown');
++});
++
++test('piped commands are unknown', () => {
++  assert.equal(checkEvidence('pytest | grep passed', 'Exit 0\n1 passed\n'), 'unknown');
++});
++
++test('failure without test evidence is unknown', () => {
++  assert.equal(checkEvidence('cargo test', 'Exit 1\nsomething odd\n'), 'unknown');
++});
+diff --git a/test/diagnostics.test.js b/test/diagnostics.test.js
+new file mode 100644
+index 0000000..e735f6c
+--- /dev/null
++++ b/test/diagnostics.test.js
+@@ -0,0 +1,120 @@
++import { test, describe } from 'node:test';
++import assert from 'node:assert/strict';
++import { compactDiagnostics } from '../src/diagnostics.js';
++
++describe('compactDiagnostics', () => {
++  test('returns short text unchanged', () => {
++    const text = 'Exit 0\nAll tests passed.\n';
++    assert.equal(compactDiagnostics(text), text);
++  });
++
++  test('returns text at exactly 5000 chars unchanged', () => {
++    const text = 'Exit 1\n' + 'x'.repeat(4993);
++    assert.equal(text.length, 5000);
++    assert.equal(compactDiagnostics(text), text);
++  });
++
++  test('compacts large output and keeps it under 5000 chars', () => {
++    // Build a large shell output with a traceback in the middle.
++    const filler = 'INFO: step passed\n';
++    const top = Array(200).fill(filler).join('');
++    const traceback = [
++      'Traceback (most recent call last):',
++      '  File "test_x.py", line 42, in test_add',
++      '    assert 1 + 1 == 3',
++      'AssertionError: 2 != 3',
++      '',
++    ].join('\n');
++    const bottom = Array(200).fill(filler).join('');
++    const summary = '1 failed, 99 passed\n';
++
++    const text = 'Exit 1\n' + top + traceback + bottom + summary;
++    assert.ok(text.length > 5000, 'test fixture must exceed limit');
++
++    const result = compactDiagnostics(text);
++    assert.ok(result.length < 5000, `result length ${result.length} >= 5000`);
++    assert.ok(result.startsWith('Exit 1\n'), 'must preserve status line');
++    assert.ok(result.includes('AssertionError'), 'must include the assertion');
++    assert.ok(result.includes('1 failed'), 'must include the final summary');
++    assert.ok(result.includes('omitted'), 'must mark omissions');
++  });
++
++  test('preserves order of diagnostics', () => {
++    const top = Array(1500).fill('A\n').join('');
++    const mid = Array(1500).fill('B\n').join('');
++    const err = 'Error: something broke\n';
++    const summary = '2 failed\n';
++    const text = 'Exit 1\n' + top + mid + err + summary;
++    assert.ok(text.length > 5000);
++
++    const result = compactDiagnostics(text);
++    const errIdx = result.indexOf('Error: something broke');
++    const sumIdx = result.indexOf('2 failed');
++    assert.ok(errIdx > -1);
++    assert.ok(sumIdx > -1);
++    assert.ok(errIdx < sumIdx, 'error must come before summary in output');
++  });
++
++  test('marks omissions explicitly', () => {
++    const lines = Array(500).fill('data line\n').join('');
++    const text = 'Exit 1\n' + lines;
++    assert.ok(text.length > 5000);
++
++    const result = compactDiagnostics(text);
++    assert.ok(result.length < 5000);
++    assert.match(result, /omitted/, 'must contain an explicit omission marker');
++  });
++
++  test('does not duplicate lines', () => {
++    // Construct output where the relevant window overlaps with the summary.
++    const err = 'FAILED: test_x\n';
++    const summary = '1 failed, 0 passed\n';
++    const pad = 'line\n'.repeat(1200);
++    const text = 'Exit 1\n' + pad + err + summary;
++    assert.ok(text.length > 5000);
++
++    const result = compactDiagnostics(text);
++    const lines = result.split('\n');
++    // Count occurrences of the error line – should appear at most once.
++    const occurrences = lines.filter((l) => l === 'FAILED: test_x').length;
++    assert.ok(occurrences === 1, `error line duplicated ${occurrences} times`);
++  });
++
++  test('handles "Timed out" prefix', () => {
++    const pad = 'waiting...\n'.repeat(600);
++    const text = 'Timed out\n' + pad;
++    assert.ok(text.length > 5000);
++
++    const result = compactDiagnostics(text);
++    assert.ok(result.length < 5000);
++    assert.ok(result.startsWith('Timed out'), 'must preserve Timed out status');
++  });
++
++  test('handles output with no clear error pattern', () => {
++    const pad = Array(600).fill('verbose log line\n').join('');
++    const text = 'Exit 0\n' + pad;
++    assert.ok(text.length > 5000);
++
++    const result = compactDiagnostics(text);
++    assert.ok(result.length < 5000);
++    assert.ok(result.startsWith('Exit 0\n'));
++  });
++
++  test('preserves the exact first line', () => {
++    const pad = 'x\n'.repeat(600);
++    const text = 'Exit 127\n' + pad;
++    const result = compactDiagnostics(text);
++    assert.equal(result.split('\n')[0], 'Exit 127');
++  });
++
++  test('very large output stays well under limit', () => {
++    const pad = Array(5000).fill('some output line\n').join('');
++    const text = 'Exit 1\n' + pad + 'AssertionError: big failure\n' + pad + '3 failed\n';
++    assert.ok(text.length > 50000);
++
++    const result = compactDiagnostics(text);
++    assert.ok(result.length < 5000, `got ${result.length}`);
++    assert.ok(result.includes('AssertionError'));
++    assert.ok(result.includes('3 failed'));
++  });
++});
+diff --git a/test/navigation.test.js b/test/navigation.test.js
+new file mode 100644
+index 0000000..4a6e528
+--- /dev/null
++++ b/test/navigation.test.js
+@@ -0,0 +1,73 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { join, dirname } from 'node:path';
++import { tmpdir } from 'node:os';
++import { mkdtemp, realpath, writeFile, mkdir, rm } from 'node:fs/promises';
++import { execute } from '../src/tools.js';
++
++async function folder(t) {
++  const root = await realpath(await mkdtemp(join(tmpdir(), 'sasta-nav-')));
++  t.after(() => rm(root, { recursive: true, force: true }));
++  return root;
++}
++async function put(root, rel, content) {
++  await mkdir(join(root, dirname(rel)), { recursive: true });
++  await writeFile(join(root, rel), content);
++}
++const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
++const find = (root, args) =>
++  execute({ root, signal: AbortSignal.timeout(5000) }, call('search', args));
++
++test('implementation folders are searched before docs and tests, deterministically', async (t) => {
++  const root = await folder(t);
++  // Readdir order is filesystem-dependent. Lexical order is docs < src < test,
++  // so a naive walk would report docs first. Priority ordering must lead with src.
++  await put(root, 'src/a.js', 'M src');
++  await put(root, 'test/b.js', 'M test');
++  await put(root, 'docs/c.md', 'M docs');
++  const result = await find(root, { path: '.', text: 'M' });
++  assert.equal(result, 'src/a.js:1: M src\ndocs/c.md:1: M docs\ntest/b.js:1: M test');
++});
++
++test('an explicitly scoped test folder is still searched', async (t) => {
++  const root = await folder(t);
++  await put(root, 'test/only.js', 'M scoped');
++  await put(root, 'src/impl.js', 'M impl');
++  const result = await find(root, { path: 'test', text: 'M' });
++  assert.equal(result, 'test/only.js:1: M scoped');
++});
++
++test('a basename suffix restricts which files spend the read budget', async (t) => {
++  const root = await folder(t);
++  await put(root, 'src/alpha.ts', 'M alpha');
++  await put(root, 'src/beta.js', 'M beta');
++  await put(root, 'src/gamma.ts', 'M gamma');
++  const all = await find(root, { path: '.', text: 'M' });
++  assert.equal(all, 'src/alpha.ts:1: M alpha\nsrc/beta.js:1: M beta\nsrc/gamma.ts:1: M gamma');
++  const ts = await find(root, { path: '.', text: 'M', suffix: '.ts' });
++  assert.equal(ts, 'src/alpha.ts:1: M alpha\nsrc/gamma.ts:1: M gamma');
++  assert.doesNotMatch(ts, /beta/);
++  // A directly named file is searched even when its name lacks the suffix.
++  const direct = await find(root, { path: 'src/beta.js', text: 'M', suffix: '.ts' });
++  assert.equal(direct, 'src/beta.js:1: M beta');
++});
++
++test('match budget is retained: 60 results then a limit marker', async (t) => {
++  const root = await folder(t);
++  for (let i = 0; i < 70; i++) await put(root, `src/f${String(i).padStart(2, '0')}.js`, 'M hit');
++  const result = await find(root, { path: '.', text: 'M' });
++  assert.ok(result.endsWith('[limit reached, narrow the directory]'));
++  assert.equal(result.split('\n').filter((l) => l.endsWith(':1: M hit')).length, 60);
++});
++
++test('an aborted signal stops search and a non-string suffix is rejected', async (t) => {
++  const root = await folder(t);
++  await put(root, 'src/a.js', 'M');
++  const controller = new AbortController();
++  controller.abort();
++  await assert.rejects(
++    execute({ root, signal: controller.signal }, call('search', { path: '.', text: 'M' })),
++    (err) => err.name === 'AbortError',
++  );
++  await assert.rejects(find(root, { path: '.', text: 'M', suffix: 42 }), /suffix/);
++});
+diff --git a/test/recovery.test.js b/test/recovery.test.js
+new file mode 100644
+index 0000000..0718dcd
+--- /dev/null
++++ b/test/recovery.test.js
+@@ -0,0 +1,68 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { runTurn, session } from '../src/agent.js';
++
++function install(t, { finish = 'length', cost = 0.01, content = '', always = false } = {}) {
++  const requests = [];
++  const approvals = [];
++  t.mock.method(globalThis, 'fetch', async (_, raw) => {
++    requests.push(JSON.parse(raw.body));
++    const partial = requests.length === 1 || always;
++    const message = partial
++      ? {
++          content,
++          tool_calls: [
++            {
++              id: 'do-not-run',
++              type: 'function',
++              function: { name: 'shell', arguments: '{"command":"echo never"}' },
++            },
++          ],
++        }
++      : { content: 'Done' };
++    return Response.json({
++      choices: [{ message, finish_reason: partial ? finish : 'stop' }],
++      usage: { prompt_tokens: 100, completion_tokens: 8192, cost },
++    });
++  });
++  const state = session();
++  const turn = (budget = 1) =>
++    runTurn(state, 'Check this', {
++      model: 'test',
++      config: { base: 'https://example.invalid/v1', key: 'unused' },
++      approve: async (x) => {
++        approvals.push(x);
++        return false;
++      },
++      budget,
++      signal: AbortSignal.timeout(2000),
++    });
++  return { state, turn, requests, approvals };
++}
++test('confirmed length finish discards every partial tool and meters the shorter request', async (t) => {
++  const { state, turn, requests, approvals } = install(t);
++  await turn();
++  assert.equal(state.calls, 2);
++  assert.equal(state.cost, 0.02);
++  assert.equal(approvals.length, 0);
++  assert.equal(requests.length, 2);
++  assert.match(requests[1].messages.at(-1).content, /output limit/);
++  assert.doesNotMatch(JSON.stringify(requests[1]), /do-not-run/);
++  assert.equal(state.turns[0][0].content, 'Check this');
++  assert.equal(state.turns[0].length, 2);
++});
++for (const [name, opts, budget = 1] of [
++  ['unpriced response', { cost: null }],
++  ['spent budget', {}, 0.01],
++  ['streamed text', { content: 'partial' }],
++  ['other finish', { finish: 'content_filter' }],
++  ['second truncation', { always: true }],
++]) {
++  test('recovery stops on ' + name, async (t) => {
++    const { state, turn, requests, approvals } = install(t, opts);
++    await assert.rejects(turn(budget), /output limit|Incomplete/);
++    assert.equal(approvals.length, 0);
++    assert.equal(requests.length, opts.always ? 2 : 1);
++    assert.equal(state.calls, requests.length);
++  });
++}
+diff --git a/test/review.test.js b/test/review.test.js
+new file mode 100644
+index 0000000..7e95479
+--- /dev/null
++++ b/test/review.test.js
+@@ -0,0 +1,43 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { checkEvidence } from '../src/checks.js';
++import { session, runTurn } from '../src/agent.js';
++import { realpath } from 'node:fs/promises';
++test('mixed, zero and double digit summaries are distinguished', () => {
++  for (const [cmd, output, expected] of [
++    ['pytest', '10 passed in 1s', 'passed'],
++    ['pytest', '2 passed, 1 failed', 'failed'],
++    ['echo pytest', '10 passed', 'unknown'],
++    ['cargo test', 'test result: ok. 0 passed; 0 failed', 'empty'],
++    ['node --test', 'ℹ pass 3\nℹ fail 0', 'passed'],
++    ['python -m unittest', 'Ran 0 tests in 0.1s\nOK', 'empty'],
++    ['python -m unittest', 'Ran 3 tests in 0.1s\nOK', 'passed'],
++  ])
++    assert.equal(checkEvidence(cmd, 'Exit 0\n' + output), expected, cmd);
++});
++test('alternating duplicate commands stay bounded. Progress stays private', async () => {
++  let n = 0;
++  const state = session();
++  await runTurn(state, 'check', {
++    root: await realpath(process.cwd()),
++    signal: AbortSignal.timeout(10000),
++    approve: async () => true,
++    async generate(_, p) {
++      for (const m of p.messages) assert.ok(!('progress' in m || 'progressKey' in m));
++      if (++n === 24) {
++        assert.equal(p.tools, undefined);
++        return { role: 'assistant', content: 'done' };
++      }
++      return {
++        role: 'assistant',
++        tool_calls: [
++          {
++            id: 'c' + n,
++            function: { name: 'shell', arguments: JSON.stringify({ command: 'echo ' + (n % 2) }) },
++          },
++        ],
++      };
++    },
++  });
++  assert.doesNotMatch(JSON.stringify(state), /progressKey/);
++});
+diff --git a/test/runway.test.js b/test/runway.test.js
+new file mode 100644
+index 0000000..862b65d
+--- /dev/null
++++ b/test/runway.test.js
+@@ -0,0 +1,133 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { mkdtemp, realpath, rm } from 'node:fs/promises';
++import { join } from 'node:path';
++import { tmpdir } from 'node:os';
++import { runTurn, session } from '../src/agent.js';
++
++async function folder(t) {
++  const root = await realpath(await mkdtemp(join(tmpdir(), 'sasta-runway-')));
++  t.after(() => rm(root, { recursive: true, force: true }));
++  return root;
++}
++const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
++
++test('build mode extends once to 40 with recent progress and reserves final call', async (t) => {
++  const root = await folder(t),
++    state = session();
++  let step = 0;
++  const toolsAt = {};
++  await runTurn(state, 'build', {
++    root,
++    signal: AbortSignal.timeout(10000),
++    approve: async () => true,
++    async generate(_, p) {
++      step++;
++      toolsAt[step] = p.tools ? p.tools.length : undefined;
++      if (step === 40) return { role: 'assistant', content: 'Done.' };
++      return {
++        role: 'assistant',
++        tool_calls: [
++          { ...call('create', { path: 'n' + step + '.txt', content: 'x' }), id: 'c' + step },
++        ],
++      };
++    },
++  });
++  assert.equal(step, 40);
++  assert.equal(toolsAt[25], 7);
++  assert.equal(toolsAt[40], undefined);
++});
++
++test('build mode stays at 24 without recent progress', async (t) => {
++  const root = await folder(t),
++    state = session();
++  let step = 0;
++  await runTurn(state, 'inspect', {
++    root,
++    signal: AbortSignal.timeout(10000),
++    async generate(_, p) {
++      step++;
++      if (step === 24) {
++        assert.equal(p.tools, undefined);
++        return { role: 'assistant', content: 'Done.' };
++      }
++      return {
++        role: 'assistant',
++        tool_calls: [{ ...call('list', { path: '.' }), id: 'c' + step }],
++      };
++    },
++  });
++  assert.equal(step, 24);
++});
++
++test('repeated identical shell commands do not extend', async (t) => {
++  const root = await folder(t),
++    state = session();
++  let step = 0;
++  await runTurn(state, 'check', {
++    root,
++    signal: AbortSignal.timeout(10000),
++    approve: async () => true,
++    async generate(_, p) {
++      step++;
++      if (step === 24) {
++        assert.equal(p.tools, undefined);
++        return { role: 'assistant', content: 'Done.' };
++      }
++      return {
++        role: 'assistant',
++        tool_calls: [{ ...call('shell', { command: 'true' }), id: 'c' + step }],
++      };
++    },
++  });
++  assert.equal(step, 24);
++});
++
++test('denial alone does not extend', async (t) => {
++  const root = await folder(t),
++    state = session();
++  let step = 0;
++  await runTurn(state, 'check', {
++    root,
++    signal: AbortSignal.timeout(10000),
++    approve: async () => false,
++    async generate(_, p) {
++      step++;
++      if (step === 24) {
++        assert.equal(p.tools, undefined);
++        return { role: 'assistant', content: 'Done.' };
++      }
++      return {
++        role: 'assistant',
++        tool_calls: [{ ...call('shell', { command: 'true' }), id: 'c' + step }],
++      };
++    },
++  });
++  assert.equal(step, 24);
++});
++
++test('plan mode stays at 24 even with recent progress', async (t) => {
++  const root = await folder(t),
++    state = session();
++  let step = 0;
++  await runTurn(state, 'plan', {
++    root,
++    plan: true,
++    signal: AbortSignal.timeout(10000),
++    approve: async () => true,
++    async generate(_, p) {
++      step++;
++      if (step === 24) {
++        assert.equal(p.tools, undefined);
++        return { role: 'assistant', content: 'Done.' };
++      }
++      return {
++        role: 'assistant',
++        tool_calls: [
++          { ...call('create', { path: 'p' + step + '.txt', content: 'x' }), id: 'c' + step },
++        ],
++      };
++    },
++  });
++  assert.equal(step, 24);
++});

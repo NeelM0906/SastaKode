@@ -1,0 +1,1120 @@
+diff --git a/src/focus.js b/src/focus.js
+new file mode 100644
+index 0000000..4c65683
+--- /dev/null
++++ b/src/focus.js
+@@ -0,0 +1,47 @@
++const investigations = new Set(['list', 'read', 'search', 'shell']);
++const saves = new Set(['edit', 'create', 'batch_edit']);
++
++const localize =
++  'Several investigation rounds have passed. Localize the cause, make the smallest justified change if a change was requested, and verify it. Use search definitionsOnly, read outline sections or targeted edits if requested, and do not assume the workspace is unchanged.';
++const avoidLoops =
++  'Avoid further analysis loops. Compare the current workspace edits with the request, act on missing behavior where justified, and verify. Use search definitionsOnly, read outline sections or targeted edits if requested, without assuming nothing was changed.';
++
++// Only the flat, primitive arguments of inspection tools identify an action.
++// Ignore unrelated nested fields, which can be arbitrarily deep.
++const stable = (args) =>
++  JSON.stringify(
++    Object.entries(args ?? {})
++      .filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v))
++      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
++  );
++
++export function focus() {
++  const seenArgs = new Set();
++  const seenSteps = new Set();
++  let rounds = 0;
++  let hints = 0;
++  let muted = false;
++  return (name, args, ok, declined, step, plan) => {
++    if (plan) return '';
++    if (declined || (saves.has(name) && ok)) muted = true;
++    if (muted || !investigations.has(name)) return '';
++    const key = name + ':' + stable(args ?? null);
++    if (!seenArgs.has(key)) {
++      seenArgs.add(key);
++      if (!seenSteps.has(step)) {
++        seenSteps.add(step);
++        rounds++;
++      }
++    }
++    if (hints >= 2) return '';
++    if (hints === 0 && rounds >= 7) {
++      hints++;
++      return localize;
++    }
++    if (hints === 1 && rounds >= 14) {
++      hints++;
++      return avoidLoops;
++    }
++    return '';
++  };
++}
+diff --git a/src/outline.js b/src/outline.js
+new file mode 100644
+index 0000000..aa7c5ca
+--- /dev/null
++++ b/src/outline.js
+@@ -0,0 +1,166 @@
++/**
++ * Bounded structural outline of a source string for model-facing use.
++ * Line-based, dependency-free and read-only: takes text, never reads files.
++ * Emits declarations in source order with 1-based line numbers and indentation.
++ */
++
++const MAX_SCAN = 1000;
++const MAX_LINE = 200;
++const MAX_OUTPUT = 6000;
++
++// Keywords that look like a declaration prefix in a call/statement.
++const CONTROL = new Set([
++  'if',
++  'else',
++  'for',
++  'while',
++  'switch',
++  'catch',
++  'do',
++  'try',
++  'finally',
++  'with',
++  'return',
++  'throw',
++  'new',
++  'await',
++  'yield',
++  'delete',
++  'typeof',
++  'void',
++  'in',
++  'of',
++  'case',
++  'break',
++  'continue',
++  'function',
++  'class',
++  'def',
++  'func',
++  'fn',
++  'struct',
++  'enum',
++  'interface',
++  'trait',
++  'impl',
++  'type',
++  'import',
++  'from',
++  'package',
++  'using',
++  'pub',
++  'let',
++  'var',
++  'const',
++  'super',
++  'this',
++  'export',
++  'default',
++  'async',
++  'static',
++  'assert',
++  'raise',
++  'echo',
++  'print',
++]);
++
++const isComment = (body) => /^(?:\/\/|\/\*|\*\/|\*\s|#(?![\w$]+\s*\())/.test(body) || body === '*';
++
++// Each regex is anchored, line-bounded and free of nested quantifiers.
++const DECLARATIONS = [
++  // Python
++  /^class\s+[A-Za-z_]\w*/,
++  /^(?:async\s+)?def\s+[A-Za-z_]\w*\s*\(/,
++  /^type\s+[A-Za-z_]\w*\s*=/,
++
++  // JavaScript / TypeScript
++  /^(?:export\s+(?:default\s+)?)?(?:declare\s+)?(?:abstract\s+)?class\s+[A-Za-z_$][\w$]*/,
++  /^(?:export\s+)?(?:declare\s+)?interface\s+[A-Za-z_$][\w$]*/,
++  /^(?:export\s+)?(?:declare\s+)?type\s+[A-Za-z_$][\w$]*\s*(?:<|=)/,
++  /^(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+[A-Za-z_$][\w$]*/,
++  /^(?:export\s+(?:default\s+)?)?(?:declare\s+)?(?:async\s+)?function\s*\*?\s+[A-Za-z_$][\w$]*\s*\(/,
++  /^(?:export\s+)?(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*(?::[^=]+)?=\s*(?:(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::\s*[^=;]+)?=>|(?:async\s+)?function\b)/,
++
++  // Go
++  /^type\s+[A-Za-z_]\w*/,
++  /^func\s+(?:\([^)]*\)\s*)?[A-Za-z_]\w*\s*(?:\[[^\]]*\])?\s*\(/,
++
++  // Rust
++  /^(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|union|type)\s+[A-Za-z_]\w*/,
++  /^(?:unsafe\s+)?impl(?:<[^>]*>)?\s+/,
++  /^(?:pub(?:\([^)]*\))?\s+)?(?:default\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?(?:extern\s+(?:"[^"]*"\s+)?)?fn\s+[A-Za-z_]\w*/,
++
++  // Swift (func/init before class-type to catch `class func`)
++  /^(?:(?:public|private|fileprivate|internal|open|final|static|class|override|mutating|nonmutating|convenience|required|nonisolated|distributed)\s+)*(?:func\s+[A-Za-z_]\w*|init[?!]?\s*\(|deinit\b)/,
++  /^(?:(?:public|private|fileprivate|internal|open|final|indirect|nonisolated|distributed)\s+)*(?:class|struct|enum|protocol|actor|extension|typealias)\s+(?!(?:func|var|let|init|subscript|deinit)\b)[A-Za-z_]\w*/,
++
++  // Java (type before method)
++  /^(?:(?:public|protected|private|abstract|final|static|sealed|non-sealed|strictfp)\s+)*(?:class|interface|enum|record|@interface)\s+[A-Za-z_$][\w$]*/,
++];
++
++// Method-shaped lines carry their name in a capture so control keywords can
++// be rejected (protects against `return foo();` style call sites).
++const JS_METHOD =
++  /^(?:static\s+)?(?:async\s+)?(?:\*\s*)?(?:get\s+|set\s+)?(#?[A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?::\s*[^={;]+)?\{/;
++const JAVA_METHOD =
++  /^(?:(?:public|protected|private|static|final|abstract|synchronized|native|default|strictfp)\s+)*(?:<[^>]+>\s*)?(?:@\w+(?:\([^)]*\))?\s+)*([A-Za-z_$][\w$<>,.\[\]?]*)\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?:throws\s+[\w.,\s]+)?[;{]/;
++const JAVA_CTOR =
++  /^(?:public|protected|private)\s+([A-Z][\w$]*)\s*\([^)]*\)\s*(?:throws\s+[\w.,\s]+)?\{/;
++
++export function matchesDeclaration(body) {
++  for (const re of DECLARATIONS) {
++    if (re.test(body)) return true;
++  }
++  const js = JS_METHOD.exec(body);
++  if (js && !CONTROL.has(js[1].replace(/^#/, ''))) return true;
++  const java = JAVA_METHOD.exec(body);
++  if (java && (java[1] === 'void' || !CONTROL.has(java[1])) && !CONTROL.has(java[2])) return true;
++  const ctor = JAVA_CTOR.exec(body);
++  if (ctor && !CONTROL.has(ctor[1])) return true;
++  return false;
++}
++
++export function outline(text) {
++  if (typeof text !== 'string' || text.trim() === '') {
++    return '(empty file: no outline)';
++  }
++
++  const rendered = [];
++  const lines = text.split(/\r?\n/);
++  for (let i = 0; i < lines.length; i++) {
++    const raw = lines[i].slice(0, MAX_SCAN);
++    const body = raw.trim();
++    if (!body || isComment(body)) continue;
++    const indent = raw.slice(0, raw.length - raw.trimStart().length);
++    const shownIndent = indent.length > 32 ? indent.slice(0, 32) : indent;
++    if (!matchesDeclaration(body)) continue;
++    const textLine = `${i + 1}: ${shownIndent}${body}`;
++    rendered.push(textLine.length > MAX_LINE ? textLine.slice(0, MAX_LINE - 3) + '...' : textLine);
++  }
++
++  if (rendered.length === 0) return '(no declarations found)';
++
++  const whole = rendered.join('\n');
++  if (whole.length <= MAX_OUTPUT) return whole;
++
++  let omitted = rendered.length;
++  let marker = '';
++  const kept = [];
++  let used = 0;
++  for (const line of rendered) {
++    // Recompute marker against how many entries would remain omitted.
++    const remaining = omitted - 1;
++    const nextMarker = `... [omitted ${remaining} declarations] ...`;
++    const needed = (kept.length ? 1 : 0) + line.length + 1 + nextMarker.length;
++    if (used + needed > MAX_OUTPUT) break;
++    kept.push(line);
++    used += (kept.length > 1 ? 1 : 0) + line.length;
++    omitted = remaining;
++    marker = nextMarker;
++  }
++  if (!marker) {
++    // Extremely defensive: always emit something within the bound.
++    return `... [omitted ${rendered.length} declarations] ...`;
++  }
++  return kept.join('\n') + '\n' + marker;
++}
+diff --git a/src/profiles.js b/src/profiles.js
+index 94c8e58..1350d21 100644
+--- a/src/profiles.js
++++ b/src/profiles.js
+@@ -5,13 +5,13 @@ import { lists, capacities } from './choices.js';
+ // select a different backend model, alter sampling or load weights.
+ const profiles = {
+   flash:
+-    'Batch independent reads and act in short cycles and avoid rereading unchanged code. Reproduce the reported behavior where feasible, make small exact edits, then verify the public behavior, callers and regressions. Keep reports short.',
++    'Batch independent reads. Use search definitionsOnly:true to skip call sites and read outline:true for a compact index of a long file, then follow the public entry point to the exact implementation. Check examples and adjacent existing tests. Make minimal changes, then validate the original report and regressions. Never claim unrun tests.',
+   qwen4:
+-    'Keep reasoning focused and avoid restating observations. Inspect the closest implementation, then make a concrete, minimal patch in the same style. Batch actions into short cycles. Check requested behavior, defaults, compatibility and regressions, then state the outcome briefly.',
++    'Follow the public entry point into the exact implementation. Use search definitionsOnly:true to skip call sites and read outline:true for a compact index of a long file. Check examples and adjacent existing tests. Make a decisive first small fix, verify early when justified, then validate the original report and regressions. Never claim unrun tests.',
+   qwen38:
+-    'Follow the failing path directly to the implementation and read only needed sections. Act promptly in short batches without repeated inspections or progress narration. Reproduce the behavior where feasible, edit, check the result and regressions, then stop.',
++    'Locate the actual implementation through the public entry point. Use search definitionsOnly:true to skip call sites and read outline:true for a compact index of a long file. Check examples and adjacent existing tests. Make a decisive first small fix, verify early when justified, then validate the original report and regressions. Never claim unrun tests.',
+   inkling:
+-    'Use list, search and read to navigate, edit for existing files, create only for new files. Shell is for authorized checks. Reproduce where feasible and batch actions. Verify behavior and regressions. Respect denials and use known information. Stop once verified without repeated reporting.',
++    'Use search definitionsOnly:true to skip call sites and read outline:true for a compact index of long files. Follow the public entry point to the exact implementation. Check examples and adjacent existing tests. Prefer edit/batch_edit over shell mutation and avoid shell loops. Make minimal changes, validate the original report and regressions, and never claim unrun tests.',
+ };
+ export function modelProfile(model, base) {
+   const family =
+diff --git a/src/tools.js b/src/tools.js
+index 1de05df..6756f76 100644
+--- a/src/tools.js
++++ b/src/tools.js
+@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
+ import { randomUUID } from 'node:crypto';
+ import path from 'node:path';
+ import { createPatch } from 'diff';
++import { matchesDeclaration, outline } from './outline.js';
+ 
+ const str = { type: 'string' };
+ const int = { type: 'integer', minimum: 1 };
+@@ -21,18 +22,19 @@ export const tools = [
+   tool('list', 'List project files and folders one level deep. Use . for root.', { path: str }),
+   tool(
+     'read',
+-    'Read a text file. Optional start and end are inclusive 1-based lines. Use short ranges in long files. Default 100 lines, max 250.',
+-    { path: str, start: int, end: int },
++    'Read a text file. Optional start and end are inclusive 1-based lines. Use short ranges in long files. Default 100 lines, max 250. Optional outline returns a declaration outline and cannot be combined with line ranges.',
++    { path: str, start: int, end: int, outline: { type: 'boolean' } },
+     ['path'],
+   ),
+   tool(
+     'search',
+-    'Find literal text under a file or directory. Optional context adds up to 5 adjacent lines each side. Optional suffix keeps only files whose names end in it (e.g. .ts). Implementation folders are searched before tests, docs and fixtures, and tests are still searched when scoped to them. Use . for root.',
++    'Find literal text under a file or directory. Optional context adds up to 5 adjacent lines each side. Optional suffix keeps only files whose names end in it (e.g. .ts). Optional definitionsOnly returns only declaration lines of functions, methods, classes, types and named bindings. Implementation folders are searched before tests, docs and fixtures, and tests are still searched when scoped to them. Use . for root.',
+     {
+       path: str,
+       text: str,
+       context: { ...int, minimum: 0, maximum: 5 },
+       suffix: { type: 'string' },
++      definitionsOnly: { type: 'boolean' },
+     },
+     ['path', 'text'],
+   ),
+@@ -204,10 +206,32 @@ export async function entries(dir) {
+   );
+ }
+ 
+-async function search(root, dir, text, signal, context = 0, suffix) {
++// Declaration shapes come from outline(); only named bindings missing there.
++const bindingPatterns = [
++  /^[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*(?::[^=\n]+)?=(?!=)/,
++  /^(?:(?:export|declare|pub(?:\([^)]*\))?|public|private|protected|fileprivate|internal|open|final|class|lazy|weak|unowned|static)\s+)*(?:const|let|var|static)\s+(?:mut\s+)?[A-Za-z_$][\w$]*/,
++  /^(?:(?:public|private|protected|static|final|volatile|transient|abstract|readonly)\s+)*[A-Za-z_$][\w$]*(?:<[^>]*>)?(?:\[\])*\s+[A-Za-z_$][\w$]*\s*(?:=|;)/,
++];
++
++function isDeclaration(line) {
++  const code = line.slice(0, 1000).trim();
++  if (
++    !code ||
++    code.startsWith('//') ||
++    code.startsWith('/*') ||
++    code.startsWith('*') ||
++    code.startsWith('#')
++  )
++    return false;
++  return matchesDeclaration(code) || bindingPatterns.some((pattern) => pattern.test(code));
++}
++
++async function search(root, dir, text, signal, context = 0, suffix, definitionsOnly) {
+   if (!Number.isSafeInteger(context) || context < 0 || context > 5)
+     throw Error('Expected 0–5 lines of context.');
+   if (suffix !== undefined && typeof suffix !== 'string') throw Error('Expected a suffix string.');
++  if (definitionsOnly !== undefined && typeof definitionsOnly !== 'boolean')
++    throw Error('Expected definitionsOnly to be a boolean.');
+   function format(file, lines, index, offset) {
+     const line = lines[index];
+     const match =
+@@ -231,6 +255,7 @@ async function search(root, dir, text, signal, context = 0, suffix) {
+     for (const [i, line] of lines.entries()) {
+       const hit = line.indexOf(text);
+       if (hit < 0) continue;
++      if (definitionsOnly && !isDeclaration(line)) continue;
+       const start = Math.max(0, hit - 80);
+       matches.push(format(dir, lines, i, start));
+       if (matches.length === 60) return crop(matches.join('\n') + '\n[limit reached]');
+@@ -291,6 +316,7 @@ async function search(root, dir, text, signal, context = 0, suffix) {
+         for (let j = 0; j < lines.length && matches.length < 60; j++) {
+           const hit = lines[j].indexOf(text);
+           if (hit < 0) continue;
++          if (definitionsOnly && !isDeclaration(lines[j])) continue;
+           const offset = Math.max(0, hit - 80);
+           matches.push(format(readable[i], lines, j, offset));
+         }
+@@ -436,8 +462,14 @@ export async function execute({ root, approve, plan, signal, onOutput }, call) {
+         .sort()
+         .join('\n') || '(empty)',
+     );
+-  if (name === 'search') return search(root, file, a.text, signal, a.context, a.suffix);
++  if (name === 'search')
++    return search(root, file, a.text, signal, a.context, a.suffix, a.definitionsOnly);
+   if (name === 'read') {
++    if (a.outline !== undefined && typeof a.outline !== 'boolean')
++      throw Error('Expected outline to be a boolean.');
++    if (a.outline && (a.start !== undefined || a.end !== undefined))
++      throw Error('Outline cannot be combined with line ranges.');
++    if (a.outline) return crop(outline(await readText(file)));
+     const start = a.start ?? 1;
+     if (!Number.isSafeInteger(start) || start < 1) throw Error('Invalid start line.');
+     const end = a.end ?? start + 99;
+diff --git a/src/workflow.js b/src/workflow.js
+index 4938227..5eeca5a 100644
+--- a/src/workflow.js
++++ b/src/workflow.js
+@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
+ import { join, isAbsolute } from 'node:path';
+ import { checkEvidence } from './checks.js';
+ import { compactDiagnostics } from './diagnostics.js';
++import { focus } from './focus.js';
+ 
+ const manifests = [
+   [
+@@ -86,13 +87,29 @@ export function recovery(result) {
+ export function workflow() {
+   let edited = false,
+     commandSinceEdit = false,
++    recheck = 0,
+     previousFailure,
+     lastReminder;
+   const seen = new Map();
++  const focusFeedback = focus();
+   return function feedback(call, message, ok, declined, step, plan, maxSteps = 24) {
+     const { name, arguments: args } = call.function;
+     const text = message.content;
+     const key = name + args;
++    let parsedArgs = null;
++    try {
++      parsedArgs = typeof args === 'string' ? JSON.parse(args) : (args ?? null);
++    } catch {
++      /* arguments unknown */
++    }
++    const focusHint = focusFeedback(
++      name,
++      parsedArgs,
++      ok || text.startsWith('Tool error: Saved '),
++      declined,
++      step,
++      plan,
++    );
+     let hint = '';
+     if (
+       !declined &&
+@@ -101,16 +118,15 @@ export function workflow() {
+     ) {
+       edited = true;
+       commandSinceEdit = false;
+-      if (ok) hint = 'Verify the changed behavior with a focused check now.';
++      if (ok) {
++        recheck = 1;
++        if (!plan)
++          hint = 'Verify the change with the original reproduction plus targeted regressions.';
++      }
+     }
+     if (name === 'shell' && !declined && !text.startsWith('Tool error:')) {
+       commandSinceEdit = edited;
+-      let command = '';
+-      try {
+-        command = JSON.parse(args).command ?? '';
+-      } catch {
+-        /* command unknown */
+-      }
++      const command = parsedArgs?.command ?? '';
+       const evidence = checkEvidence(command, text);
+       if (text.startsWith('Timed out')) hint = recovery(text);
+       else if (evidence === 'empty')
+@@ -119,20 +135,30 @@ export function workflow() {
+       else if (evidence === 'passed' || evidence === 'failed') {
+         // Clear test output: compact only when long.
+         if (text.length > 5000) message.content = compactDiagnostics(text);
+-        if (evidence === 'passed')
+-          hint = edited
+-            ? 'This command reported passing tests. Check that they cover the requested behavior and regressions, then finish.'
+-            : 'This command reported passing tests.';
+-        else
++        if (evidence === 'passed') {
++          if (!plan && edited) {
++            if (recheck !== 2) {
++              hint =
++                'This check passed. Verify the original acceptance criteria and the closest boundary or regression risk. Include a failing-before/passing-now example only if you actually observed it.';
++              recheck = 2;
++            } else
++              hint =
++                'Further passing checks do not prove request coverage. If the changed behavior is covered and no failures are outstanding, finish with a short handoff without new requests. Otherwise check the uncovered gap.';
++          } else hint = 'This command reported passing tests. Review coverage separately.';
++        } else {
+           hint = 'Tests failed. Fix the remaining failures and re-run the check before finishing.';
++          if (edited) recheck = 1;
++        }
+       } else if (
+         !ok ||
+         /no tests ran|no tests collected|no tests found|found 0 tests|ran 0 tests\b/i.test(text)
+       )
+         hint = recovery(text);
+-      else if (edited)
++      else if (edited && !plan)
+         hint =
+-          'Exit 0 alone is insufficient. If the requested behavior and regressions are covered, finish now. State what actually ran.';
++          'Exit 0 alone is not a test result. State what actually ran and avoid rerunning without a specific uncovered gap.';
++      else if (edited) hint = 'Exit 0 alone is not test evidence. State what actually ran.';
++      if (edited && (evidence === 'failed' || !ok || text.startsWith('Timed out'))) recheck = 1;
+     }
+     if (!ok && !declined) {
+       if (key === previousFailure)
+@@ -148,18 +174,7 @@ export function workflow() {
+           'Identical to the earlier result of this call in this turn. Use that result.';
+       else seen.set(key, message);
+     }
+-    if (
+-      !plan &&
+-      !edited &&
+-      !declined &&
+-      [6, 11].includes(step) &&
+-      lastReminder !== step &&
+-      ['list', 'read', 'search'].includes(name)
+-    ) {
+-      lastReminder = step;
+-      hint +=
+-        ' For implementation requests, focus on the cause now. If located, make the smallest complete fix and check it. Otherwise use one targeted query to resolve the missing evidence.';
+-    }
++    if (focusHint) hint += (hint ? ' ' : '') + focusHint;
+     const toolRounds = maxSteps - 1 - step;
+     if (
+       lastReminder !== step &&
+diff --git a/test/definition.test.js b/test/definition.test.js
+new file mode 100644
+index 0000000..a27e35c
+--- /dev/null
++++ b/test/definition.test.js
+@@ -0,0 +1,120 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { join, dirname } from 'node:path';
++import { tmpdir } from 'node:os';
++import { mkdtemp, realpath, writeFile, mkdir, rm } from 'node:fs/promises';
++import { execute } from '../src/tools.js';
++
++async function folder(t) {
++  const root = await realpath(await mkdtemp(join(tmpdir(), 'sasta-def-')));
++  t.after(() => rm(root, { recursive: true, force: true }));
++  return root;
++}
++async function put(root, rel, content) {
++  await mkdir(join(root, dirname(rel)), { recursive: true });
++  await writeFile(join(root, rel), content);
++}
++const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
++const find = (root, args) =>
++  execute({ root, signal: AbortSignal.timeout(5000) }, call('search', args));
++
++test('definitionsOnly skips early same-name calls and reaches the declaration', async (t) => {
++  const root = await folder(t);
++  const calls = Array.from({ length: 70 }, () => 'target();').join('\n');
++  await put(root, 'src/app.js', `${calls}\nexport function target() {\n  return 1;\n}\n`);
++  const direct = await find(root, {
++    path: 'src/app.js',
++    text: 'target',
++    definitionsOnly: true,
++  });
++  assert.equal(direct, 'src/app.js:71: export function target() {');
++  const walked = await find(root, { path: '.', text: 'target', definitionsOnly: true });
++  assert.equal(walked, 'src/app.js:71: export function target() {');
++  const ordinary = await find(root, { path: 'src/app.js', text: 'target' });
++  assert.ok(ordinary.endsWith('[limit reached]'));
++  assert.equal(ordinary.split('\n').filter((line) => line.includes('target();')).length, 60);
++});
++
++test('definitionsOnly covers common Python, JS/TS, Rust, Swift, Go and Java forms', async (t) => {
++  const root = await folder(t);
++  const cases = {
++    'src/app.py':
++      'target()\nasync def target(x):\n  pass\ntarget = 1\ntarget: int = 2\nclass Other:\n  pass\n',
++    'src/app.ts':
++      'target();\nfunction target() {}\nconst target = () => 1;\nexport type target<T> = T;\nclass target {}\n',
++    'src/app.js': 'target();\nasync target() {}\nconst target = 1;\n',
++    'src/lib.rs':
++      'target();\npub async fn target() {}\nlet target = 1;\nstruct target;\ntrait target {}\n',
++    'src/App.swift':
++      'target()\nfunc target() {}\nclass target {}\nlet target = 1\nstruct target {}\n',
++    'src/app.go':
++      'target()\nfunc target() {}\nfunc (r *R) target() {}\nvar target = 1\ntype target struct{}\n',
++    'src/App.java':
++      'target();\npublic void target() {\nprivate int target;\npublic class target {}\nint target = 1;\npublic App() {}\n',
++  };
++  const expected = {
++    'src/app.py': ['2: async def target(x):', '4: target = 1', '5: target: int = 2'],
++    'src/app.ts': [
++      '2: function target() {}',
++      '3: const target = () => 1;',
++      '4: export type target<T> = T;',
++      '5: class target {}',
++    ],
++    'src/app.js': ['2: async target() {}', '3: const target = 1;'],
++    'src/lib.rs': [
++      '2: pub async fn target() {}',
++      '3: let target = 1;',
++      '4: struct target;',
++      '5: trait target {}',
++    ],
++    'src/App.swift': [
++      '2: func target() {}',
++      '3: class target {}',
++      '4: let target = 1',
++      '5: struct target {}',
++    ],
++    'src/app.go': [
++      '2: func target() {}',
++      '3: func (r *R) target() {}',
++      '4: var target = 1',
++      '5: type target struct{}',
++    ],
++    'src/App.java': [
++      '2: public void target() {',
++      '3: private int target;',
++      '4: public class target {}',
++      '5: int target = 1;',
++    ],
++  };
++  for (const [rel, content] of Object.entries(cases)) {
++    await put(root, rel, content);
++    const result = await find(root, { path: rel, text: 'target', definitionsOnly: true });
++    const want = expected[rel].map((line) => `${rel}:${line}`).join('\n');
++    assert.equal(result, want, rel);
++  }
++});
++
++test('default behavior is retained and false is equivalent to omitting definitionsOnly', async (t) => {
++  const root = await folder(t);
++  await put(root, 'src/a.js', 'target();\nconst target = 1;\n');
++  const plain = await find(root, { path: '.', text: 'target' });
++  assert.equal(plain, 'src/a.js:1: target();\nsrc/a.js:2: const target = 1;');
++  const explicit = await find(root, { path: '.', text: 'target', definitionsOnly: false });
++  assert.equal(explicit, plain);
++});
++
++test('definitionsOnly keeps context and validates its type', async (t) => {
++  const root = await folder(t);
++  await put(root, 'src/a.js', 'target();\nconst target = 1;\nother();\n');
++  const withContext = await find(root, {
++    path: '.',
++    text: 'target',
++    context: 1,
++    definitionsOnly: true,
++  });
++  assert.equal(withContext, '  1| target();\nsrc/a.js:2: const target = 1;\n  3| other();');
++  await assert.rejects(
++    find(root, { path: '.', text: 'target', definitionsOnly: 'yes' }),
++    /definitionsOnly/,
++  );
++});
+diff --git a/test/focus-batch.test.js b/test/focus-batch.test.js
+new file mode 100644
+index 0000000..6ceeff7
+--- /dev/null
++++ b/test/focus-batch.test.js
+@@ -0,0 +1,61 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { focus } from '../src/focus.js';
++
++const read = (observe, path, step, name = 'read') =>
++  observe(name, { path }, true, false, step, false);
++
++test('a duplicate at round 7 neither repeats the hint nor consumes the 14th-round hint', () => {
++  const observe = focus();
++  for (let i = 1; i < 7; i++) assert.equal(read(observe, 'f' + i, i), '');
++  const first = read(observe, 'f7', 7);
++  assert.match(first, /localize/i);
++  assert.match(first, /definitionsOnly/);
++  assert.match(first, /outline/i);
++  assert.match(first, /targeted edits/i);
++  assert.match(first, /do not assume/i);
++
++  assert.equal(read(observe, 'f7', 7), '');
++  assert.equal(read(observe, 'f7', 8), '');
++  for (let i = 8; i < 14; i++) assert.equal(read(observe, 'f' + i, i), '');
++  const second = read(observe, 'f14', 14);
++  assert.match(second, /loops/i);
++  assert.match(second, /definitionsOnly/);
++  assert.match(second, /outline/i);
++  assert.match(second, /targeted edits/i);
++  assert.equal(read(observe, 'f14', 14), '');
++});
++
++test('a parallel batch with distinct arguments counts as one investigation round', () => {
++  const observe = focus();
++  for (let i = 0; i < 10; i++) assert.equal(read(observe, 'batch-' + i, 1), '');
++  for (let i = 2; i < 7; i++) assert.equal(read(observe, 'later-' + i, i), '');
++  assert.match(read(observe, 'later-7', 7), /localize/i);
++});
++
++test('successful saves suppress all later hints for the turn', () => {
++  const observe = focus();
++  for (let i = 1; i <= 7; i++) {
++    const text = read(observe, 'save-' + i, i);
++    if (i === 7) assert.match(text, /localize/i);
++    else assert.equal(text, '');
++  }
++  assert.equal(observe('edit', { path: 'a' }, true, false, 8, false), '');
++  for (let i = 1; i <= 20; i++) assert.equal(read(observe, 'after-save-' + i, i), '');
++});
++
++test('denials suppress later hints for the turn', () => {
++  const observe = focus();
++  for (let i = 1; i <= 7; i++) {
++    const text = read(observe, 'deny-' + i, i);
++    if (i === 7) assert.match(text, /localize/i);
++    else assert.equal(text, '');
++  }
++  assert.equal(observe('shell', { command: 'rm x' }, true, true, 8, false), '');
++  for (let i = 1; i <= 20; i++) assert.equal(read(observe, 'after-deny-' + i, i), '');
++
++  const early = focus();
++  for (let i = 1; i <= 3; i++) assert.equal(read(early, 'early-' + i, i), '');
++  assert.equal(early('edit', { path: 'a' }, false, true, 4, false), '');
++  for (let i = 4; i <= 20; i++) assert.equal(read(early, 'after-early-' + i, i), '');
++});
+diff --git a/test/focus.test.js b/test/focus.test.js
+new file mode 100644
+index 0000000..f7c2672
+--- /dev/null
++++ b/test/focus.test.js
+@@ -0,0 +1,75 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { focus } from '../src/focus.js';
++
++const inspect = (observe, i, name = 'read') =>
++  observe(name, { path: 'secret/file-' + i }, true, false, i, false);
++
++test('prompts once after 7 distinct rounds and once more at 14', () => {
++  const observe = focus();
++  for (let i = 1; i < 7; i++) assert.equal(inspect(observe, i), '');
++  const first = inspect(observe, 7);
++  assert.match(first, /localize/i);
++  assert.match(first, /smallest/i);
++  assert.match(first, /verify/i);
++  for (let i = 8; i < 14; i++) assert.equal(inspect(observe, i), '');
++  const second = inspect(observe, 14);
++  assert.match(second, /loops/i);
++  assert.match(second, /compare/i);
++  assert.match(second, /missing behavior/i);
++  for (let i = 15; i < 25; i++) assert.equal(inspect(observe, i), '');
++});
++
++test('hints are capped at two per turn across edits and shell rounds', () => {
++  const observe = focus();
++  let first = '';
++  for (let i = 1; i <= 7; i++)
++    first = observe('shell', { command: 'ls ' + i }, true, false, i, false);
++  assert.match(first, /localize/i);
++  assert.ok(!first.includes('ls ') && !/no (changes|edits)|read-only/i.test(first));
++  let second = '';
++  for (let i = 8; i <= 14; i++) second = inspect(observe, i);
++  assert.match(second, /loops/i);
++  assert.equal(observe('edit', {}, true, false, 15, false), '');
++  for (let i = 1; i <= 20; i++) {
++    const text = inspect(observe, i);
++    assert.equal(text, '');
++  }
++});
++
++test('identical calls do not count as distinct rounds', () => {
++  const observe = focus();
++  for (let i = 0; i < 20; i++) {
++    assert.equal(observe('list', { path: '.' }, true, false, i, false), '');
++  }
++  for (let i = 1; i < 6; i++) assert.equal(inspect(observe, i, 'search'), '');
++  assert.match(inspect(observe, 6, 'search'), /localize/i);
++});
++
++test('plan mode never counts or prompts', () => {
++  const observe = focus();
++  for (let i = 1; i <= 20; i++) {
++    assert.equal(observe('read', { path: 'f' + i }, true, false, i, true), '');
++  }
++  for (let i = 1; i < 7; i++) assert.equal(inspect(observe, i), '');
++  assert.match(inspect(observe, 7), /localize/i);
++});
++
++test('denials and successful saves suppress prompts, failed saves do not reset', () => {
++  const observe = focus();
++  for (let i = 1; i <= 6; i++) assert.equal(inspect(observe, i), '');
++  assert.equal(observe('shell', { command: 'rm x' }, true, true, 7, false), '');
++  for (let i = 7; i <= 20; i++) assert.equal(inspect(observe, i), '');
++});
++test('failed saves do not erase investigation progress', () => {
++  const observe = focus();
++  for (let i = 1; i < 7; i++) assert.equal(inspect(observe, i), '');
++  assert.match(inspect(observe, 7), /localize/i);
++  for (let i = 8; i <= 13; i++) assert.equal(inspect(observe, i), '');
++  assert.equal(observe('edit', { path: 'a' }, false, false, 14, false), '');
++  assert.match(inspect(observe, 14), /loops/i);
++  assert.equal(observe('create', {}, true, false, 15, false), '');
++  assert.equal(observe('batch_edit', {}, true, false, 16, false), '');
++  for (let i = 1; i < 7; i++) assert.equal(inspect(observe, i), '');
++  assert.equal(inspect(observe, 7), '');
++});
+diff --git a/test/outline.test.js b/test/outline.test.js
+new file mode 100644
+index 0000000..73699b0
+--- /dev/null
++++ b/test/outline.test.js
+@@ -0,0 +1,221 @@
++import { test, describe } from 'node:test';
++import assert from 'node:assert/strict';
++import { outline } from '../src/outline.js';
++
++describe('outline', () => {
++  test('handles empty and whitespace-only input clearly', () => {
++    assert.match(outline(''), /empty/i);
++    assert.match(outline('  \n\t\n'), /empty/i);
++  });
++
++  test('reports files with no declarations', () => {
++    const out = outline('just some text\nconst value = compute();\n');
++    assert.match(out, /no declarations/i);
++  });
++
++  test('maps Python classes, nested methods and functions with line numbers', () => {
++    const source = [
++      '# class Hidden:',
++      'class Widget(Base):',
++      '    """doc"""',
++      '    def __init__(self, x):',
++      '        self.x = x',
++      '    async def render(self):',
++      '        helper(self.x)',
++      'def top_level(a):',
++      '    return a',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^2: class Widget\(Base\):$/m);
++    assert.match(out, /^4:     def __init__\(self, x\):$/m);
++    assert.match(out, /^6:     async def render\(self\):$/m);
++    assert.match(out, /^8: def top_level\(a\):$/m);
++    assert.ok(!out.includes('Hidden'));
++    assert.ok(!out.includes('helper'));
++    assert.ok(!out.includes('doc'));
++  });
++
++  test('maps JS/TS declarations and skips calls and comments', () => {
++    const source = [
++      '// class Fake {}',
++      '/* function nope() { */',
++      'export class Store {',
++      '  #secret = 1;',
++      '  async load(id) {',
++      '    return fetch(id);',
++      '  }',
++      '  get size() {',
++      '    return 0;',
++      '  }',
++      '  #hidden() {',
++      '  }',
++      '}',
++      'export function makeStore() {',
++      '  return new Store();',
++      '}',
++      'export const helper = (x) => x + 1;',
++      'const call = makeStore();',
++      'if (cond) {',
++      '  makeStore();',
++      '}',
++      'interface Options {',
++      '  id: string;',
++      '}',
++      'type ID = string;',
++      'enum Mode { On }',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^3: export class Store \{$/m);
++    assert.match(out, /^5:   async load\(id\) \{$/m);
++    assert.match(out, /^8:   get size\(\) \{$/m);
++    assert.match(out, /^11:   #hidden\(\) \{$/m);
++    assert.match(out, /^14: export function makeStore\(\) \{$/m);
++    assert.match(out, /^17: export const helper = \(x\) => x \+ 1;$/m);
++    assert.match(out, /^22: interface Options \{$/m);
++    assert.match(out, /^25: type ID = string;$/m);
++    assert.match(out, /^26: enum Mode \{ On \}$/m);
++    assert.ok(!out.includes('Fake'));
++    assert.ok(!out.includes('nope'));
++    assert.ok(!out.includes('fetch'));
++    assert.ok(!out.includes('const call'));
++    assert.ok(!/makeStore\(\);/.test(out));
++    assert.ok(!out.includes('if (cond)'));
++  });
++
++  test('maps Go types and functions', () => {
++    const source = [
++      'package main',
++      'type Server struct {',
++      '    host string',
++      '}',
++      'type Handler interface {',
++      '    Serve(x int) error',
++      '}',
++      'func NewServer() *Server {',
++      '    return &Server{}',
++      '}',
++      'func (s *Server) Start() {',
++      '    NewServer()',
++      '}',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^2: type Server struct \{$/m);
++    assert.match(out, /^5: type Handler interface \{$/m);
++    assert.match(out, /^8: func NewServer\(\) \*Server \{$/m);
++    assert.match(out, /^11: func \(s \*Server\) Start\(\) \{$/m);
++    assert.ok(!out.includes('return &Server'));
++    assert.ok(!out.includes('    NewServer();'));
++    assert.ok(!out.includes('host'));
++  });
++
++  test('maps Rust types, impls and functions', () => {
++    const source = [
++      '// fn hidden() {}',
++      'pub struct Point {',
++      '    x: i32,',
++      '}',
++      'impl Point {',
++      '    pub fn new(x: i32) -> Self {',
++      '        Self { x }',
++      '    }',
++      '    fn get(&self) -> i32 {',
++      '        helper()',
++      '    }',
++      '}',
++      'pub async fn run() {',
++      '    Point::new(1);',
++      '}',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^2: pub struct Point \{$/m);
++    assert.match(out, /^5: impl Point \{$/m);
++    assert.match(out, /^6:     pub fn new\(x: i32\) -> Self \{$/m);
++    assert.match(out, /^9:     fn get\(&self\) -> i32 \{$/m);
++    assert.match(out, /^13: pub async fn run\(\) \{$/m);
++    assert.ok(!out.includes('hidden'));
++    assert.ok(!out.includes('helper'));
++    assert.ok(!out.includes('Point::new'));
++  });
++
++  test('maps Java types, constructors and methods without call sites', () => {
++    const source = [
++      '// class Fake',
++      'public class Greeter {',
++      '    private final String name;',
++      '    public Greeter(String name) {',
++      '        this.name = name;',
++      '    }',
++      '    public String greet(String who) {',
++      '        return helper(who);',
++      '    }',
++      '}',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^2: public class Greeter \{$/m);
++    assert.match(out, /^4:     public Greeter\(String name\) \{$/m);
++    assert.match(out, /^7:     public String greet\(String who\) \{$/m);
++    assert.ok(!out.includes('Fake'));
++    assert.ok(!out.includes('return helper'));
++    assert.ok(!out.includes('private final String name'));
++  });
++
++  test('maps Swift types, methods, initializers and class funcs', () => {
++    const source = [
++      '// func hidden() {}',
++      'struct Item: Codable {',
++      '    let id: Int',
++      '    func render() -> String {',
++      '        return helper()',
++      '    }',
++      '    static func make() -> Item {',
++      '        return Item(id: 1)',
++      '    }',
++      '}',
++      'final class Store {',
++      '    init(id: Int) {',
++      '    }',
++      '    class func shared() -> Store {',
++      '        return Store(id: 1)',
++      '    }',
++      '}',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^2: struct Item: Codable \{$/m);
++    assert.match(out, /^4:     func render\(\) -> String \{$/m);
++    assert.match(out, /^7:     static func make\(\) -> Item \{$/m);
++    assert.match(out, /^11: final class Store \{$/m);
++    assert.match(out, /^12:     init\(id: Int\) \{$/m);
++    assert.match(out, /^14:     class func shared\(\) -> Store \{$/m);
++    assert.ok(!out.includes('hidden'));
++    assert.ok(!out.includes('return helper'));
++    assert.ok(!out.includes('let id'));
++  });
++
++  test('bounds long declaration lines', () => {
++    const source = `function f(${'a'.repeat(5000)}) {\n`;
++    const out = outline(source);
++    const lines = out.split('\n');
++    assert.ok(lines.some((line) => line.startsWith('1: function ')));
++    for (const line of lines) {
++      assert.ok(line.length <= 200, `line length ${line.length} exceeds 200`);
++    }
++    assert.ok(out.length <= 6000);
++  });
++
++  test('bounds total characters and marks omissions', () => {
++    const source = Array.from({ length: 500 }, (_, i) => `function fn${i}() {`).join('\n');
++    const out = outline(source);
++    assert.ok(out.length <= 6000, `output length ${out.length} exceeds 6000`);
++    assert.match(out, /omitted \d+ declarations/);
++    assert.match(out, /^1: function fn0\(\) \{$/m);
++    const lastLine = out.split('\n').at(-1);
++    assert.match(lastLine, /omitted/);
++  });
++
++  test('preserves original line numbers with blank lines and CRLF', () => {
++    const source = '// c\r\n\r\nfunction a() {\r\n}\r\n\r\nconst b = () => 1;\r\n';
++    const out = outline(source);
++    assert.match(out, /^3: function a\(\) \{$/m);
++    assert.match(out, /^6: const b = \(\) => 1;$/m);
++  });
++});
+diff --git a/test/read-outline.test.js b/test/read-outline.test.js
+new file mode 100644
+index 0000000..a8931c2
+--- /dev/null
++++ b/test/read-outline.test.js
+@@ -0,0 +1,69 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { join, dirname } from 'node:path';
++import { tmpdir } from 'node:os';
++import { mkdtemp, realpath, writeFile, mkdir, rm } from 'node:fs/promises';
++import { execute, tools } from '../src/tools.js';
++
++async function folder(t) {
++  const root = await realpath(await mkdtemp(join(tmpdir(), 'sasta-outline-')));
++  t.after(() => rm(root, { recursive: true, force: true }));
++  return root;
++}
++async function put(root, rel, content) {
++  await mkdir(join(root, dirname(rel)), { recursive: true });
++  await writeFile(join(root, rel), content);
++}
++const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
++const read = (root, args) =>
++  execute({ root, signal: AbortSignal.timeout(5000) }, call('read', args));
++
++test('read with outline returns the declaration outline using normal reads', async (t) => {
++  const root = await folder(t);
++  await put(
++    root,
++    'src/app.js',
++    '// comment\nfunction target() {\n  return 1;\n}\nconst value = () => 2;\n',
++  );
++  assert.equal(
++    await read(root, { path: 'src/app.js', outline: true }),
++    '2: function target() {\n5: const value = () => 2;',
++  );
++  await put(root, 'src/blank.js', ' \n\t\n');
++  assert.match(await read(root, { path: 'src/blank.js', outline: true }), /empty/i);
++});
++
++test('outline cannot be combined with line ranges and must be boolean', async (t) => {
++  const root = await folder(t);
++  await put(root, 'a.js', 'function a() {}\n');
++  await assert.rejects(read(root, { path: 'a.js', outline: true, start: 1 }), /Outline/);
++  await assert.rejects(read(root, { path: 'a.js', outline: true, end: 2 }), /Outline/);
++  await assert.rejects(read(root, { path: 'a.js', outline: 'yes' }), /outline/);
++  assert.equal(
++    await read(root, { path: 'a.js', start: 1, end: 1, outline: false }),
++    'Lines 1–1 of 2\nfunction a() {}',
++  );
++});
++
++test('outline read uses existing path privacy and binary checks', async (t) => {
++  const root = await folder(t);
++  await put(root, '.env', 'SECRET=1\n');
++  await put(root, 'binary', 'a\0b');
++  await assert.rejects(read(root, { path: '.env', outline: true }), /visible/);
++  await assert.rejects(read(root, { path: 'binary', outline: true }), /Binary/);
++});
++
++test('read outline is an optional boolean on the existing tool', () => {
++  const readTool = tools.find((tool) => tool.function.name === 'read').function.parameters;
++  assert.deepEqual(readTool.properties.outline, { type: 'boolean' });
++  assert.deepEqual(readTool.required, ['path']);
++  assert.equal(tools.length, 7);
++});
++
++test('single-line bodies and void declarations keep their actual source text', async () => {
++  const { outline } = await import('../src/outline.js');
++  assert.equal(
++    outline('public void send() { sendNow(); }\n  start() { call(); }\ncall();'),
++    '1: public void send() { sendNow(); }\n2:   start() { call(); }',
++  );
++});
+diff --git a/test/recheck.test.js b/test/recheck.test.js
+new file mode 100644
+index 0000000..2f65f8b
+--- /dev/null
++++ b/test/recheck.test.js
+@@ -0,0 +1,67 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { workflow } from '../src/workflow.js';
++
++const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
++const save = (fb, plan = false) =>
++  fb(call('edit', { path: 'a.js' }), { content: 'Saved a.js' }, true, false, 1, plan);
++const run = (fb, output, ok = true, command, plan = false, step = 2) =>
++  fb(call('shell', { command }), { content: output }, ok, false, step, plan);
++const PASS = 'Exit 0\n# tests 1\n# pass 1\n# fail 0';
++const FAIL = 'Exit 1\n# tests 1\n# pass 0\n# fail 1';
++const TEST = 'node --test test/a.test.js';
++
++test('first passing check after a save asks for criteria, before/now example and risk', () => {
++  const fb = workflow();
++  const saved = save(fb);
++  assert.match(saved.content, /original reproduction/i);
++  assert.match(saved.content, /targeted regressions/i);
++
++  const first = run(fb, PASS, true, TEST);
++  assert.match(first.content, /acceptance criteria/i);
++  assert.match(first.content, /failing-before\/passing-now/i);
++  assert.match(first.content, /boundary or regression risk/i);
++});
++
++test('repeated passing checks allow a short handoff, but a later failure requires rechecking', () => {
++  const fb = workflow();
++  save(fb);
++  run(fb, PASS, true, TEST);
++  const repeated = run(fb, PASS, true, TEST, false, 3);
++  assert.match(repeated.content, /short handoff/i);
++  assert.match(repeated.content, /without new requests/i);
++
++  const failed = run(fb, FAIL, false, TEST, false, 4);
++  assert.doesNotMatch(failed.content, /short handoff|finish now|already cover/i);
++
++  const afterFailure = run(fb, PASS, true, TEST, false, 5);
++  assert.match(afterFailure.content, /acceptance criteria/i);
++  assert.doesNotMatch(afterFailure.content, /short handoff/i);
++});
++
++test('a successful command without test evidence is not a test and does not clear recheck', () => {
++  const fb = workflow();
++  save(fb);
++  const noEvidence = run(fb, 'Exit 0\nbuild complete', true, 'npm run build');
++  assert.match(noEvidence.content, /not a test/i);
++  assert.doesNotMatch(noEvidence.content, /short handoff|finish now|already cover/i);
++
++  const first = run(fb, PASS, true, TEST, false, 3);
++  assert.match(first.content, /acceptance criteria/i);
++});
++
++test('plan mode gets no save or verification writing instructions', () => {
++  const fb = workflow();
++  const saved = save(fb, true);
++  assert.doesNotMatch(saved.content, /Verify the change|reproduction|regressions/i);
++  const passed = run(fb, PASS, true, TEST, true);
++  assert.doesNotMatch(passed.content, /Before finishing|failing-before|short handoff|reproduce/i);
++});
++
++test('timed out checks keep recovery guidance and do not hint success', () => {
++  const fb = workflow();
++  save(fb);
++  const timedOut = run(fb, 'Timed out\n', false, TEST);
++  assert.match(timedOut.content, /Narrow/);
++  assert.doesNotMatch(timedOut.content, /finish now|short handoff|already cover/i);
++});

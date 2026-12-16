@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "model": "flash",
+      "provider": "OpenRouter",
+      "calls": 1,
+      "input": 5729,
+      "cached": 0,
+      "output": 8192,
+      "cost": 0.0012647448,
+      "meanMs": 24066
+    }
+  ],
+  "spent": 1265,
+  "held": 0
+}

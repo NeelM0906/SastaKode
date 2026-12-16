@@ -1,0 +1,22 @@
+{
+  "name": "sastakode",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "A macOS and terminal coding agent with a metered OpenRouter gateway",
+  "bin": {
+    "sastakode": "./src/cli.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/cli.js",
+    "demo": "node src/cli.js demo",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "diff": "9.0.0",
+    "eventsource-parser": "4.1.3"
+  }
+}

@@ -1,0 +1,360 @@
+{
+  "paid": {
+    "Vercel": 7.10012870419999,
+    "OpenRouter": 4.888919790735157
+  },
+  "unresolved": 0.7738221,
+  "cumulativeBound": {
+    "Vercel": 18.47495080419999,
+    "OpenRouter": 14.835919790735156
+  },
+  "started": 504,
+  "results": 504,
+  "graded": 504,
+  "development": {
+    "control": {
+      "n": 8,
+      "passed": 8,
+      "clean": 4,
+      "normal": 4,
+      "both": 0,
+      "cost": 0.12740351585,
+      "unit": 0.0318508789625,
+      "mean": 0.01592543948125,
+      "issues": 8,
+      "median": 38.327,
+      "p90": 208.643,
+      "input": 1555430,
+      "cached": 1288064,
+      "output": 53786,
+      "calls": 153,
+      "errors": 7,
+      "timeout": 0,
+      "reserved": 0
+    },
+    "opencode": {
+      "n": 8,
+      "passed": 7,
+      "clean": 4,
+      "normal": 4,
+      "both": 0,
+      "cost": 0.18233369968000002,
+      "unit": 0.045583424920000004,
+      "mean": 0.022791712460000002,
+      "issues": 8,
+      "median": 62.819500000000005,
+      "p90": 165.927,
+      "input": 2574551,
+      "cached": 2148544,
+      "output": 70330,
+      "calls": 134,
+      "errors": 4,
+      "timeout": 0,
+      "reserved": 0
+    },
+    "sastakode": {
+      "n": 8,
+      "passed": 7,
+      "clean": 7,
+      "normal": 7,
+      "both": 0,
+      "cost": 0.12856225582,
+      "unit": 0.018366036545714285,
+      "mean": 0.0160702819775,
+      "issues": 8,
+      "median": 42.5205,
+      "p90": 175.582,
+      "input": 1443129,
+      "cached": 1244812,
+      "output": 58617,
+      "calls": 148,
+      "errors": 10,
+      "timeout": 0,
+      "reserved": 0
+    }
+  },
+  "primary": {
+    "opencode": {
+      "n": 48,
+      "passed": 27,
+      "clean": 19,
+      "normal": 19,
+      "both": 7,
+      "cost": 1.31307781516,
+      "unit": 0.06910935869263157,
+      "mean": 0.027355787815833334,
+      "issues": 24,
+      "median": 82.0675,
+      "p90": 179.741,
+      "input": 19059632,
+      "cached": 16756608,
+      "output": 427167,
+      "calls": 854,
+      "errors": 34,
+      "timeout": 0,
+      "reserved": 0
+    },
+    "sastakode": {
+      "n": 48,
+      "passed": 37,
+      "clean": 34,
+      "normal": 43,
+      "both": 14,
+      "cost": 1.021075440846,
+      "unit": 0.03003163061311765,
+      "mean": 0.021272405017625003,
+      "issues": 24,
+      "median": 64.6135,
+      "p90": 174.475,
+      "input": 12705446,
+      "cached": 10592195,
+      "output": 458164,
+      "calls": 929,
+      "errors": 84,
+      "timeout": 0,
+      "reserved": 0
+    },
+    "differences": {
+      "passed": {
+        "estimate": 0.20833333333333334,
+        "lo": 0.041666666666666664,
+        "hi": 0.3958333333333333
+      },
+      "clean": {
+        "estimate": 0.3125,
+        "lo": 0.14583333333333334,
+        "hi": 0.4791666666666667
+      },
+      "normal": {
+        "estimate": 0.5,
+        "lo": 0.3125,
+        "hi": 0.6666666666666666
+      },
+      "both": {
+        "estimate": 0.2916666666666667,
+        "lo": 0.08333333333333333,
+        "hi": 0.5
+      },
+      "unit": {
+        "estimate": -0.03907772807951392,
+        "lo": -0.10632942630952182,
+        "hi": -0.0100259148029881
+      },
+      "mean": {
+        "estimate": -0.006083382798208331,
+        "lo": -0.01578365298204167,
+        "hi": 0.001489116370958334
+      }
+    }
+  },
+  "confirmation": {
+    "opencode": {
+      "n": 48,
+      "passed": 23,
+      "clean": 15,
+      "normal": 17,
+      "both": 7,
+      "cost": 1.518717063215,
+      "unit": 0.10124780421433334,
+      "mean": 0.031639938816979164,
+      "issues": 24,
+      "median": 94.4205,
+      "p90": 211.734,
+      "input": 21303353,
+      "cached": 18941209,
+      "output": 522018,
+      "calls": 956,
+      "errors": 40,
+      "timeout": 2,
+      "reserved": 0
+    },
+    "sastakode": {
+      "n": 48,
+      "passed": 28,
+      "clean": 28,
+      "normal": 44,
+      "both": 13,
+      "cost": 1.104501454987,
+      "unit": 0.03944648053525,
+      "mean": 0.023010446978895833,
+      "issues": 24,
+      "median": 56.985,
+      "p90": 185.236,
+      "input": 12016955,
+      "cached": 9998619,
+      "output": 460614,
+      "calls": 984,
+      "errors": 62,
+      "timeout": 0,
+      "reserved": 0
+    },
+    "differences": {
+      "passed": {
+        "estimate": 0.10416666666666667,
+        "lo": 0.0,
+        "hi": 0.22916666666666666
+      },
+      "clean": {
+        "estimate": 0.2708333333333333,
+        "lo": 0.125,
+        "hi": 0.4375
+      },
+      "normal": {
+        "estimate": 0.5625,
+        "lo": 0.375,
+        "hi": 0.75
+      },
+      "both": {
+        "estimate": 0.25,
+        "lo": 0.08333333333333333,
+        "hi": 0.4166666666666667
+      },
+      "unit": {
+        "estimate": -0.061801323679083336,
+        "lo": null,
+        "hi": null
+      },
+      "mean": {
+        "estimate": -0.008629491838083331,
+        "lo": -0.019290364023958336,
+        "hi": -0.0010111106751666665
+      }
+    }
+  },
+  "wide": {
+    "opencode": {
+      "n": 48,
+      "passed": 32,
+      "clean": 28,
+      "normal": 33,
+      "both": 12,
+      "cost": 1.544185480838744,
+      "unit": 0.05514948145852657,
+      "mean": 0.03217053085080717,
+      "issues": 24,
+      "median": 99.4795,
+      "p90": 300.016,
+      "input": 27683075,
+      "cached": 24769566,
+      "output": 646364,
+      "calls": 1113,
+      "errors": 11,
+      "timeout": 9,
+      "reserved": 0
+    },
+    "sastakode": {
+      "n": 48,
+      "passed": 31,
+      "clean": 30,
+      "normal": 42,
+      "both": 14,
+      "cost": 0.790510096447912,
+      "unit": 0.026350336548263735,
+      "mean": 0.016468960342664835,
+      "issues": 24,
+      "median": 46.0895,
+      "p90": 190.758,
+      "input": 9083340,
+      "cached": 7605456,
+      "output": 443769,
+      "calls": 836,
+      "errors": 86,
+      "timeout": 0,
+      "reserved": 0
+    },
+    "differences": {
+      "passed": {
+        "estimate": -0.020833333333333332,
+        "lo": -0.0625,
+        "hi": 0.0
+      },
+      "clean": {
+        "estimate": 0.041666666666666664,
+        "lo": -0.041666666666666664,
+        "hi": 0.125
+      },
+      "normal": {
+        "estimate": 0.1875,
+        "lo": 0.0625,
+        "hi": 0.3125
+      },
+      "both": {
+        "estimate": 0.08333333333333333,
+        "lo": -0.08333333333333333,
+        "hi": 0.25
+      },
+      "unit": {
+        "estimate": -0.028799144910262836,
+        "lo": -0.060159976134809535,
+        "hi": -0.009981036530842473
+      },
+      "mean": {
+        "estimate": -0.015701570508142335,
+        "lo": -0.02883401842039234,
+        "hi": -0.005089993430697
+      }
+    }
+  },
+  "recovery": {
+    "opencode": {
+      "n": 64,
+      "passed": 37,
+      "clean": 35,
+      "normal": 51,
+      "both": 17,
+      "cost": 2.590299702263,
+      "unit": 0.0740085629218,
+      "mean": 0.04047343284785938,
+      "issues": 32,
+      "median": 84.9175,
+      "p90": 231.114,
+      "input": 38967559,
+      "cached": 34871524,
+      "output": 718037,
+      "calls": 1535,
+      "errors": 33,
+      "timeout": 2,
+      "reserved": 0.3238221
+    },
+    "previous": {
+      "n": 64,
+      "passed": 34,
+      "clean": 33,
+      "normal": 58,
+      "both": 13,
+      "cost": 1.093007827725,
+      "unit": 0.033121449324999996,
+      "mean": 0.017078247308203124,
+      "issues": 32,
+      "median": 34.6655,
+      "p90": 160.519,
+      "input": 12960684,
+      "cached": 10235244,
+      "output": 474300,
+      "calls": 1170,
+      "errors": 94,
+      "timeout": 0,
+      "reserved": 0.15
+    },
+    "sastakode": {
+      "n": 64,
+      "passed": 38,
+      "clean": 38,
+      "normal": 60,
+      "both": 18,
+      "cost": 1.3491962421024999,
+      "unit": 0.03550516426585526,
+      "mean": 0.02108119128285156,
+      "issues": 32,
+      "median": 37.1055,
+      "p90": 111.175,
+      "input": 12370172,
+      "cached": 10192218,
+      "output": 443415,
+      "calls": 1149,
+      "errors": 68,
+      "timeout": 0,
+      "reserved": 0.3
+    }
+  }
+}

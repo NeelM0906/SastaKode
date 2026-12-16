@@ -1,0 +1,17 @@
+node_modules/
+.env*
+*.sqlite*
+*.tgz
+.DS_Store
+
+.build/
+.build-*/
+.vercel/
+__pycache__/
+*.pyc
+*.key
+*.p8
+*.p12
+*.pem
+*.app/
+*.log

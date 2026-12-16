@@ -1,0 +1,150 @@
+diff --git a/src/workflow.js b/src/workflow.js
+index 4938227..ac1669f 100644
+--- a/src/workflow.js
++++ b/src/workflow.js
+@@ -84,10 +84,11 @@ export function recovery(result) {
+ }
+ 
+ export function workflow() {
+   let edited = false,
+     commandSinceEdit = false,
++    recheck = 0,
+     previousFailure,
+     lastReminder;
+   const seen = new Map();
+   return function feedback(call, message, ok, declined, step, plan, maxSteps = 24) {
+     const { name, arguments: args } = call.function;
+@@ -99,11 +100,16 @@ export function workflow() {
+       ['edit', 'create', 'batch_edit'].includes(name) &&
+       /^(Tool error: )?Saved /.test(text)
+     ) {
+       edited = true;
+       commandSinceEdit = false;
+-      if (ok) hint = 'Verify the changed behavior with a focused check now.';
++      if (ok) {
++        recheck = 1;
++        if (!plan)
++          hint =
++            'Verify the change with the original reproduction plus targeted regressions.';
++      }
+     }
+     if (name === 'shell' && !declined && !text.startsWith('Tool error:')) {
+       commandSinceEdit = edited;
+       let command = '';
+       try {
+@@ -117,24 +123,35 @@ export function workflow() {
+         hint =
+           'No positive test evidence. Check the selector and discovery before claiming success.';
+       else if (evidence === 'passed' || evidence === 'failed') {
+         // Clear test output: compact only when long.
+         if (text.length > 5000) message.content = compactDiagnostics(text);
+-        if (evidence === 'passed')
+-          hint = edited
+-            ? 'This command reported passing tests. Check that they cover the requested behavior and regressions, then finish.'
+-            : 'This command reported passing tests.';
+-        else
++        if (evidence === 'passed') {
++          if (!plan && edited) {
++            if (recheck !== 2) {
++              hint =
++                'First passing check after the edit. Before finishing, briefly compare against the original acceptance criteria, give a concrete failing-before/passing-now example and name the nearest boundary or regression risk; fix any gap and re-run.';
++              recheck = 2;
++            } else
++              hint =
++                'Passing checks already cover the changed behavior. Finish with a short handoff without new requests unless a failure or uncovered boundary remains.';
++          } else hint = 'This command reported passing tests.';
++        } else {
+           hint = 'Tests failed. Fix the remaining failures and re-run the check before finishing.';
++          if (edited) recheck = 1;
++        }
+       } else if (
+         !ok ||
+         /no tests ran|no tests collected|no tests found|found 0 tests|ran 0 tests\b/i.test(text)
+       )
+         hint = recovery(text);
+-      else if (edited)
++      else if (edited && !plan)
+         hint =
+-          'Exit 0 alone is insufficient. If the requested behavior and regressions are covered, finish now. State what actually ran.';
++          'Exit 0 alone is not a test: no positive test evidence was reported. Run the original reproduction and targeted regressions before finishing.';
++      else if (edited) hint = 'Exit 0 alone is not test evidence. State what actually ran.';
++      if (edited && (evidence === 'failed' || !ok || text.startsWith('Timed out')))
++        recheck = 1;
+     }
+     if (!ok && !declined) {
+       if (key === previousFailure)
+         hint += ' This action failed again. Change approach or report the limitation.';
+       previousFailure = key;
+diff --git a/test/recheck.test.js b/test/recheck.test.js
+new file mode 100644
+index 0000000..2f65f8b
+--- /dev/null
++++ b/test/recheck.test.js
+@@ -0,0 +1,67 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { workflow } from '../src/workflow.js';
++
++const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
++const save = (fb, plan = false) =>
++  fb(call('edit', { path: 'a.js' }), { content: 'Saved a.js' }, true, false, 1, plan);
++const run = (fb, output, ok = true, command, plan = false, step = 2) =>
++  fb(call('shell', { command }), { content: output }, ok, false, step, plan);
++const PASS = 'Exit 0\n# tests 1\n# pass 1\n# fail 0';
++const FAIL = 'Exit 1\n# tests 1\n# pass 0\n# fail 1';
++const TEST = 'node --test test/a.test.js';
++
++test('first passing check after a save asks for criteria, before/now example and risk', () => {
++  const fb = workflow();
++  const saved = save(fb);
++  assert.match(saved.content, /original reproduction/i);
++  assert.match(saved.content, /targeted regressions/i);
++
++  const first = run(fb, PASS, true, TEST);
++  assert.match(first.content, /acceptance criteria/i);
++  assert.match(first.content, /failing-before\/passing-now/i);
++  assert.match(first.content, /boundary or regression risk/i);
++});
++
++test('repeated passing checks allow a short handoff, but a later failure requires rechecking', () => {
++  const fb = workflow();
++  save(fb);
++  run(fb, PASS, true, TEST);
++  const repeated = run(fb, PASS, true, TEST, false, 3);
++  assert.match(repeated.content, /short handoff/i);
++  assert.match(repeated.content, /without new requests/i);
++
++  const failed = run(fb, FAIL, false, TEST, false, 4);
++  assert.doesNotMatch(failed.content, /short handoff|finish now|already cover/i);
++
++  const afterFailure = run(fb, PASS, true, TEST, false, 5);
++  assert.match(afterFailure.content, /acceptance criteria/i);
++  assert.doesNotMatch(afterFailure.content, /short handoff/i);
++});
++
++test('a successful command without test evidence is not a test and does not clear recheck', () => {
++  const fb = workflow();
++  save(fb);
++  const noEvidence = run(fb, 'Exit 0\nbuild complete', true, 'npm run build');
++  assert.match(noEvidence.content, /not a test/i);
++  assert.doesNotMatch(noEvidence.content, /short handoff|finish now|already cover/i);
++
++  const first = run(fb, PASS, true, TEST, false, 3);
++  assert.match(first.content, /acceptance criteria/i);
++});
++
++test('plan mode gets no save or verification writing instructions', () => {
++  const fb = workflow();
++  const saved = save(fb, true);
++  assert.doesNotMatch(saved.content, /Verify the change|reproduction|regressions/i);
++  const passed = run(fb, PASS, true, TEST, true);
++  assert.doesNotMatch(passed.content, /Before finishing|failing-before|short handoff|reproduce/i);
++});
++
++test('timed out checks keep recovery guidance and do not hint success', () => {
++  const fb = workflow();
++  save(fb);
++  const timedOut = run(fb, 'Timed out\n', false, TEST);
++  assert.match(timedOut.content, /Narrow/);
++  assert.doesNotMatch(timedOut.content, /finish now|short handoff|already cover/i);
++});

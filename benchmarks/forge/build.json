@@ -1,0 +1,50 @@
+[
+  {
+    "agent": "sastakode",
+    "modelId": "alibaba/qwen3.8-27b",
+    "provider": "Vercel",
+    "stage": "build",
+    "task": "engine",
+    "alias": "qwen38",
+    "repo": "local/sastakode",
+    "pair": "build-runway",
+    "repeat": 1,
+    "promptSha256": "cebd7099b901ca7a22488069e44a5f5ca425008bfec06245478007d4e225a4af"
+  },
+  {
+    "agent": "sastakode",
+    "modelId": "alibaba/qwen3.8-27b",
+    "provider": "Vercel",
+    "stage": "build",
+    "task": "engine",
+    "alias": "qwen38",
+    "repo": "local/sastakode",
+    "pair": "build-search",
+    "repeat": 1,
+    "promptSha256": "20a15d18f8e938084badc9d98a1d3db500a6a095b5aef922fb8c21ec96449e93"
+  },
+  {
+    "agent": "sastakode",
+    "modelId": "alibaba/qwen3.8-27b",
+    "provider": "Vercel",
+    "stage": "build",
+    "task": "engine",
+    "alias": "qwen38",
+    "repo": "local/sastakode",
+    "pair": "build-checks",
+    "repeat": 1,
+    "promptSha256": "2b4f1c479ca89ac0552b95794f0d6a50be147fe07aeaa90c994db6a186b17c6f"
+  },
+  {
+    "agent": "sastakode",
+    "modelId": "alibaba/qwen3.8-27b",
+    "provider": "Vercel",
+    "stage": "build",
+    "task": "engine",
+    "alias": "qwen38",
+    "repo": "local/sastakode",
+    "pair": "build-compact",
+    "repeat": 1,
+    "promptSha256": "6e733ff85cf56ed196d455786a8c5a31a6ee4132514e09d2aae39c89b39112f4"
+  }
+]

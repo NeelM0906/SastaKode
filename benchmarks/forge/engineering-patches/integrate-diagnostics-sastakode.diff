@@ -1,0 +1,230 @@
+diff --git a/src/diagnostics.js b/src/diagnostics.js
+index 7f7f481..13a7c12 100644
+--- a/src/diagnostics.js
++++ b/src/diagnostics.js
+@@ -1,191 +1,44 @@
+ /**
+  * Compact large shell-check output for model-facing use.
+- *
+- * Shell results in this project begin with a status line:
+- *   "Exit N\n..."  or  "Timed out...\n..."
+- *
+- * For output over 5000 characters we keep:
+- *   1. The initial status line
+- *   2. The earliest relevant assertion / traceback with a few adjacent lines
+- *   3. The final summary (last lines)
+- *
+- * Omissions are explicitly marked. Total output is kept under 5000 characters.
++ * Keeps the status line, first 500 chars, a window around the first
++ * diagnostic (with nearby/traceback text), and the last 1300 chars.
++ * All gaps are marked with [omitted]; output stays strictly under 5000.
+  */
+ 
+ const LIMIT = 5000;
++const HEAD = 500;
++const TAIL = 1300;
++const BEFORE = 300;
++const AFTER = 600;
++const RELEVANT = /Error|Exception|Traceback|FAILED|FAIL|AssertionError|panic|Segmentation/i;
+ 
+-/** Patterns that indicate a relevant diagnostic line (error, assertion, traceback). */
+-const RELEVANT =
+-  /^(.*(?:Error|Exception|Traceback|FAILED|FAIL|AssertionError|panic|Segmentation).*|.*(?:^|\s)(?:FAILED|FAIL|AssertionError|Error|Exception|panic)(?:\s|$).*)$/i;
+-
+-/** Trailing summary lines: test counts, exit summaries, etc. */
+-const SUMMARY =
+-  /^(.*(?:passed|failed|skipped|warnings?|tests? (?:ran|run|passed|failed)|Total|OK\b|Summary|===|----).*|.*(?:^\d+ (?:failed|passed|skipped)|^FAIL\b|^OK\b).*)$/i;
+-
+-/**
+- * Split a shell result into its status line and body lines.
+- * Returns { status, body } where body is an array of lines (without the status).
+- */
+-function splitStatus(text) {
+-  const nl = text.indexOf('\n');
+-  if (nl === -1) return { status: text, body: [] };
+-  const status = text.slice(0, nl);
+-  if (!/^(Exit \d+|Timed out)/.test(status)) {
+-    // Not a recognised shell result; treat whole text as body with no status.
+-    return { status: '', body: text.split('\n') };
+-  }
+-  return { status, body: text.slice(nl + 1).split('\n') };
+-}
+-
+-/**
+- * Find the index of the earliest line matching RELEVANT.
+- * Returns -1 if none found.
+- */
+-function findRelevant(lines) {
+-  for (let i = 0; i < lines.length; i++) {
+-    if (RELEVANT.test(lines[i].trim())) return i;
+-  }
+-  return -1;
+-}
+-
+-/**
+- * Find the start index of the final summary block (last contiguous block
+- * of lines matching SUMMARY at the tail).
+- * Returns the index where the summary block starts, or lines.length if none.
+- */
+-function findSummaryStart(lines) {
+-  if (lines.length === 0) return 0;
+-  let i = lines.length - 1;
+-  // Walk backwards while lines look like summary or are blank.
+-  while (i >= 0 && (SUMMARY.test(lines[i].trim()) || lines[i].trim() === '')) {
+-    i--;
+-  }
+-  // If we went to the top, it's all summary – no separate summary block.
+-  if (i < 0) return lines.length;
+-  return i + 1;
+-}
+-
+-/**
+- * Build a compact version of `text` under LIMIT characters.
+- *
+- * @param {string} text – full shell result string
+- * @returns {string} compact result
+- */
+ export function compactDiagnostics(text) {
+-  // Short messages pass through unchanged.
+   if (text.length <= LIMIT) return text;
+-
+-  const { status, body } = splitStatus(text);
+-  if (body.length === 0) return text; // nothing to compact
+-
+-  const relevantIdx = findRelevant(body);
+-  const summaryStart = findSummaryStart(body);
+-
+-  const CONTEXT_BEFORE = 3;
+-  const CONTEXT_AFTER = 7;
+-
+-  // Build the "diagnostic window" around the first relevant line.
+-  let winStart, winEnd;
+-  if (relevantIdx >= 0) {
+-    winStart = Math.max(0, relevantIdx - CONTEXT_BEFORE);
+-    winEnd = Math.min(body.length - 1, relevantIdx + CONTEXT_AFTER);
+-  } else {
+-    // No clear error line – keep first few lines as the "top".
+-    winStart = 0;
+-    winEnd = Math.min(body.length - 1, CONTEXT_AFTER);
+-  }
+-
+-  const summaryEnd = body.length - 1;
+-
+-  // Determine segments (ranges in body indices, inclusive).
+-  const segments = [];
+-
+-  // Segment 1: diagnostic window
+-  segments.push([winStart, winEnd]);
+-
+-  // Segment 2: final summary (if it doesn't overlap with the window)
+-  if (summaryStart <= summaryEnd && summaryStart > winEnd) {
+-    segments.push([summaryStart, summaryEnd]);
+-  }
+-
+-  // Build the compact text.
+-  const parts = [status];
+-
+-  // If the window starts after 0, mark the omission before it.
+-  if (winStart > 0) {
+-    parts.push(`... [${winStart} line(s) omitted] ...`);
+-  }
+-
+-  for (const [s, e] of segments) {
+-    // Skip if this segment duplicates content already included.
+-    // (Segments are non-overlapping by construction, so this is safe.)
+-    for (let i = s; i <= e; i++) {
+-      parts.push(body[i]);
+-    }
+-    // Mark omissions between consecutive segments.
+-    if (s > winEnd && s > 0 && summaryStart < s) {
+-      // gap between window-end+1 and s-1
+-      const gap = s - winEnd - 1;
+-      if (gap > 0) {
+-        // Insert omission marker before this segment
+-        parts.length = parts.length - (e - s + 1); // roll back just-pushed lines
+-        parts.push(`... [${gap} line(s) omitted] ...`);
+-        for (let j = s; j <= e; j++) parts.push(body[j]);
+-      }
+-    }
+-  }
+-
+-  // Mark omissions after the last segment if it doesn't reach the end.
+-  const lastSegEnd = segments.length ? segments[segments.length - 1][1] : winEnd;
+-  if (lastSegEnd < body.length - 1) {
+-    parts.push(`... [${body.length - 1 - lastSegEnd} line(s) omitted] ...`);
+-  }
+-
+-  let result = parts.join('\n');
+-
+-  // If still over the limit (can happen if context lines are very long),
+-  // progressively trim the window.
+-  while (result.length > LIMIT && winEnd > winStart) {
+-    winEnd--;
+-    // Rebuild
+-    result = rebuildParts(status, body, segments, winStart, winEnd);
+-    if (result.length > LIMIT) {
+-      // Further trim: shorten summary too
+-      if (segments.length > 1) {
+-        const [, se] = segments[1];
+-        if (se > summaryStart + 1) {
+-          segments[1][1] = se - 1;
+-          result = rebuildParts(status, body, segments, winStart, winEnd);
+-          continue;
+-        }
+-      }
+-      // Last resort: hard-truncate
+-      result = result.slice(0, LIMIT - 1) + '\n... [truncated] ...';
+-      break;
+-    }
+-  }
+-
+-  return result;
+-}
+-
+-/**
+- * Rebuild the parts array given the current segment boundaries.
+- */
+-function rebuildParts(status, body, segments, winStart, winEnd) {
+-  const parts = [status];
+-  if (winStart > 0) parts.push(`... [${winStart} line(s) omitted] ...`);
+-  for (let i = winStart; i <= winEnd; i++) parts.push(body[i]);
+-  if (segments.length > 1) {
+-    const [ss, se] = segments[1];
+-    if (ss > winEnd) {
+-      const gap = ss - winEnd - 1;
+-      if (gap > 0) parts.push(`... [${gap} line(s) omitted] ...`);
+-      for (let i = ss; i <= se; i++) parts.push(body[i]);
+-    }
+-  }
+-  const lastEnd = segments.length > 1 ? segments[segments.length - 1][1] : winEnd;
+-  if (lastEnd < body.length - 1) {
+-    parts.push(`... [${body.length - 1 - lastEnd} line(s) omitted] ...`);
+-  }
++  const m = text.match(/^(Exit \d+|Timed out)[^\n]*/);
++  let header = m ? m[0] : '';
++  if (header.length > 1000) header = header.slice(0, 1000);
++  const body = m ? text.slice(m[0].length).replace(/^\n/, '') : text;
++
++  const ranges = [[0, HEAD]];
++  const diag = body.search(RELEVANT);
++  if (diag >= 0) ranges.push([Math.max(0, diag - BEFORE), Math.min(body.length, diag + AFTER)]);
++  ranges.push([Math.max(0, body.length - TAIL), body.length]);
++  ranges.sort((a, b) => a[0] - b[0]);
++
++  const merged = [];
++  for (const [s, e] of ranges) {
++    const last = merged[merged.length - 1];
++    if (!last || s > last[1]) merged.push([s, e]);
++    else last[1] = Math.max(last[1], e);
++  }
++
++  const parts = header ? [header] : [];
++  let cursor = 0;
++  for (const [s, e] of merged) {
++    if (s > cursor) parts.push('... [omitted] ...');
++    parts.push(body.slice(s, e));
++    cursor = e;
++  }
++  if (cursor < body.length) parts.push('... [omitted] ...');
+   return parts.join('\n');
+ }

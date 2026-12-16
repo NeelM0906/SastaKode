@@ -1,0 +1,65 @@
+{
+  "command": "cargo check --locked -p helix-cli",
+  "rows": [
+    {
+      "engine": "control",
+      "rep": 1,
+      "ms": 60162,
+      "exit": 1,
+      "expired": false,
+      "result": "node:internal/child_process:581",
+      "offline": false,
+      "retry": false
+    },
+    {
+      "engine": "offline-fix/src",
+      "rep": 1,
+      "ms": 221,
+      "exit": 0,
+      "expired": false,
+      "result": "Exit 101",
+      "offline": true,
+      "retry": false
+    },
+    {
+      "engine": "control",
+      "rep": 2,
+      "ms": 60139,
+      "exit": 1,
+      "expired": false,
+      "result": "node:internal/child_process:581",
+      "offline": false,
+      "retry": false
+    },
+    {
+      "engine": "offline-fix/src",
+      "rep": 2,
+      "ms": 212,
+      "exit": 0,
+      "expired": false,
+      "result": "Exit 101",
+      "offline": true,
+      "retry": false
+    },
+    {
+      "engine": "control",
+      "rep": 3,
+      "ms": 60154,
+      "exit": 1,
+      "expired": false,
+      "result": "node:internal/child_process:581",
+      "offline": false,
+      "retry": false
+    },
+    {
+      "engine": "offline-fix/src",
+      "rep": 3,
+      "ms": 219,
+      "exit": 0,
+      "expired": false,
+      "result": "Exit 101",
+      "offline": true,
+      "retry": false
+    }
+  ]
+}

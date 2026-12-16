@@ -1,0 +1,762 @@
+[
+ {
+  "task": "django__django-16315",
+  "rank": 0,
+  "repo": "django/django",
+  "sha": "7d5329852f19c6ae78c6f6f3d3e41835377bf295",
+  "version": "4.2",
+  "eligible": true,
+  "stage": "development"
+ },
+ {
+  "task": "sympy__sympy-19495",
+  "rank": 0,
+  "repo": "sympy/sympy",
+  "sha": "25fbcce5b1a4c7e3956e6062930f4a44ce95a632",
+  "version": "1.7",
+  "eligible": true,
+  "stage": "development"
+ },
+ {
+  "task": "sphinx-doc__sphinx-9230",
+  "rank": 0,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "567ff22716ac258b9edd2c1711d766b440ac0b11",
+  "version": "4.1",
+  "eligible": false
+ },
+ {
+  "task": "django__django-13109",
+  "rank": 1,
+  "repo": "django/django",
+  "sha": "fbe82f82555bc25dccb476c749ca062f0b522be3",
+  "version": "3.2",
+  "eligible": true,
+  "stage": "development"
+ },
+ {
+  "task": "sympy__sympy-16450",
+  "rank": 1,
+  "repo": "sympy/sympy",
+  "sha": "aefdd023dc4f73c441953ed51f5f05a076f0862f",
+  "version": "1.5",
+  "eligible": true,
+  "stage": "development"
+ },
+ {
+  "task": "sphinx-doc__sphinx-10449",
+  "rank": 1,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "36367765fe780f962bba861bf368a765380bbc68",
+  "version": "5.1",
+  "eligible": false
+ },
+ {
+  "task": "django__django-14792",
+  "rank": 2,
+  "repo": "django/django",
+  "sha": "d89f976bddb49fb168334960acc8979c3de991fa",
+  "version": "4.0",
+  "eligible": false
+ },
+ {
+  "task": "sympy__sympy-19954",
+  "rank": 2,
+  "repo": "sympy/sympy",
+  "sha": "6f54459aa0248bf1467ad12ee6333d8bc924a642",
+  "version": "1.7",
+  "eligible": true,
+  "stage": "development"
+ },
+ {
+  "task": "sphinx-doc__sphinx-9711",
+  "rank": 2,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "81a4fd973d4cfcb25d01a7b0be62cdb28f82406d",
+  "version": "4.3",
+  "eligible": true,
+  "stage": "development"
+ },
+ {
+  "task": "django__django-15561",
+  "rank": 3,
+  "repo": "django/django",
+  "sha": "6991880109e35c879b71b7d9d9c154baeec12b89",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "development"
+ },
+ {
+  "task": "sympy__sympy-15349",
+  "rank": 3,
+  "repo": "sympy/sympy",
+  "sha": "768da1c6f6ec907524b8ebbf6bf818c92b56101b",
+  "version": "1.4",
+  "eligible": true,
+  "stage": "development"
+ },
+ {
+  "task": "sphinx-doc__sphinx-10466",
+  "rank": 3,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "cab2d93076d0cca7c53fac885f927dde3e2a5fec",
+  "version": "5.0",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "django__django-13346",
+  "rank": 4,
+  "repo": "django/django",
+  "sha": "9c92924cd5d164701e2514e1c2d6574126bd7cc2",
+  "version": "3.2",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sympy__sympy-15976",
+  "rank": 4,
+  "repo": "sympy/sympy",
+  "sha": "701441853569d370506514083b995d11f9a130bd",
+  "version": "1.4",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-9698",
+  "rank": 4,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "f050a7775dfc9000f55d023d36d925a8d02ccfa8",
+  "version": "4.3",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "django__django-13028",
+  "rank": 5,
+  "repo": "django/django",
+  "sha": "78ad4b4b0201003792bfdbf1a7781cbc9ee03539",
+  "version": "3.2",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sympy__sympy-19040",
+  "rank": 5,
+  "repo": "sympy/sympy",
+  "sha": "b9179e80d2daa1bb6cba1ffe35ca9e6612e115c9",
+  "version": "1.6",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-8269",
+  "rank": 5,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "1e2ccd8f0eca0870cf6f8fce6934e2da8eba9b72",
+  "version": "3.3",
+  "eligible": false
+ },
+ {
+  "task": "django__django-15987",
+  "rank": 6,
+  "repo": "django/django",
+  "sha": "7e6b537f5b92be152779fc492bb908d27fe7c52a",
+  "version": "4.2",
+  "eligible": false
+ },
+ {
+  "task": "sympy__sympy-24562",
+  "rank": 6,
+  "repo": "sympy/sympy",
+  "sha": "b1cb676cf92dd1a48365b731979833375b188bf2",
+  "version": "1.12",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-7440",
+  "rank": 6,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "9bb204dcabe6ba0fc422bf4a45ad0c79c680d90b",
+  "version": "3.0",
+  "eligible": false
+ },
+ {
+  "task": "django__django-15277",
+  "rank": 7,
+  "repo": "django/django",
+  "sha": "30613d6a748fce18919ff8b0da166d9fda2ed9bc",
+  "version": "4.1",
+  "eligible": false
+ },
+ {
+  "task": "sympy__sympy-18698",
+  "rank": 7,
+  "repo": "sympy/sympy",
+  "sha": "3dff1b98a78f28c953ae2140b69356b8391e399c",
+  "version": "1.6",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-8593",
+  "rank": 7,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "07983a5a8704ad91ae855218ecbda1c8598200ca",
+  "version": "3.5",
+  "eligible": false
+ },
+ {
+  "task": "django__django-15554",
+  "rank": 8,
+  "repo": "django/django",
+  "sha": "59ab3fd0e9e606d7f0f7ca26609c06ee679ece97",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sympy__sympy-17139",
+  "rank": 8,
+  "repo": "sympy/sympy",
+  "sha": "1d3327b8e90a186df6972991963a5ae87053259d",
+  "version": "1.5",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-10673",
+  "rank": 8,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "f35d2a6cc726f97d0e859ca7a0e1729f7da8a6c8",
+  "version": "5.2",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "django__django-14493",
+  "rank": 9,
+  "repo": "django/django",
+  "sha": "7272e1963ffdf39c1d4fe225d5425a45dd095d11",
+  "version": "4.0",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sympy__sympy-22914",
+  "rank": 9,
+  "repo": "sympy/sympy",
+  "sha": "c4e836cdf73fc6aa7bab6a86719a0f08861ffb1d",
+  "version": "1.10",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-9367",
+  "rank": 9,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "6918e69600810a4664e53653d6ff0290c3c4a788",
+  "version": "4.1",
+  "eligible": false
+ },
+ {
+  "task": "django__django-13363",
+  "rank": 10,
+  "repo": "django/django",
+  "sha": "76e0151ea0e0f56dca66cee846a78b89346d2c4c",
+  "version": "3.2",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sympy__sympy-21847",
+  "rank": 10,
+  "repo": "sympy/sympy",
+  "sha": "d9b18c518d64d0ebe8e35a98c2fb519938b9b151",
+  "version": "1.9",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-8265",
+  "rank": 10,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "b428cd2404675475a5c3dc2a2b0790ba57676202",
+  "version": "3.3",
+  "eligible": false
+ },
+ {
+  "task": "django__django-14351",
+  "rank": 11,
+  "repo": "django/django",
+  "sha": "06fd4df41afb5aa1d681b853c3c08d8c688ca3a5",
+  "version": "4.0",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sympy__sympy-17630",
+  "rank": 11,
+  "repo": "sympy/sympy",
+  "sha": "58e78209c8577b9890e957b624466e5beed7eb08",
+  "version": "1.5",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-9658",
+  "rank": 11,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "232dbe41c5250eb7d559d40438c4743483e95f15",
+  "version": "4.3",
+  "eligible": false
+ },
+ {
+  "task": "django__django-15814",
+  "rank": 12,
+  "repo": "django/django",
+  "sha": "5eb6a2b33d70b9889e1cafa12594ad6f80773d3a",
+  "version": "4.2",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sympy__sympy-19783",
+  "rank": 12,
+  "repo": "sympy/sympy",
+  "sha": "586a43201d0357e92e8c93548d69a9f42bf548f4",
+  "version": "1.7",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-8475",
+  "rank": 12,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "3ea1ec84cc610f7a9f4f6b354e264565254923ff",
+  "version": "3.4",
+  "eligible": false
+ },
+ {
+  "task": "django__django-16502",
+  "rank": 13,
+  "repo": "django/django",
+  "sha": "246eb4836a6fb967880f838aa0d22ecfdca8b6f1",
+  "version": "5.0",
+  "eligible": false
+ },
+ {
+  "task": "sympy__sympy-24443",
+  "rank": 13,
+  "repo": "sympy/sympy",
+  "sha": "809c53c077485ca48a206cee78340389cb83b7f1",
+  "version": "1.12",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-9258",
+  "rank": 13,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "06107f838c28ab6ca6bfc2cc208e15997fcb2146",
+  "version": "4.1",
+  "eligible": false
+ },
+ {
+  "task": "django__django-16642",
+  "rank": 14,
+  "repo": "django/django",
+  "sha": "fbe850106b2e4b85f838219cb9e1df95fba6c164",
+  "version": "5.0",
+  "eligible": false
+ },
+ {
+  "task": "sympy__sympy-16886",
+  "rank": 14,
+  "repo": "sympy/sympy",
+  "sha": "c50643a49811e9fe2f4851adff4313ad46f7325e",
+  "version": "1.5",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-8035",
+  "rank": 14,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "5e6da19f0e44a0ae83944fb6ce18f18f781e1a6e",
+  "version": "3.2",
+  "eligible": false
+ },
+ {
+  "task": "django__django-13121",
+  "rank": 15,
+  "repo": "django/django",
+  "sha": "ec5aa2161d8015a3fe57dcbbfe14200cd18f0a16",
+  "version": "3.2",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sympy__sympy-19637",
+  "rank": 15,
+  "repo": "sympy/sympy",
+  "sha": "63f8f465d48559fecb4e4bf3c48b75bf15a3e0ef",
+  "version": "1.7",
+  "eligible": false
+ },
+ {
+  "task": "sphinx-doc__sphinx-11445",
+  "rank": 15,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "71db08c05197545944949d5aa76cd340e7143627",
+  "version": "7.1",
+  "eligible": false
+ },
+ {
+  "task": "django__django-15315",
+  "rank": 16,
+  "repo": "django/django",
+  "sha": "652c68ffeebd510a6f59e1b56b3e007d07683ad8",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sympy__sympy-18763",
+  "rank": 16,
+  "repo": "sympy/sympy",
+  "sha": "70381f282f2d9d039da860e391fe51649df2779d",
+  "version": "1.5",
+  "eligible": false
+ },
+ {
+  "task": "sphinx-doc__sphinx-7462",
+  "rank": 16,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "b3e26a6c851133b82b50f4b68b53692076574d13",
+  "version": "3.1",
+  "eligible": false
+ },
+ {
+  "task": "django__django-13023",
+  "rank": 17,
+  "repo": "django/django",
+  "sha": "f83b44075dafa429d59e8755aa47e15577cc49f9",
+  "version": "3.2",
+  "eligible": false
+ },
+ {
+  "task": "sympy__sympy-16766",
+  "rank": 17,
+  "repo": "sympy/sympy",
+  "sha": "b8fe457a02cc24b3470ff678d0099c350b7fef43",
+  "version": "1.5",
+  "eligible": true,
+  "stage": "primary"
+ },
+ {
+  "task": "sphinx-doc__sphinx-8638",
+  "rank": 17,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "4b452338f914d4f6b54704222d70ae8a746e3db5",
+  "version": "4.0",
+  "eligible": false
+ },
+ {
+  "task": "django__django-13449",
+  "rank": 18,
+  "repo": "django/django",
+  "sha": "2a55431a5678af52f669ffe7dff3dd0bd21727f8",
+  "version": "3.2",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-23413",
+  "rank": 18,
+  "repo": "sympy/sympy",
+  "sha": "10de1a18a0efac0b19b611e40c928250dda688bf",
+  "version": "1.11",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sphinx-doc__sphinx-8056",
+  "rank": 18,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "e188d56ed1248dead58f3f8018c0e9a3f99193f7",
+  "version": "3.2",
+  "eligible": false
+ },
+ {
+  "task": "django__django-15503",
+  "rank": 19,
+  "repo": "django/django",
+  "sha": "859a87d873ce7152af73ab851653b4e1c3ffea4c",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-20801",
+  "rank": 19,
+  "repo": "sympy/sympy",
+  "sha": "e11d3fed782146eebbffdc9ced0364b223b84b6c",
+  "version": "1.8",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sphinx-doc__sphinx-8721",
+  "rank": 19,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "82ef497a8c88f0f6e50d84520e7276bfbf65025d",
+  "version": "3.5",
+  "eligible": false
+ },
+ {
+  "task": "django__django-14855",
+  "rank": 20,
+  "repo": "django/django",
+  "sha": "475cffd1d64c690cdad16ede4d5e81985738ceb4",
+  "version": "4.0",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-22714",
+  "rank": 20,
+  "repo": "sympy/sympy",
+  "sha": "3ff4717b6aef6086e78f01cdfa06f64ae23aed7e",
+  "version": "1.10",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sphinx-doc__sphinx-9602",
+  "rank": 20,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "6c38f68dae221e8cfc70c137974b8b88bd3baaab",
+  "version": "4.2",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "django__django-15128",
+  "rank": 21,
+  "repo": "django/django",
+  "sha": "cb383753c0e0eb52306e1024d32a782549c27e61",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-15875",
+  "rank": 21,
+  "repo": "sympy/sympy",
+  "sha": "b506169ad727ee39cb3d60c8b3ff5e315d443d8e",
+  "version": "1.4",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sphinx-doc__sphinx-8459",
+  "rank": 21,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "68aa4fb29e7dfe521749e1e14f750d7afabb3481",
+  "version": "3.4",
+  "eligible": false
+ },
+ {
+  "task": "django__django-15252",
+  "rank": 22,
+  "repo": "django/django",
+  "sha": "361bb8f786f112ee275be136795c0b1ecefff928",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-24213",
+  "rank": 22,
+  "repo": "sympy/sympy",
+  "sha": "e8c22f6eac7314be8d92590bfff92ced79ee03e2",
+  "version": "1.12",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sphinx-doc__sphinx-7590",
+  "rank": 22,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "2e506c5ab457cba743bb47eb5b8c8eb9dd51d23d",
+  "version": "3.1",
+  "eligible": false
+ },
+ {
+  "task": "django__django-15022",
+  "rank": 23,
+  "repo": "django/django",
+  "sha": "e1d673c373a7d032060872b690a92fc95496612e",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-17655",
+  "rank": 23,
+  "repo": "sympy/sympy",
+  "sha": "f5e965947af2410ded92cfad987aaf45262ea434",
+  "version": "1.5",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sphinx-doc__sphinx-9229",
+  "rank": 23,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "876fa81e0a038cda466925b85ccf6c5452e0f685",
+  "version": "4.1",
+  "eligible": false
+ },
+ {
+  "task": "django__django-15499",
+  "rank": 24,
+  "repo": "django/django",
+  "sha": "d90e34c61b27fba2527834806639eebbcfab9631",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-15809",
+  "rank": 24,
+  "repo": "sympy/sympy",
+  "sha": "28d913d3cead6c5646307ffa6540b21d65059dfd",
+  "version": "1.4",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sphinx-doc__sphinx-9591",
+  "rank": 24,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "9ed054279aeffd5b1d0642e2d24a8800389de29f",
+  "version": "4.2",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "django__django-14999",
+  "rank": 25,
+  "repo": "django/django",
+  "sha": "a754b82dac511475b6276039471ccd17cc64aeb8",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-22456",
+  "rank": 25,
+  "repo": "sympy/sympy",
+  "sha": "a3475b3f9ac662cd425157dd3bdb93ad7111c090",
+  "version": "1.10",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sphinx-doc__sphinx-10614",
+  "rank": 25,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "ac2b7599d212af7d04649959ce6926c63c3133fa",
+  "version": "7.2",
+  "eligible": false
+ },
+ {
+  "task": "django__django-15957",
+  "rank": 26,
+  "repo": "django/django",
+  "sha": "f387d024fc75569d2a4a338bfda76cc2f328f627",
+  "version": "4.2",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-21930",
+  "rank": 26,
+  "repo": "sympy/sympy",
+  "sha": "de446c6d85f633271dfec1452f6f28ea783e293f",
+  "version": "1.9",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sphinx-doc__sphinx-11510",
+  "rank": 26,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "6cb783c0024a873722952a67ebb9f41771c8eb6d",
+  "version": "7.2",
+  "eligible": false
+ },
+ {
+  "task": "django__django-14771",
+  "rank": 27,
+  "repo": "django/django",
+  "sha": "4884a87e022056eda10534c13d74e49b8cdda632",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-22080",
+  "rank": 27,
+  "repo": "sympy/sympy",
+  "sha": "3f8c8c2377cb8e0daaf8073e8d03ac7d87580813",
+  "version": "1.10",
+  "eligible": false
+ },
+ {
+  "task": "sphinx-doc__sphinx-7454",
+  "rank": 27,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "aca3f825f2e4a8817190f3c885a242a285aa0dba",
+  "version": "3.0",
+  "eligible": false
+ },
+ {
+  "task": "django__django-14915",
+  "rank": 28,
+  "repo": "django/django",
+  "sha": "903aaa35e5ceaa33bfc9b19b7f6da65ce5a91dd4",
+  "version": "4.1",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sympy__sympy-16597",
+  "rank": 28,
+  "repo": "sympy/sympy",
+  "sha": "6fd65310fa3167b9626c38a5487e171ca407d988",
+  "version": "1.5",
+  "eligible": true,
+  "stage": "confirmation"
+ },
+ {
+  "task": "sphinx-doc__sphinx-8595",
+  "rank": 28,
+  "repo": "sphinx-doc/sphinx",
+  "sha": "b19bce971e82f2497d67fdacdeca8db08ae0ba56",
+  "version": "3.5",
+  "eligible": false
+ },
+ {
+  "task": "django__django-13741",
+  "rank": 29,
+  "repo": "django/django",
+  "sha": "d746f28949c009251a8741ba03d156964050717f",
+  "version": "3.2",
+  "eligible": true,
+  "stage": "confirmation"
+ }
+]

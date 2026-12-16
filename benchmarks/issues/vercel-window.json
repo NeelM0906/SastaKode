@@ -1,0 +1,20 @@
+{
+  "source": "Vercel team usage grouped by model at 2026-12-15 17:30 UTC",
+  "start": "2026-12-15T17:22:50.000Z",
+  "end": "2026-12-15T17:25:20.000Z",
+  "dimensions": {
+    "aiModel": "alibaba/qwen4-35b-a3b"
+  },
+  "values": {
+    "count": 61,
+    "cost": 0.020056452,
+    "input_tokens": 91351,
+    "output_tokens": 7713
+  },
+  "local": {
+    "pricedCalls": 61,
+    "usd": 0.020056452,
+    "interrupted": 5,
+    "held": 0.7738221
+  }
+}

@@ -1,0 +1,9 @@
+stage,pair,task,alias,provider,files,bytes,sha,code,timeout,wall,calls,cost
+design,design-stalls,engine,flash,OpenRouter,2,4424,b384b12082c8a430ee39bc273be28d65f22557a396d16281f8339da5261b258b,0,False,33683,10,0.005230055159999999
+design,design-review,engine,flash,OpenRouter,2,6691,e497d203fb774cc2c1292091048750b90e37bcb2983c80c4b6f75a3ed090d753,0,False,37904,13,0.009402734880000001
+design,design-definition,engine,flash,OpenRouter,2,12047,a9714a5332f0d832392367d6ee84acc67da23d9791949fa991e47015348820fe,0,False,63111,18,0.0051704136
+design,design-context,engine,flash,OpenRouter,2,13740,a16824ec6e37aafbede455ee907efb9df7be083f59803cd7bd085e4336ae74ca,0,False,154557,10,0.00692010792
+refine,refine-profiles,engine3,flash,OpenRouter,1,3186,41a378c1661874686efb5865334efd8b065524ef2807c9e0cbf65c58b0ccbe2e,0,False,17255,9,0.0011678040000000002
+refine,refine-feedback,engine3,flash,OpenRouter,1,5419,1ff9532abb901ad0c54ef21ee5bac35a3c7ed787b42f0cf646705a3292f3524b,0,False,26101,6,0.0027741260250000004
+refine,refine-focus,engine3,flash,OpenRouter,2,5581,ca4c4e24c7dd639db0dbfc029f30923b428b1562a22cb6a0ab396750ec0bd52c,0,False,74459,16,0.004933269
+refine,refine-tools,engine3,flash,OpenRouter,3,10992,552d756a6052fbce4f34ca94217a0eec3be8c673f3e1ecf493501d9912080861,0,False,83051,18,0.00834131232

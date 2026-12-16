@@ -1,0 +1,167 @@
+diff --git src/agent.js src/agent.js
+index 817c731..703d969 100644
+--- src/agent.js
++++ src/agent.js
+@@ -1,6 +1,6 @@
+ import { modelProfile } from './profiles.js';
+ import { capacities } from './choices.js';
+-import { complete } from './provider.js';
++import { complete, OutputLimitError } from './provider.js';
+ import { tools, execute, resolve, readText } from './tools.js';
+ import { environment, workflow } from './workflow.js';
+ import { randomUUID } from 'node:crypto';
+@@ -157,6 +157,7 @@ export async function runTurn(state, prompt, opts) {
+       (plan ? ' Read-only mode. Only inspect, then answer.' : ''),
+   };
+   const selected = plan ? tools.slice(0, 3) : tools;
++  let recoveryStep = 0;
+   for (let step = 1; step <= 24; step++) {
+     signal.throwIfAborted();
+     if (budget && (state.cost >= budget || state.unknown))
+@@ -187,6 +188,15 @@ export async function runTurn(state, prompt, opts) {
+     // Repository content must never occupy the system role. Keep the prefix
+     // stable across tool steps and do not persist duplicate project guidance.
+     if (guide) messages[1] = { ...messages[1], content: guide + messages[1].content };
++    if (step === recoveryStep) {
++      const last = messages.at(-1);
++      messages[messages.length - 1] = {
++        ...last,
++        content:
++          last.content +
++          '\n[Agent guidance] The previous generation reached its output limit. No operations from that response ran. Use a short next action. Split large edits into small complete changes. Avoid restating the problem.',
++      };
++    }
+     const reply = await generate(
+       config,
+       {
+@@ -227,8 +237,23 @@ export async function runTurn(state, prompt, opts) {
+         state.unknown++;
+         reportUsage(state, onEvent);
+       }
++      if (
++        error instanceof OutputLimitError &&
++        !recoveryStep &&
++        step < 23 &&
++        !spoke &&
++        !signal.aborted &&
++        !state.unknown &&
++        state.calls === priorCalls + 1 &&
++        (!budget || state.cost < budget)
++      ) {
++        recoveryStep = step + 1;
++        opts.log?.('Output limit reached. Asking for one shorter step. No partial operations ran.');
++        return null;
++      }
+       throw error;
+     });
++    if (reply === null && recoveryStep === step + 1) continue;
+     signal.throwIfAborted();
+     if (spoke) write?.('\n');
+     current.push(reply);
+diff --git src/profiles.js src/profiles.js
+index def3461..227fca2 100644
+--- src/profiles.js
++++ src/profiles.js
+@@ -7,7 +7,7 @@ const profiles = {
+   flash:
+     'Batch independent reads. Use small exact edits, then verify the public behavior and the surrounding integration points. Avoid re-reading unchanged code.',
+   qwen4:
+-    'Keep reasoning focused and avoid restating observations. Inspect the closest existing implementation. Make the smallest complete patch in the same style. Check each requested behavior against the diff, including defaults and compatibility. Keep explanations brief.',
++    'Use short reasoning and small actions. Once a likely cause is clear, check it with a targeted example instead of enumerating alternatives. Limit each response to one decision or one group of related calls. Inspect the closest existing implementation. Make the smallest complete patch in the same style. Check each requested behavior against the diff, including defaults and compatibility. Keep explanations brief.',
+   qwen38:
+     'Group the search and related reads. Follow the failing path directly to the implementation. Read only the sections needed, edit promptly, then check the result. Skip progress narration. Avoid broad surveys of tests after finding the cause.',
+   inkling:
+diff --git src/provider.js src/provider.js
+index 42eb8dc..7098225 100644
+--- src/provider.js
++++ src/provider.js
+@@ -38,13 +38,20 @@ export function connection(env = process.env) {
+     url.hash ||
+     !(url.protocol === 'https:' || (local && url.protocol === 'http:'))
+   ) {
+-    throw Error('Use an HTTPS base URL or HTTP on loopback, without credentials or query parameters.');
++    throw Error(
++      'Use an HTTPS base URL or HTTP on loopback, without credentials or query parameters.',
++    );
+   }
+   const base = url.href.replace(/\/+$/, '');
+   const keyName =
+-    base === router ? 'OPENROUTER_API_KEY' : isVercel(base) ? 'AI_GATEWAY_API_KEY' : 'SASTAKODE_API_KEY';
++    base === router
++      ? 'OPENROUTER_API_KEY'
++      : isVercel(base)
++        ? 'AI_GATEWAY_API_KEY'
++        : 'SASTAKODE_API_KEY';
+   const key =
+-    env[keyName] || (base === 'https://ai-gateway.vercel.sh/v1' ? env.SASTAKODE_API_KEY : undefined);
++    env[keyName] ||
++    (base === 'https://ai-gateway.vercel.sh/v1' ? env.SASTAKODE_API_KEY : undefined);
+   if (!key && !local) throw Error('Set ' + keyName + ' or run sastakode demo.');
+   return { base, key };
+ }
+@@ -61,9 +68,12 @@ export async function request({ base, key }, payload, signal) {
+   });
+   if (!response.ok) {
+     const reason = providerMessage((await response.json().catch(() => null))?.error?.message, key);
+-    throw Object.assign(Error('Provider HTTP ' + response.status + (reason ? ' · ' + reason : '')), {
+-      status: response.status,
+-    });
++    throw Object.assign(
++      Error('Provider HTTP ' + response.status + (reason ? ' · ' + reason : '')),
++      {
++        status: response.status,
++      },
++    );
+   }
+   return response;
+ }
+@@ -75,7 +85,10 @@ export async function* events(response) {
+     return;
+   }
+   let queue = [];
+-  const parser = createParser({ maxBufferSize: 2_000_000, onEvent: ({ data }) => queue.push(data) });
++  const parser = createParser({
++    maxBufferSize: 2_000_000,
++    onEvent: ({ data }) => queue.push(data),
++  });
+   for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+     parser.feed(chunk);
+     for (const data of queue) {
+@@ -165,6 +178,7 @@ export async function complete(config, payload, signal, onText, onUsage) {
+     if (choice.finish_reason) finish = choice.finish_reason;
+   }
+   onUsage(gatewayCost === undefined ? usage : { ...usage, cost: gatewayCost });
++  if (finish === 'length') throw new OutputLimitError();
+   if (!['stop', 'tool_calls'].includes(finish))
+     throw Error('Incomplete model response (' + (finish || 'no finish reason') + ').');
+   if (reasoning.size) message.reasoning_details = [...reasoning.values()];
+@@ -179,3 +193,12 @@ export async function complete(config, payload, signal, onText, onUsage) {
+   } else if (!message.content) throw Error('Empty model response.');
+   return message;
+ }
++
++// A completed, metered response may still end halfway through an operation.
++// Do not attach its tool payload to the error or persist it in the history.
++export class OutputLimitError extends Error {
++  constructor() {
++    super('Generation reached the output limit. No partial tool calls were run.');
++    this.name = 'OutputLimitError';
++  }
++}
+diff --git src/workflow.js src/workflow.js
+index 2552e75..dde36e6 100644
+--- src/workflow.js
++++ src/workflow.js
+@@ -138,6 +138,12 @@ export function workflow() {
+       hint +=
+         ' For implementation requests, focus on the cause now. If located, make the smallest complete fix and check it. Otherwise use one targeted query to resolve the missing evidence.';
+     }
++    if (!plan && !declined && step === 14 && lastReminder !== step) {
++      lastReminder = step;
++      hint += edited
++        ? ' Check the requested behavior against the original failure. Use remaining rounds only for a concrete gap or verification.'
++        : ' If a fix is requested, reserve time to run it. Trace one concrete failing input, change the responsible code and check the outcome. Avoid further broad searches.';
++    }
+     if (lastReminder !== step && [16, 20, 22, 23].includes(step)) {
+       lastReminder = step;
+       hint +=

@@ -1,0 +1,13 @@
+{
+  "clusters": 8,
+  "replicates": 10000,
+  "seed": 882,
+  "passDeltaPoints": [
+    -10.9,
+    12.5
+  ],
+  "costReductionPct": [
+    25.7,
+    60.1
+  ]
+}

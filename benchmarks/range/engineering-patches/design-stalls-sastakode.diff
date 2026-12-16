@@ -1,0 +1,121 @@
+diff --git a/src/focus.js b/src/focus.js
+new file mode 100644
+index 0000000..5c68f68
+--- /dev/null
++++ b/src/focus.js
+@@ -0,0 +1,39 @@
++const investigations = new Set(['list', 'read', 'search', 'shell']);
++const saves = new Set(['edit', 'create', 'batch_edit']);
++
++const localize =
++  'Several investigation rounds have passed. Localize the cause, make the smallest justified change if a change was requested, and verify it.';
++const avoidLoops =
++  'Avoid further analysis loops. Compare the current workspace edits with the request, act on missing behavior where justified, and verify.';
++
++export function focus() {
++  const seen = new Set();
++  let rounds = 0;
++  let hints = 0;
++  return (name, args, ok, declined, step, plan) => {
++    if (plan || declined) return '';
++    if (saves.has(name)) {
++      if (ok) {
++        rounds = 0;
++        seen.clear();
++      }
++      return '';
++    }
++    if (!investigations.has(name)) return '';
++    const key = name + ':' + JSON.stringify(args ?? null);
++    if (!seen.has(key)) {
++      seen.add(key);
++      rounds++;
++    }
++    if (hints >= 2) return '';
++    if (rounds === 7) {
++      hints++;
++      return localize;
++    }
++    if (rounds === 14) {
++      hints++;
++      return avoidLoops;
++    }
++    return '';
++  };
++}
+diff --git a/test/focus.test.js b/test/focus.test.js
+new file mode 100644
+index 0000000..957ccf8
+--- /dev/null
++++ b/test/focus.test.js
+@@ -0,0 +1,70 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { focus } from '../src/focus.js';
++
++const inspect = (observe, i, name = 'read') =>
++  observe(name, { path: 'secret/file-' + i }, true, false, i, false);
++
++test('prompts once after 7 distinct rounds and once more at 14', () => {
++  const observe = focus();
++  for (let i = 1; i < 7; i++) assert.equal(inspect(observe, i), '');
++  const first = inspect(observe, 7);
++  assert.match(first, /localize/i);
++  assert.match(first, /smallest/i);
++  assert.match(first, /verify/i);
++  for (let i = 8; i < 14; i++) assert.equal(inspect(observe, i), '');
++  const second = inspect(observe, 14);
++  assert.match(second, /loops/i);
++  assert.match(second, /compare/i);
++  assert.match(second, /missing behavior/i);
++  for (let i = 15; i < 25; i++) assert.equal(inspect(observe, i), '');
++});
++
++test('hints are capped at two per turn across edits and shell rounds', () => {
++  const observe = focus();
++  let first = '';
++  for (let i = 1; i <= 7; i++)
++    first = observe('shell', { command: 'ls ' + i }, true, false, i, false);
++  assert.match(first, /localize/i);
++  assert.ok(!first.includes('ls ') && !/no (changes|edits)|read-only/i.test(first));
++  let second = '';
++  for (let i = 8; i <= 14; i++) second = inspect(observe, i);
++  assert.match(second, /loops/i);
++  assert.equal(observe('edit', {}, true, false, 15, false), '');
++  for (let i = 1; i <= 20; i++) {
++    const text = inspect(observe, i);
++    assert.equal(text, '');
++  }
++});
++
++test('identical calls do not count as distinct rounds', () => {
++  const observe = focus();
++  for (let i = 0; i < 20; i++) {
++    assert.equal(observe('list', { path: '.' }, true, false, i, false), '');
++  }
++  for (let i = 1; i < 6; i++) assert.equal(inspect(observe, i, 'search'), '');
++  assert.match(inspect(observe, 6, 'search'), /localize/i);
++});
++
++test('plan mode never counts or prompts', () => {
++  const observe = focus();
++  for (let i = 1; i <= 20; i++) {
++    assert.equal(observe('read', { path: 'f' + i }, true, false, i, true), '');
++  }
++  for (let i = 1; i < 7; i++) assert.equal(inspect(observe, i), '');
++  assert.match(inspect(observe, 7), /localize/i);
++});
++
++test('denials and successful saves suppress prompts, failed saves do not reset', () => {
++  const observe = focus();
++  for (let i = 1; i <= 6; i++) assert.equal(inspect(observe, i), '');
++  assert.equal(observe('shell', { command: 'rm x' }, true, true, 7, false), '');
++  assert.match(inspect(observe, 7), /localize/i);
++  for (let i = 8; i <= 13; i++) assert.equal(inspect(observe, i), '');
++  assert.equal(observe('edit', { path: 'a' }, false, false, 14, false), '');
++  assert.match(inspect(observe, 14), /loops/i);
++  assert.equal(observe('create', {}, true, false, 15, false), '');
++  assert.equal(observe('batch_edit', {}, true, false, 16, false), '');
++  for (let i = 1; i < 7; i++) assert.equal(inspect(observe, i), '');
++  assert.equal(inspect(observe, 7), '');
++});

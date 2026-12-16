@@ -1,0 +1,20 @@
+{
+  "diagnostics": {
+    "source": "engine2",
+    "alias": "qwen38",
+    "provider": "Vercel",
+    "prompt": "Fix src/diagnostics.js only. The compactDiagnostics implementation loses summaries and omission markers. Replace it with a short robust character-window algorithm. For output longer than 5000 chars retain the status and first 500 characters, a window around the first diagnostic (including traceback or assertion and nearby text), and the last 1300 characters. Explicitly mark all gaps with [omitted]. Merge overlapping windows without duplication. Strictly bound to under 5000 characters, including a single huge line. Keep shorter output unchanged. Run node test/diagnostics.test.js. Do not edit tests."
+  },
+  "nav": {
+    "source": "engine2",
+    "alias": "flash",
+    "provider": "Vercel",
+    "prompt": "Fix the new search implementation in src/tools.js only. It can scan unbounded directories and repeatedly sort the whole queue, and its last batch reads beyond the 4000-file cap. Preserve source-first behavior and suffix filtering. Use separate FIFO queues with cursors, sort just the children of each directory, cap traversal at 4000 directories and 4000 matching files, re-check cancellation on every directory, and retain explicit truncation messages. Run node test/navigation.test.js."
+  },
+  "checks": {
+    "source": "engine3",
+    "alias": "qwen38",
+    "provider": "OpenRouter",
+    "prompt": "Fix src/checks.js only to be conservative. runnerFor must match the actual command at start. Never label echo, grep, command chains, multiline, or interpreter inline scripts passed. A failure summary must take precedence over a positive count even for exit 0. A zero or skipped-only summary must never be marked passed, including cargo test with 0 passed, python Ran 0 tests followed by OK, or Go [no tests to run]. Use real positive runner summaries only, not arbitrary OK or PASS lines. Preserve all tests. Run node test/checks.test.js."
+  }
+}

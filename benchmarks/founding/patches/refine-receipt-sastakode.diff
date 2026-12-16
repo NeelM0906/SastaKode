@@ -1,0 +1,162 @@
+diff --git a/src/receipt.js b/src/receipt.js
+new file mode 100644
+index 0000000..eef965d
+--- /dev/null
++++ b/src/receipt.js
+@@ -0,0 +1,50 @@
++const MAX_COST = 100;
++
++function parseCost(value) {
++  if (typeof value === 'number') {
++    return Number.isFinite(value) && value >= 0 && value <= MAX_COST ? value : null;
++  }
++  if (typeof value === 'string') {
++    if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)) return null;
++    const cost = Number(value);
++    return Number.isFinite(cost) && cost >= 0 && cost <= MAX_COST ? cost : null;
++  }
++  return null;
++}
++
++function parseTokens(value) {
++  return Number.isSafeInteger(value) && value >= 0 ? value : null;
++}
++
++export function receipt(usage, fallbackCost) {
++  if (usage === null || typeof usage !== 'object' || Array.isArray(usage)) return null;
++
++  const promptTokens = parseTokens(usage.prompt_tokens);
++  const completionTokens = parseTokens(usage.completion_tokens);
++  if (promptTokens === null || completionTokens === null) return null;
++  if (promptTokens === 0 && completionTokens === 0) return null;
++
++  let cachedRaw;
++  if (usage.prompt_tokens_details !== undefined) {
++    const details = usage.prompt_tokens_details;
++    if (details === null || typeof details !== 'object' || Array.isArray(details)) return null;
++    if (details.cached_tokens !== undefined) cachedRaw = details.cached_tokens;
++  }
++  if (cachedRaw === undefined && usage.prompt_cache_hit_tokens !== undefined) {
++    cachedRaw = usage.prompt_cache_hit_tokens;
++  }
++
++  const cachedTokens = cachedRaw === undefined ? 0 : parseTokens(cachedRaw);
++  if (cachedTokens === null || cachedTokens > promptTokens) return null;
++
++  const rawCost = usage.cost !== undefined ? usage.cost : fallbackCost;
++  const cost = parseCost(rawCost);
++  if (cost === null) return null;
++
++  return {
++    cost,
++    prompt_tokens: promptTokens,
++    completion_tokens: completionTokens,
++    prompt_tokens_details: { cached_tokens: cachedTokens },
++  };
++}
+diff --git a/test/receipt.test.js b/test/receipt.test.js
+new file mode 100644
+index 0000000..0f814a6
+--- /dev/null
++++ b/test/receipt.test.js
+@@ -0,0 +1,100 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { receipt } from '../src/receipt.js';
++
++const base = { prompt_tokens: 10, completion_tokens: 5 };
++
++test('receipt normalizes usage and cost string', () => {
++  assert.deepEqual(receipt({ ...base, cost: '0.0125' }), {
++    cost: 0.0125,
++    prompt_tokens: 10,
++    completion_tokens: 5,
++    prompt_tokens_details: { cached_tokens: 0 },
++  });
++  assert.deepEqual(receipt({ ...base, cost: 0 }), {
++    cost: 0,
++    prompt_tokens: 10,
++    completion_tokens: 5,
++    prompt_tokens_details: { cached_tokens: 0 },
++  });
++});
++
++test('receipt uses fallback cost only when usage cost is absent', () => {
++  const expected = {
++    cost: 0.5,
++    prompt_tokens: 10,
++    completion_tokens: 5,
++    prompt_tokens_details: { cached_tokens: 0 },
++  };
++  assert.deepEqual(receipt(base, '0.5'), expected);
++  assert.deepEqual(receipt({ ...base, cost: 0.25 }, 0.5), { ...expected, cost: 0.25 });
++  assert.equal(receipt({ ...base, cost: null }, 0.5), null);
++  assert.equal(receipt({ ...base, cost: false }, 0.5), null);
++  assert.equal(receipt({ ...base, cost: '   ' }, 0.5), null);
++  assert.equal(receipt(base), null);
++});
++
++test('receipt validates cost values', () => {
++  for (const cost of [null, false, true, '', '   ', 'abc', '0x10', '1e2', '-1', -0.01, NaN, Infinity, 100.01, '100.01', [], {}]) {
++    assert.equal(receipt({ ...base, cost }), null, `cost ${String(cost)}`);
++  }
++  assert.equal(receipt({ ...base, cost: 100 }).cost, 100);
++  assert.equal(receipt({ ...base, cost: '100.00' }).cost, 100);
++  assert.equal(receipt(base, null), null);
++  assert.equal(receipt(base, false), null);
++  assert.equal(receipt(base, ' '), null);
++});
++
++test('receipt validates tokens and rejects empty usage', () => {
++  for (const usage of [null, undefined, 'x', [], {}, { prompt_tokens: 10 }, { completion_tokens: 5 }]) {
++    assert.equal(receipt(usage, 0.1), null);
++  }
++  for (const prompt_tokens of [-1, 1.5, '10', NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, null]) {
++    assert.equal(receipt({ ...base, prompt_tokens, cost: 0.1 }), null, `prompt ${String(prompt_tokens)}`);
++  }
++  for (const completion_tokens of [-1, 1.5, '5', NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, null]) {
++    assert.equal(receipt({ ...base, completion_tokens, cost: 0.1 }), null, `completion ${String(completion_tokens)}`);
++  }
++  assert.equal(receipt({ prompt_tokens: 0, completion_tokens: 0, cost: 0 }, 0.1), null);
++  assert.equal(receipt({ prompt_tokens: 0, completion_tokens: 1, cost: 0.1 }).completion_tokens, 1);
++  assert.equal(receipt({ prompt_tokens: 1, completion_tokens: 0, cost: 0.1 }).prompt_tokens, 1);
++});
++
++test('receipt handles cached tokens from details or prompt_cache_hit_tokens', () => {
++  assert.equal(
++    receipt({ ...base, cost: 0.1, prompt_tokens_details: { cached_tokens: 4 } }).prompt_tokens_details.cached_tokens,
++    4,
++  );
++  assert.equal(
++    receipt({ ...base, cost: 0.1, prompt_cache_hit_tokens: 6 }).prompt_tokens_details.cached_tokens,
++    6,
++  );
++  assert.equal(
++    receipt({
++      ...base,
++      cost: 0.1,
++      prompt_tokens_details: { cached_tokens: 3 },
++      prompt_cache_hit_tokens: 6,
++    }).prompt_tokens_details.cached_tokens,
++    3,
++  );
++  assert.equal(
++    receipt({
++      ...base,
++      cost: 0.1,
++      prompt_tokens_details: {},
++      prompt_cache_hit_tokens: 6,
++    }).prompt_tokens_details.cached_tokens,
++    6,
++  );
++});
++
++test('receipt rejects malformed or inconsistent cached tokens', () => {
++  for (const cached of [-1, 1.5, '2', NaN, Infinity, null, false, Number.MAX_SAFE_INTEGER + 1]) {
++    assert.equal(receipt({ ...base, cost: 0.1, prompt_tokens_details: { cached_tokens: cached } }), null);
++    assert.equal(receipt({ ...base, cost: 0.1, prompt_cache_hit_tokens: cached }), null);
++  }
++  assert.equal(receipt({ ...base, cost: 0.1, prompt_tokens_details: { cached_tokens: 11 } }), null);
++  assert.equal(receipt({ ...base, cost: 0.1, prompt_cache_hit_tokens: 11 }), null);
++  assert.equal(receipt({ ...base, cost: 0.1, prompt_tokens_details: null }), null);
++});

@@ -1,0 +1,147 @@
+diff --git a/src/focus.js b/src/focus.js
+index 5c68f68..33c414d 100644
+--- a/src/focus.js
++++ b/src/focus.js
+@@ -1,38 +1,63 @@
+ const investigations = new Set(['list', 'read', 'search', 'shell']);
+ const saves = new Set(['edit', 'create', 'batch_edit']);
+ 
+ const localize =
+-  'Several investigation rounds have passed. Localize the cause, make the smallest justified change if a change was requested, and verify it.';
++  'Several investigation rounds have passed. Localize the cause, make the smallest justified change if a change was requested, and verify it. Use search definitionsOnly, read outline sections or targeted edits if requested, and do not assume the workspace is unchanged.';
+ const avoidLoops =
+-  'Avoid further analysis loops. Compare the current workspace edits with the request, act on missing behavior where justified, and verify.';
++  'Avoid further analysis loops. Compare the current workspace edits with the request, act on missing behavior where justified, and verify. Use search definitionsOnly, read outline sections or targeted edits if requested, without assuming nothing was changed.';
++
++const stable = (value) => {
++  if (Array.isArray(value)) return '[' + value.map(stable).join(',') + ']';
++  if (value && typeof value === 'object')
++    return (
++      '{' +
++      Object.keys(value)
++        .sort()
++        .map((key) => JSON.stringify(key) + ':' + stable(value[key]))
++        .join(',') +
++      '}'
++    );
++  return JSON.stringify(value) ?? 'null';
++};
+ 
+ export function focus() {
+-  const seen = new Set();
++  const seenArgs = new Set();
++  const seenSteps = new Set();
+   let rounds = 0;
+   let hints = 0;
++  let muted = false;
+   return (name, args, ok, declined, step, plan) => {
+-    if (plan || declined) return '';
++    if (plan) return '';
++    if (declined) {
++      if (saves.has(name) || hints > 0) muted = true;
++      return '';
++    }
+     if (saves.has(name)) {
+       if (ok) {
++        muted = true;
+         rounds = 0;
+-        seen.clear();
++        seenArgs.clear();
++        seenSteps.clear();
+       }
+       return '';
+     }
+-    if (!investigations.has(name)) return '';
+-    const key = name + ':' + JSON.stringify(args ?? null);
+-    if (!seen.has(key)) {
+-      seen.add(key);
+-      rounds++;
++    if (muted || !investigations.has(name)) return '';
++    const key = name + ':' + stable(args ?? null);
++    if (!seenArgs.has(key)) {
++      seenArgs.add(key);
++      if (!seenSteps.has(step)) {
++        seenSteps.add(step);
++        rounds++;
++      }
+     }
+     if (hints >= 2) return '';
+-    if (rounds === 7) {
++    if (hints === 0 && rounds >= 7) {
+       hints++;
+       return localize;
+     }
+-    if (rounds === 14) {
++    if (hints === 1 && rounds >= 14) {
+       hints++;
+       return avoidLoops;
+     }
+     return '';
+   };
+diff --git a/test/focus-batch.test.js b/test/focus-batch.test.js
+new file mode 100644
+index 0000000..6ceeff7
+--- /dev/null
++++ b/test/focus-batch.test.js
+@@ -0,0 +1,61 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { focus } from '../src/focus.js';
++
++const read = (observe, path, step, name = 'read') =>
++  observe(name, { path }, true, false, step, false);
++
++test('a duplicate at round 7 neither repeats the hint nor consumes the 14th-round hint', () => {
++  const observe = focus();
++  for (let i = 1; i < 7; i++) assert.equal(read(observe, 'f' + i, i), '');
++  const first = read(observe, 'f7', 7);
++  assert.match(first, /localize/i);
++  assert.match(first, /definitionsOnly/);
++  assert.match(first, /outline/i);
++  assert.match(first, /targeted edits/i);
++  assert.match(first, /do not assume/i);
++
++  assert.equal(read(observe, 'f7', 7), '');
++  assert.equal(read(observe, 'f7', 8), '');
++  for (let i = 8; i < 14; i++) assert.equal(read(observe, 'f' + i, i), '');
++  const second = read(observe, 'f14', 14);
++  assert.match(second, /loops/i);
++  assert.match(second, /definitionsOnly/);
++  assert.match(second, /outline/i);
++  assert.match(second, /targeted edits/i);
++  assert.equal(read(observe, 'f14', 14), '');
++});
++
++test('a parallel batch with distinct arguments counts as one investigation round', () => {
++  const observe = focus();
++  for (let i = 0; i < 10; i++) assert.equal(read(observe, 'batch-' + i, 1), '');
++  for (let i = 2; i < 7; i++) assert.equal(read(observe, 'later-' + i, i), '');
++  assert.match(read(observe, 'later-7', 7), /localize/i);
++});
++
++test('successful saves suppress all later hints for the turn', () => {
++  const observe = focus();
++  for (let i = 1; i <= 7; i++) {
++    const text = read(observe, 'save-' + i, i);
++    if (i === 7) assert.match(text, /localize/i);
++    else assert.equal(text, '');
++  }
++  assert.equal(observe('edit', { path: 'a' }, true, false, 8, false), '');
++  for (let i = 1; i <= 20; i++) assert.equal(read(observe, 'after-save-' + i, i), '');
++});
++
++test('denials suppress later hints for the turn', () => {
++  const observe = focus();
++  for (let i = 1; i <= 7; i++) {
++    const text = read(observe, 'deny-' + i, i);
++    if (i === 7) assert.match(text, /localize/i);
++    else assert.equal(text, '');
++  }
++  assert.equal(observe('shell', { command: 'rm x' }, true, true, 8, false), '');
++  for (let i = 1; i <= 20; i++) assert.equal(read(observe, 'after-deny-' + i, i), '');
++
++  const early = focus();
++  for (let i = 1; i <= 3; i++) assert.equal(read(early, 'early-' + i, i), '');
++  assert.equal(early('edit', { path: 'a' }, false, true, 4, false), '');
++  for (let i = 4; i <= 20; i++) assert.equal(read(early, 'after-early-' + i, i), '');
++});

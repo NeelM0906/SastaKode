@@ -1,0 +1,26 @@
+[
+  {
+    "id": "78005b85-400e-4b1a-b1c9-ea35c0413042",
+    "provider": "OpenRouter",
+    "pair": "sentry-uptime-detector-qwen4-OpenRouter-3",
+    "agent": "opencode",
+    "hold": 0.24630639999999998,
+    "started": 1797332783560
+  },
+  {
+    "id": "5b2346b9-c609-4aac-a928-707f6bbbc9b7",
+    "provider": "OpenRouter",
+    "pair": "sentry-uptime-detector-inkling-OpenRouter-3",
+    "agent": "opencode",
+    "hold": 0.18146259999999997,
+    "started": 1797332795199
+  },
+  {
+    "id": "407d48d8-34bb-49b0-a033-7a537f0b5538",
+    "provider": "OpenRouter",
+    "pair": "sst-opencode-formatting-qwen4-OpenRouter-3",
+    "agent": "sastakode",
+    "hold": 0.15,
+    "started": 1797332795862
+  }
+]

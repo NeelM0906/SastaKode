@@ -1,0 +1,38 @@
+[
+  {
+    "agent": "sastakode",
+    "modelId": "alibaba/qwen3.8-27b",
+    "provider": "Vercel",
+    "stage": "repair",
+    "task": "engine2",
+    "alias": "qwen38",
+    "repo": "local/sastakode",
+    "pair": "repair-diagnostics",
+    "repeat": 1,
+    "promptSha256": "ff946d89e0f267c26267382a338fe481f2af49e6e6d5eeddf55cf88a72a8a11d"
+  },
+  {
+    "agent": "sastakode",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": "Vercel",
+    "stage": "repair",
+    "task": "engine2",
+    "alias": "flash",
+    "repo": "local/sastakode",
+    "pair": "repair-nav",
+    "repeat": 1,
+    "promptSha256": "f12b7c96a0b08e203426839c61db6310c20754b0a7457b861f3806c030383703"
+  },
+  {
+    "agent": "sastakode",
+    "modelId": "qwen/qwen3.8-27b",
+    "provider": "OpenRouter",
+    "stage": "repair",
+    "task": "engine3",
+    "alias": "qwen38",
+    "repo": "local/sastakode",
+    "pair": "repair-checks",
+    "repeat": 1,
+    "promptSha256": "5d17d7f14a59ce48afb2a30c4b6494aabf34c793b8ca35995b2c23835445a036"
+  }
+]

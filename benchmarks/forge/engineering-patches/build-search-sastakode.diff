@@ -1,0 +1,287 @@
+diff --git a/src/tools.js b/src/tools.js
+index 033aa0e..6676e88 100644
+--- a/src/tools.js
++++ b/src/tools.js
+@@ -25,15 +25,16 @@ export const tools = [
+     { path: str, start: int, end: int },
+     ['path'],
+   ),
+   tool(
+     'search',
+-    'Find literal text under a file or directory. Optional context adds up to 5 adjacent lines each side. Use . for root.',
++    'Find literal text under a file or directory. Optional context adds up to 5 adjacent lines each side. Optional suffix keeps only files whose names end in it (e.g. .ts). Implementation folders are searched before tests, docs and fixtures, and tests are still searched when scoped to them. Use . for root.',
+     {
+       path: str,
+       text: str,
+       context: { ...int, minimum: 0, maximum: 5 },
++      suffix: { type: 'string' },
+     },
+     ['path', 'text'],
+   ),
+   tool(
+     'edit',
+@@ -77,10 +78,69 @@ const skipped = new Set([
+   'coverage',
+   'Pods',
+   'DerivedData',
+   'venv',
+ ]);
++// Directories likely to hold implementation, ranked so they are searched
++// first; noise directories (tests, docs, fixtures) are searched last so a
++// bounded read budget reaches source before it is spent. Both are still
++// searched - only their order changes, and an explicitly scoped root is
++// always searched first.
++const implDirs = new Set([
++  'src',
++  'source',
++  'lib',
++  'libs',
++  'app',
++  'apps',
++  'main',
++  'internal',
++  'pkg',
++  'packages',
++  'core',
++  'engine',
++  'runtime',
++  'modules',
++  'components',
++  'server',
++  'client',
++  'bin',
++  'cmd',
++]);
++const noiseDirs = new Set([
++  'test',
++  'tests',
++  '__tests__',
++  'testing',
++  'spec',
++  'specs',
++  'docs',
++  'doc',
++  'documentation',
++  'examples',
++  'example',
++  'fixture',
++  'fixtures',
++  'samples',
++  'sample',
++  'demo',
++  'demos',
++  'e2e',
++  'storybook',
++  'playground',
++  'snapshot',
++  'snapshots',
++  'mock',
++  'mocks',
++  'testdata',
++  'benchmark',
++  'benchmarks',
++  'bench',
++  'scratch',
++]);
++const dirRank = (name) => (implDirs.has(name) ? 0 : noiseDirs.has(name) ? 2 : 1);
++
+ export const denied = (name) =>
+   !name ||
+   name.startsWith('.') ||
+   /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(name) ||
+   skipped.has(name) ||
+@@ -142,13 +202,15 @@ export async function entries(dir) {
+   return (await readdir(dir, { withFileTypes: true })).filter(
+     (e) => !denied(e.name) && (e.isFile() || e.isDirectory()),
+   );
+ }
+ 
+-async function search(root, dir, text, signal, context = 0) {
++async function search(root, dir, text, signal, context = 0, suffix) {
+   if (!Number.isSafeInteger(context) || context < 0 || context > 5)
+     throw Error('Expected 0–5 lines of context.');
++  if (suffix !== undefined && typeof suffix !== 'string')
++    throw Error('Expected a suffix string.');
+   function format(file, lines, index, offset) {
+     const line = lines[index];
+     const match =
+       path.relative(root, file) + ':' + (index + 1) + ': ' + line.slice(offset, offset + 300);
+     if (!context) return match;
+@@ -174,43 +236,66 @@ async function search(root, dir, text, signal, context = 0) {
+       matches.push(format(dir, lines, i, start));
+       if (matches.length === 60) return crop(matches.join('\n') + '\n[limit reached]');
+     }
+     return crop(matches.join('\n') || 'No matches.');
+   }
+-  const dirs = [dir],
++  // Priority-ordered traversal: implementation folders are drained before
++  // ordinary folders, which are drained before test/doc/fixture folders. Each
++  // priority level is a FIFO queue whose entries stay sorted, so the visit
++  // order is deterministic regardless of readdir order. The explicitly scoped
++  // root starts at the top priority, so tests are still searched when scoped.
++  const queues = [
++    [dir],
++    [],
++    [],
++  ],
+     matches = [];
+   let count = 0,
+     size = 0;
+-  while (dirs.length) {
+-    const current = dirs.pop();
++  for (;;) {
++    let current = null;
++    for (let rank = 0; rank < 3 && current === null; rank++)
++      if (queues[rank].length) current = queues[rank].shift();
++    if (current === null) break;
+     if ((await realpath(current)) !== current) continue;
+     const items = await entries(current);
+-    // Keep a bounded number of files open, and preserve directory order
+-    // regardless of the order in which their reads complete.
+-    for (let start = 0; start < items.length; start += 6) {
++    const files = [];
++    let pushed = false;
++    for (const item of items) {
++      const file = path.join(current, item.name);
++      if (item.isDirectory()) {
++        queues[dirRank(item.name)].push(file);
++        pushed = true;
++      } else files.push(file);
++    }
++    if (pushed) for (const queue of queues) queue.sort();
++    files.sort();
++    // Keep a bounded number of files open, read in small batches, and stop on
++    // cancellation or any budget limit. A suffix skips non-matching files so
++    // they do not spend the read budget.
++    for (let start = 0; start < files.length; start += 6) {
+       signal.throwIfAborted();
+       if (count >= 4000 || size >= 24000000 || matches.length >= 60)
+         return crop(matches.join('\n') + '\n[limit reached, narrow the directory]');
+-      const batch = items.slice(start, start + Math.min(6, 4000 - count));
+-      count += batch.length;
+-      const files = [];
+-      for (const item of batch) {
+-        const file = path.join(current, item.name);
+-        if (item.isDirectory()) dirs.push(file);
+-        else files.push(file);
+-      }
+-      const contents = await Promise.all(files.map((file) => readText(file).catch(() => null)));
+-      for (const [index, data] of contents.entries()) {
++      const batch = files.slice(start, start + 6);
++      const readable = batch.filter((file) => !suffix || file.endsWith(suffix));
++      if (!readable.length) continue;
++      count += Math.min(readable.length, 4000 - count);
++      const contents = await Promise.all(
++        readable.map((file) => readText(file).catch(() => null)),
++      );
++      for (let i = 0; i < contents.length; i++) {
++        const data = contents[i];
+         if (!data) continue;
+         size += data.length;
+         if (!data.includes(text)) continue;
+         const lines = data.split('\n');
+-        for (let i = 0; i < lines.length && matches.length < 60; i++) {
+-          const hit = lines[i].indexOf(text);
++        for (let j = 0; j < lines.length && matches.length < 60; j++) {
++          const hit = lines[j].indexOf(text);
+           if (hit < 0) continue;
+           const offset = Math.max(0, hit - 80);
+-          matches.push(format(files[index], lines, i, offset));
++          matches.push(format(readable[i], lines, j, offset));
+         }
+       }
+     }
+   }
+   return crop(matches.join('\n') || 'No matches.');
+@@ -350,11 +435,11 @@ export async function execute({ root, approve, plan, signal, onOutput }, call) {
+       (await entries(file))
+         .map((e) => e.name + (e.isDirectory() ? '/' : ''))
+         .sort()
+         .join('\n') || '(empty)',
+     );
+-  if (name === 'search') return search(root, file, a.text, signal, a.context);
++  if (name === 'search') return search(root, file, a.text, signal, a.context, a.suffix);
+   if (name === 'read') {
+     const start = a.start ?? 1;
+     if (!Number.isSafeInteger(start) || start < 1) throw Error('Invalid start line.');
+     const end = a.end ?? start + 99;
+     if (!Number.isSafeInteger(end) || end < start)
+diff --git a/test/navigation.test.js b/test/navigation.test.js
+new file mode 100644
+index 0000000..4a6e528
+--- /dev/null
++++ b/test/navigation.test.js
+@@ -0,0 +1,73 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { join, dirname } from 'node:path';
++import { tmpdir } from 'node:os';
++import { mkdtemp, realpath, writeFile, mkdir, rm } from 'node:fs/promises';
++import { execute } from '../src/tools.js';
++
++async function folder(t) {
++  const root = await realpath(await mkdtemp(join(tmpdir(), 'sasta-nav-')));
++  t.after(() => rm(root, { recursive: true, force: true }));
++  return root;
++}
++async function put(root, rel, content) {
++  await mkdir(join(root, dirname(rel)), { recursive: true });
++  await writeFile(join(root, rel), content);
++}
++const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
++const find = (root, args) =>
++  execute({ root, signal: AbortSignal.timeout(5000) }, call('search', args));
++
++test('implementation folders are searched before docs and tests, deterministically', async (t) => {
++  const root = await folder(t);
++  // Readdir order is filesystem-dependent. Lexical order is docs < src < test,
++  // so a naive walk would report docs first. Priority ordering must lead with src.
++  await put(root, 'src/a.js', 'M src');
++  await put(root, 'test/b.js', 'M test');
++  await put(root, 'docs/c.md', 'M docs');
++  const result = await find(root, { path: '.', text: 'M' });
++  assert.equal(result, 'src/a.js:1: M src\ndocs/c.md:1: M docs\ntest/b.js:1: M test');
++});
++
++test('an explicitly scoped test folder is still searched', async (t) => {
++  const root = await folder(t);
++  await put(root, 'test/only.js', 'M scoped');
++  await put(root, 'src/impl.js', 'M impl');
++  const result = await find(root, { path: 'test', text: 'M' });
++  assert.equal(result, 'test/only.js:1: M scoped');
++});
++
++test('a basename suffix restricts which files spend the read budget', async (t) => {
++  const root = await folder(t);
++  await put(root, 'src/alpha.ts', 'M alpha');
++  await put(root, 'src/beta.js', 'M beta');
++  await put(root, 'src/gamma.ts', 'M gamma');
++  const all = await find(root, { path: '.', text: 'M' });
++  assert.equal(all, 'src/alpha.ts:1: M alpha\nsrc/beta.js:1: M beta\nsrc/gamma.ts:1: M gamma');
++  const ts = await find(root, { path: '.', text: 'M', suffix: '.ts' });
++  assert.equal(ts, 'src/alpha.ts:1: M alpha\nsrc/gamma.ts:1: M gamma');
++  assert.doesNotMatch(ts, /beta/);
++  // A directly named file is searched even when its name lacks the suffix.
++  const direct = await find(root, { path: 'src/beta.js', text: 'M', suffix: '.ts' });
++  assert.equal(direct, 'src/beta.js:1: M beta');
++});
++
++test('match budget is retained: 60 results then a limit marker', async (t) => {
++  const root = await folder(t);
++  for (let i = 0; i < 70; i++) await put(root, `src/f${String(i).padStart(2, '0')}.js`, 'M hit');
++  const result = await find(root, { path: '.', text: 'M' });
++  assert.ok(result.endsWith('[limit reached, narrow the directory]'));
++  assert.equal(result.split('\n').filter((l) => l.endsWith(':1: M hit')).length, 60);
++});
++
++test('an aborted signal stops search and a non-string suffix is rejected', async (t) => {
++  const root = await folder(t);
++  await put(root, 'src/a.js', 'M');
++  const controller = new AbortController();
++  controller.abort();
++  await assert.rejects(
++    execute({ root, signal: controller.signal }, call('search', { path: '.', text: 'M' })),
++    (err) => err.name === 'AbortError',
++  );
++  await assert.rejects(find(root, { path: '.', text: 'M', suffix: 42 }), /suffix/);
++});

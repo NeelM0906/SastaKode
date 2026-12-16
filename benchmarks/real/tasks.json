@@ -1,0 +1,184 @@
+{
+  "datadog-lambda-python": {
+    "repo": "DataDog/datadog-lambda-python",
+    "from": "93d4a07fa61a4d4d2feec08e722505a9e0cc8657",
+    "to": "d7763789f262b2da228f8210509e302e6e510d0a",
+    "weights": [
+      0.2,
+      0.3,
+      0.2,
+      0.2
+    ],
+    "prompt_sha256": "f3b0216a62f510ee76aaf24b678c49a1c3db4da992b93457fc6f467280bde614",
+    "reference_sha256": "7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4"
+  },
+  "helix-db-cli-update": {
+    "repo": "HelixDB/helix-db",
+    "from": "ac6d036abe9d921aeecb5f8a84a6766903b2beef",
+    "to": "651aef390cb11ac712ddd299e050752b601b4864",
+    "weights": [
+      0.2,
+      0.3,
+      0.2,
+      0.2
+    ],
+    "prompt_sha256": "f45d9236195a637c57ea4f796934174ecbddcfc6bb5cad7b059e6329a62e90d9",
+    "reference_sha256": "8925ee4de5d20421c5b789980f76c5fd487011337510b9f3039e9f13649fe715"
+  },
+  "helix-db-cli-update-blocking": {
+    "repo": "HelixDB/helix-db",
+    "from": "35a9e733c659762487ba03ee68184f91639b912a",
+    "to": "12ebac2e330aa4dfd5509852653508de51be4186",
+    "weights": [
+      0.2,
+      0.3,
+      0.2,
+      0.2
+    ],
+    "prompt_sha256": "7ec024d02491760029609965dfbcf80edf08d17baf130d722732c22791fc3f96",
+    "reference_sha256": "e667e2a5f0fcc0d2e4941654fd3cd77fd34e0fc96adb5fd72521f80d739bd311"
+  },
+  "sentry-product-trial-banner": {
+    "repo": "getsentry/sentry",
+    "from": "e7968da284514cf16b1eb76105874e45966e9642",
+    "to": "6ceee3b60877249fa891aafc05de003f356926ef",
+    "weights": [
+      0.2,
+      0.3,
+      0.3,
+      0.2
+    ],
+    "prompt_sha256": "fbe297c24a142bb99609c382d45e29047353ef2de4839d82f4c9ab3673615448",
+    "reference_sha256": "8faf989db277416c332198133a3320dc9fa0c862728120d4fe27e76bfa1ef58b"
+  },
+  "sentry-uptime-detector": {
+    "repo": "getsentry/sentry",
+    "from": "62c4c6573f53f39b2f5b73356e26f330a501e7ea",
+    "to": "b950f7636b79d9431b800d6fbe7c166f3ff00d29",
+    "weights": [
+      0.2,
+      0.3,
+      0.3,
+      0.2
+    ],
+    "prompt_sha256": "b7c454243e23ec862cc6cc33911b25c82a94ff8c5a9cdf840a8efbce5ba75fee",
+    "reference_sha256": "1577c8f401ae0940924303e7e5100177d6f46b040af5c4dd8477afd76e088161"
+  },
+  "sst-opencode-formatting": {
+    "repo": "sst/opencode",
+    "from": "090d27df11a718cff3453a38da22d8a5eb405631",
+    "to": "b3c6d0b08a571796e4a9ecce798408b15a525df1",
+    "weights": [
+      0.2,
+      0.3,
+      0.2,
+      0.2
+    ],
+    "prompt_sha256": "96ac91701eccd4f03d104ec6164a5eacab175e6935e71b8ee3ed0dd5bca3006e",
+    "reference_sha256": "c69c860195de888b8bb5afb43c36698357082b0226ac2c205c65d00474da167a"
+  },
+  "sst-opencode-session-rename": {
+    "repo": "sst/opencode",
+    "from": "5f7e1e099b2b5786dd94a172c33d6997d54c215f",
+    "to": "a96365fd81555a2967524930aeb949009008f9a2",
+    "weights": [
+      0.2,
+      0.3,
+      0.2,
+      0.2
+    ],
+    "prompt_sha256": "79fb68c808917153de42ffc5106c9dec3212b9c5706b49d0235bcc23ccbc364a",
+    "reference_sha256": "07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f"
+  },
+  "archive-course-fizzi-next-1": {
+    "repo": "prismicio-community/course-fizzi-next",
+    "from": "42d06c7b458da6adc0ccade4631033d954a78630",
+    "to": "67de95355a2f2952eefd7668c07759fbbb3cf935",
+    "weights": [
+      0.2,
+      0.3,
+      0.2,
+      0.2
+    ],
+    "prompt_sha256": "f1134be5704d76baf485023fd242df5f61397476db7825d7efd1d5fb9e3545b1",
+    "reference_sha256": "a99316e9db2e53b1e82ebc08cdd22cb1653308f67619c520626307e745dab088"
+  },
+  "archive-course-fizzi-next-2": {
+    "repo": "prismicio-community/course-fizzi-next",
+    "from": "15037446358508e153e765da49f8f5defa7fbbf6",
+    "to": "6842796954426d2de6d1da018c27b2473a166c09",
+    "weights": [
+      0.2,
+      0.3,
+      0.2,
+      0.2
+    ],
+    "prompt_sha256": "4d24fc5b5628031b1fdb515f1913bb30c2176a1dcd4f8d2ec66c0d2c5a3ffaa0",
+    "reference_sha256": "aaf70273be2064d01299c74405fc189888d82eeff52e37145f0a7ad0df27883f"
+  },
+  "archive-course-fizzi-next-3": {
+    "repo": "prismicio-community/course-fizzi-next",
+    "from": "fad135f959e66497da7264b39e3b12f80fbd46fd",
+    "to": "22302fec12782cf6f48cdc6f589202126eb10c2b",
+    "weights": [
+      0.2,
+      0.3,
+      0.2,
+      0.2
+    ],
+    "prompt_sha256": "86350fe0ce5a7a386982c538af16860c18b138aaa19936ffd9b2b82d8ce58174",
+    "reference_sha256": "9a12f19c849b10912360cf3a717125be30eafbd03317c12f288f7cb275cfcf18"
+  },
+  "archive-course-fizzi-next-4": {
+    "repo": "prismicio-community/course-fizzi-next",
+    "from": "22302fec12782cf6f48cdc6f589202126eb10c2b",
+    "to": "2760114f2647ebec8f63e0ecc2dc87a8cd4096ac",
+    "weights": [
+      0.2,
+      0.3,
+      0.2,
+      0.2
+    ],
+    "prompt_sha256": "4301095dc1680aecfcfeaa97837e40b16deda8487e86876c81cb25218343fcd3",
+    "reference_sha256": "78ef2465be1c0bbea476d86959fafca355571eb9f3aed82e0fbbe1c350347c0c"
+  },
+  "archive-algorithm-visualizer-1": {
+    "repo": "AlaminPu1007/algorithm-visualizer",
+    "from": "ca409519ec96a83ec8d6c2ba30f2487f8d601719",
+    "to": "9c4727467756753ec48e15f687b792432ba4f23b",
+    "weights": [
+      0.22,
+      0.34,
+      0.22,
+      0.2
+    ],
+    "prompt_sha256": "b9135668c425e474ecb8d2bf448b7991df62cb6f24383cfe173138a4b38e4203",
+    "reference_sha256": "731367c66e64068632f198c21d0b231876f29462b783d1eff521451f040183f9"
+  },
+  "archive-algorithm-visualizer-2": {
+    "repo": "AlaminPu1007/algorithm-visualizer",
+    "from": "9c4727467756753ec48e15f687b792432ba4f23b",
+    "to": "97603749e324c0d73f043c0f5473e34b89e9b4a9",
+    "weights": [
+      0.22,
+      0.34,
+      0.22,
+      0.2
+    ],
+    "prompt_sha256": "1fbe577e0b8e1b4da050737898f1da36def534ca7168071436ee6b8aa52132b5",
+    "reference_sha256": "fba3c612e32203a53c8668fdc978ceafaf3b3ef77dbbf03f7a6ac565dcf341f2"
+  },
+  "archive-algorithm-visualizer-3": {
+    "repo": "AlaminPu1007/algorithm-visualizer",
+    "from": "97603749e324c0d73f043c0f5473e34b89e9b4a9",
+    "to": "21845e972dd8e2378cbcd16accc5ae8cdd37acb2",
+    "weights": [
+      0.22,
+      0.34,
+      0.22,
+      0.2
+    ],
+    "prompt_sha256": "76ff5e696eb4089e3c533667ddce21093c2156f71a27194998365983a9ffc54b",
+    "reference_sha256": "0d674a326e96bd0e749c300829221abfd5a4698f015538947b934890e08d01fe"
+  }
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "client": "candidate",
+    "file": "static/gsApp/views/amCheckout/cart.tsx",
+    "queryHash": "e402e172f4712509f65d31613080ec8a9ae06777e771582862a2cb2a831eede9",
+    "found": true,
+    "limited": false,
+    "ms": 1924
+  },
+  {
+    "client": "old",
+    "file": "static/gsApp/views/amCheckout/cart.tsx",
+    "queryHash": "e402e172f4712509f65d31613080ec8a9ae06777e771582862a2cb2a831eede9",
+    "found": false,
+    "limited": true,
+    "ms": 174
+  },
+  {
+    "client": "old",
+    "file": "static/gsApp/utils/useReplayInit.tsx",
+    "queryHash": "3441b36c7aa306e4e3f3d2eaf494058115091cf73e4764c01a31aebda8e115f9",
+    "found": false,
+    "limited": true,
+    "ms": 183
+  },
+  {
+    "client": "candidate",
+    "file": "static/gsApp/utils/useReplayInit.tsx",
+    "queryHash": "3441b36c7aa306e4e3f3d2eaf494058115091cf73e4764c01a31aebda8e115f9",
+    "found": true,
+    "limited": false,
+    "ms": 1346
+  },
+  {
+    "client": "candidate",
+    "file": "tests/sentry/integrations/test_pipeline.py",
+    "queryHash": "30b750874b67bebcfd719d77a7bd902f2ce35c2ec160eb6e9c5342c44bb384e8",
+    "found": true,
+    "limited": false,
+    "ms": 1866
+  },
+  {
+    "client": "old",
+    "file": "tests/sentry/integrations/test_pipeline.py",
+    "queryHash": "30b750874b67bebcfd719d77a7bd902f2ce35c2ec160eb6e9c5342c44bb384e8",
+    "found": true,
+    "limited": true,
+    "ms": 247
+  },
+  {
+    "client": "old",
+    "file": "static/app/views/performance/newTraceDetails/traceRow/traceLoadingRow.tsx",
+    "queryHash": "134cc07020e9da4fceb407bd7edfc3b1ff27e30cde0dc42afe8fd3d144687f98",
+    "found": false,
+    "limited": true,
+    "ms": 225
+  },
+  {
+    "client": "candidate",
+    "file": "static/app/views/performance/newTraceDetails/traceRow/traceLoadingRow.tsx",
+    "queryHash": "134cc07020e9da4fceb407bd7edfc3b1ff27e30cde0dc42afe8fd3d144687f98",
+    "found": false,
+    "limited": true,
+    "ms": 1031
+  }
+]

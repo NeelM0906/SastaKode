@@ -1,0 +1,49 @@
+{
+  "spent": 116228,
+  "held": 0,
+  "active": 0,
+  "paused": true,
+  "revoked": 100,
+  "models": [
+    {
+      "model": "flash",
+      "provider": "Vercel",
+      "calls": 7,
+      "input": 21195,
+      "cached": 15616,
+      "output": 3202,
+      "cost": 0.005625412,
+      "meanMs": 2224.8571428571427
+    },
+    {
+      "model": "qwen38",
+      "provider": "Vercel",
+      "calls": 18,
+      "input": 112729,
+      "cached": 88832,
+      "output": 25615,
+      "cost": 0.0976767,
+      "meanMs": 3374.277777777778
+    },
+    {
+      "model": "qwen4",
+      "provider": "Vercel",
+      "calls": 4,
+      "input": 13216,
+      "cached": 6144,
+      "output": 5612,
+      "cost": 0.0024630719999999997,
+      "meanMs": 15281.5
+    },
+    {
+      "model": "inkling",
+      "provider": "Vercel",
+      "calls": 22,
+      "input": 135333,
+      "cached": 95360,
+      "output": 18781,
+      "cost": 0.010062675,
+      "meanMs": 2632.818181818182
+    }
+  ]
+}

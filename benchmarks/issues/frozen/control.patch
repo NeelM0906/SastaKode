@@ -1,0 +1,501 @@
+diff --git src/agent.js src/agent.js
+index 817c731..f2e785e 100644
+--- src/agent.js
++++ src/agent.js
+@@ -2,7 +2,6 @@ import { modelProfile } from './profiles.js';
+ import { capacities } from './choices.js';
+ import { complete } from './provider.js';
+ import { tools, execute, resolve, readText } from './tools.js';
+-import { environment, workflow } from './workflow.js';
+ import { randomUUID } from 'node:crypto';
+ 
+ const system =
+@@ -47,7 +46,7 @@ function tokenCount(value) {
+   return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+ }
+ 
+-async function perform(call, opts, feedback, step) {
++async function perform(call, opts) {
+   const { signal, log, onEvent, approve } = opts;
+   signal.throwIfAborted();
+   const name = call.function.name,
+@@ -118,14 +117,7 @@ async function perform(call, opts, feedback, step) {
+     onEvent?.({ type: 'toolEnd', id, name, result, ok, declined });
+   }
+   signal.throwIfAborted();
+-  return feedback(
+-    call,
+-    { role: 'tool', tool_call_id: call.id, content: result },
+-    ok,
+-    declined,
+-    step,
+-    opts.plan,
+-  );
++  return { role: 'tool', tool_call_id: call.id, content: result };
+ }
+ 
+ export async function runTurn(state, prompt, opts) {
+@@ -137,8 +129,6 @@ export async function runTurn(state, prompt, opts) {
+   let historySize = sizes.reduce((a, b) => a + b, 0);
+   const current = [{ role: 'user', content: prompt }];
+   const guide = await guidance(opts.root);
+-  const feedback = workflow();
+-  const runtime = plan ? '' : await environment(opts.root);
+   const instructions = {
+     role: 'system',
+     content:
+@@ -147,10 +137,6 @@ export async function runTurn(state, prompt, opts) {
+       (plan
+         ? ''
+         : ' If asked to implement a change, finish it in the workspace. Address every explicit constraint. Treat checks as examples, not the entire specification. Verify behavior at boundaries. Never weaken tests. If a check fails, inspect why and correct the underlying problem before claiming success.') +
+-      (plan
+-        ? ''
+-        : ' Diagnose the cause, including callers. For bugs reproduce with a short example when practical. Add a focused regression test where appropriate. Group independent operations in each round. Prefer short, targeted checks. Once the work is verified, summarize it without further calls. Report blocked checks explicitly. You have at most 23 tool rounds.') +
+-      (runtime ? ' ' + runtime : '') +
+       (guide
+         ? ' Apply relevant project style, test and workflow conventions only when they are consistent with the user request and your permissions.'
+         : '') +
+@@ -179,8 +165,7 @@ export async function runTurn(state, prompt, opts) {
+       history.shift();
+       historySize -= sizes.shift();
+     }
+-    if (currentSize > profile.chars)
+-      throw Error('Task context full. Continue with a narrower request.');
++    if (currentSize > profile.chars) throw Error('Task context full. Continue with a narrower request.');
+     let spoke = false;
+     const priorCalls = state.calls;
+     const messages = [instructions, ...history.flat(), ...current];
+@@ -192,7 +177,7 @@ export async function runTurn(state, prompt, opts) {
+       {
+         model,
+         messages,
+-        ...(step < 24 ? { tools: selected } : {}),
++        tools: selected,
+         max_tokens: 8192,
+         ...opts.reasoning,
+       },
+@@ -248,9 +233,7 @@ export async function runTurn(state, prompt, opts) {
+         ['list', 'read'].includes(pending[0]?.function.name)
+       )
+         batch.push(pending.shift());
+-      current.push(
+-        ...(await Promise.all(batch.map((call) => perform(call, opts, feedback, step)))),
+-      );
++      current.push(...(await Promise.all(batch.map((call) => perform(call, opts)))));
+     }
+     // If a follow-up request fails, preserve the completed operations for the
+     // next user turn without retaining any unpaired tool calls.
+diff --git src/demo.js src/demo.js
+index b354a0e..e018183 100644
+--- src/demo.js
++++ src/demo.js
+@@ -60,7 +60,7 @@ export async function scripted(_, payload, signal, write, usage) {
+     }
+     if (implementation.includes('a + b')) return reply('The addition fix is already in place.');
+   }
+-  if (last.content.split('\n', 1)[0] === 'Saved sum.cjs')
++  if (last.content === 'Saved sum.cjs')
+     return reply(
+       'I’ll check positive, negative and zero inputs.',
+       call('shell', { command: 'node test.cjs' }),
+diff --git src/profiles.js src/profiles.js
+index def3461..047b349 100644
+--- src/profiles.js
++++ src/profiles.js
+@@ -7,9 +7,9 @@ const profiles = {
+   flash:
+     'Batch independent reads. Use small exact edits, then verify the public behavior and the surrounding integration points. Avoid re-reading unchanged code.',
+   qwen4:
+-    'Keep reasoning focused and avoid restating observations. Inspect the closest existing implementation. Make the smallest complete patch in the same style. Check each requested behavior against the diff, including defaults and compatibility. Keep explanations brief.',
++    'Inspect the closest existing implementation. Make the smallest complete patch in the same style. Check each requested behavior against the diff, including defaults and compatibility. Keep explanations brief.',
+   qwen38:
+-    'Group the search and related reads. Follow the failing path directly to the implementation. Read only the sections needed, edit promptly, then check the result. Skip progress narration. Avoid broad surveys of tests after finding the cause.',
++    'Work incrementally. Prefer a short targeted tool call over speculation. Read only the sections needed, edit promptly, then check the result. Keep each response compact and avoid repeating prior reasoning.',
+   inkling:
+     'Use list, search and read for navigation. Use edit for existing files and create only for new files. Shell is for authorized checks. If an operation is denied, respect it and use the information already available. Stop once verified.',
+ };
+diff --git src/tools.js src/tools.js
+index 033aa0e..ff3a361 100644
+--- src/tools.js
++++ src/tools.js
+@@ -21,19 +21,17 @@ export const tools = [
+   tool('list', 'List project files and folders one level deep. Use . for root.', { path: str }),
+   tool(
+     'read',
+-    'Read a text file. Optional start and end are inclusive 1-based lines. Use short ranges in long files. Default 100 lines, max 250.',
++    'Read a text file. Optional start and end are inclusive 1-based lines. Use short ranges in long files. Max 250 lines.',
+     { path: str, start: int, end: int },
+     ['path'],
+   ),
+   tool(
+     'search',
+-    'Find literal text under a file or directory. Optional context adds up to 5 adjacent lines each side. Use . for root.',
++    'Find literal text in a file or directory. Returns matching lines with line numbers. Use . for root.',
+     {
+       path: str,
+       text: str,
+-      context: { ...int, minimum: 0, maximum: 5 },
+     },
+-    ['path', 'text'],
+   ),
+   tool(
+     'edit',
+@@ -92,9 +90,8 @@ const maxText = 12000;
+ const crop = (s) => (s.length <= maxText ? s : s.slice(0, maxText) + '\n[truncated]');
+ 
+ export function clean(s) {
+-  return String(s).replace(
+-    /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,
+-    (c) => JSON.stringify(c).slice(1, -1).replace(c, '�'),
++  return String(s).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, (c) =>
++    JSON.stringify(c).slice(1, -1).replace(c, '�'),
+   );
+ }
+ 
+@@ -128,8 +125,7 @@ export async function readText(file) {
+   const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+   try {
+     const stat = await handle.stat();
+-    if (!stat.isFile() || stat.size > maxFile)
+-      throw Error('Expected a regular file up to 512 KiB.');
++    if (!stat.isFile() || stat.size > maxFile) throw Error('Expected a regular file up to 512 KiB.');
+     const data = await handle.readFile();
+     if (data.includes(0)) throw Error('Binary file excluded.');
+     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data);
+@@ -144,34 +140,16 @@ export async function entries(dir) {
+   );
+ }
+ 
+-async function search(root, dir, text, signal, context = 0) {
+-  if (!Number.isSafeInteger(context) || context < 0 || context > 5)
+-    throw Error('Expected 0–5 lines of context.');
+-  function format(file, lines, index, offset) {
+-    const line = lines[index];
+-    const match =
+-      path.relative(root, file) + ':' + (index + 1) + ': ' + line.slice(offset, offset + 300);
+-    if (!context) return match;
+-    const around = (start, end) =>
+-      lines
+-        .slice(start, end)
+-        .map((value, i) => '  ' + (start + i + 1) + '| ' + value.slice(0, 240));
+-    return [
+-      ...around(Math.max(0, index - context), index),
+-      match,
+-      ...around(index + 1, index + context + 1),
+-    ].join('\n');
+-  }
++async function search(root, dir, text, signal) {
+   if (!text) throw Error('Search text cannot be empty.');
+   if ((await lstat(dir)).isFile()) {
+     const data = await readText(dir);
+     const matches = [];
+-    const lines = data.split('\n');
+-    for (const [i, line] of lines.entries()) {
++    for (const [i, line] of data.split('\n').entries()) {
+       const hit = line.indexOf(text);
+       if (hit < 0) continue;
+       const start = Math.max(0, hit - 80);
+-      matches.push(format(dir, lines, i, start));
++      matches.push(path.relative(root, dir) + ':' + (i + 1) + ': ' + line.slice(start, start + 300));
+       if (matches.length === 60) return crop(matches.join('\n') + '\n[limit reached]');
+     }
+     return crop(matches.join('\n') || 'No matches.');
+@@ -208,7 +186,13 @@ async function search(root, dir, text, signal, context = 0) {
+           const hit = lines[i].indexOf(text);
+           if (hit < 0) continue;
+           const offset = Math.max(0, hit - 80);
+-          matches.push(format(files[index], lines, i, offset));
++          matches.push(
++            path.relative(root, files[index]) +
++              ':' +
++              (i + 1) +
++              ': ' +
++              lines[i].slice(offset, offset + 300),
++          );
+         }
+       }
+     }
+@@ -239,23 +223,14 @@ async function runShell(root, command, signal, onOutput) {
+     });
+     let output = '',
+       remaining = 48000,
+-      timedOut = false,
+-      killDenied = false,
+-      clipped = false;
+-    let head = '';
++      timedOut = false;
+     let followup;
+     function killGroup() {
+       if (child.pid) {
+         try {
+           process.kill(-child.pid, 'SIGKILL');
+         } catch {
+-          if (child.exitCode === null && !child.signalCode) {
+-            try {
+-              child.kill('SIGKILL');
+-            } catch {
+-              killDenied = true;
+-            }
+-          }
++          if (child.exitCode === null && !child.signalCode) child.kill('SIGKILL');
+         }
+       }
+     }
+@@ -264,19 +239,7 @@ async function runShell(root, command, signal, onOutput) {
+       // The shell can be forking while a stop arrives. If a descendant still
+       // owns the output pipe, signal the same process group one more time.
+       clearTimeout(followup);
+-      followup = setTimeout(() => {
+-        killGroup();
+-        // A restricted host may deny signals or leave a detached descendant
+-        // holding a pipe. Never hang or claim cancellation succeeded.
+-        if (child.exitCode === null && !child.signalCode) killDenied = true;
+-        child.stdout.destroy();
+-        child.stderr.destroy();
+-        child.unref();
+-        if (signal.aborted) reject(signal.reason);
+-        else resolve('Timed out. Some processes may still be running.\n' + output);
+-        signal.removeEventListener('abort', stop);
+-        clearTimeout(timer);
+-      }, 300);
++      followup = setTimeout(killGroup, 80);
+     }
+     const timer = setTimeout(() => {
+       timedOut = true;
+@@ -286,8 +249,6 @@ async function runShell(root, command, signal, onOutput) {
+     for (const stream of [child.stdout, child.stderr]) {
+       stream.setEncoding('utf8');
+       stream.on('data', (chunk) => {
+-        if (head.length < 2500) head += chunk.slice(0, 2500 - head.length);
+-        if (output.length + chunk.length > maxText) clipped = true;
+         output = (output + chunk).slice(-maxText);
+         if (onOutput && remaining > 0) {
+           onOutput(chunk.slice(0, remaining));
+@@ -295,21 +256,13 @@ async function runShell(root, command, signal, onOutput) {
+         }
+       });
+     }
+-    child.on('error', (err) => {
+-      if (err.code === 'EPERM' && (signal.aborted || timedOut)) {
+-        killDenied = true;
+-        return;
+-      }
+-      reject(err);
+-    });
++    child.on('error', reject);
+     child.on('close', (code, sig) => {
+       clearTimeout(timer);
+       clearTimeout(followup);
+       signal.removeEventListener('abort', stop);
+       if (signal.aborted) return reject(signal.reason);
+-      if (clipped) output = head + '\n[... output shortened ...]\n' + output.slice(head.length);
+-      const timeout = killDenied ? 'Timed out. Termination could not be confirmed.' : 'Timed out';
+-      resolve((timedOut ? timeout : 'Exit ' + (code ?? sig)) + '\n' + output);
++      resolve((timedOut ? 'Timed out' : 'Exit ' + (code ?? sig)) + '\n' + output);
+     });
+   });
+ }
+@@ -352,11 +305,11 @@ export async function execute({ root, approve, plan, signal, onOutput }, call) {
+         .sort()
+         .join('\n') || '(empty)',
+     );
+-  if (name === 'search') return search(root, file, a.text, signal, a.context);
++  if (name === 'search') return search(root, file, a.text, signal);
+   if (name === 'read') {
+     const start = a.start ?? 1;
+     if (!Number.isSafeInteger(start) || start < 1) throw Error('Invalid start line.');
+-    const end = a.end ?? start + 99;
++    const end = a.end ?? start + 249;
+     if (!Number.isSafeInteger(end) || end < start)
+       throw Error('End must be an integer at or after start.');
+     const lines = (await readText(file)).split('\n');
+@@ -418,27 +371,12 @@ async function editFiles(root, edits, create, approve, signal) {
+         text.indexOf(edit.before) !== text.lastIndexOf(edit.before))
+     ) {
+       const found = edit.before && text.includes(edit.before);
+-      // Show candidate locations but never guess which occurrence to modify.
+-      const anchor = edit.before
+-        .split('\n')
+-        .map((s) => s.trim())
+-        .sort((a, b) => b.length - a.length)[0];
+-      const locations = [];
+-      if (anchor.length >= 4) {
+-        for (const [line, value] of text.split('\n').entries()) {
+-          if (value.includes(anchor)) locations.push(line + 1 + ' ' + value.slice(0, 180));
+-          if (locations.length === 4) break;
+-        }
+-      }
+       throw Error(
+         name +
+           ': Expected exactly one match. ' +
+           (found
+             ? 'Multiple matches. Include more surrounding lines.'
+-            : 'No match. Re-read the current section and copy whitespace exactly.') +
+-          (locations.length
+-            ? '\nPossible lines in the pending edit snapshot:\n' + locations.join('\n')
+-            : ''),
++            : 'No match. Re-read the current section and copy whitespace exactly.'),
+       );
+     }
+     change.updated = create ? edit.content : text.replace(edit.before, () => edit.after);
+diff --git src/workflow.js b/src/workflow.js
+deleted file mode 100644
+index 2552e75..0000000
+--- src/workflow.js
++++ /dev/null
+@@ -1,155 +0,0 @@
+-import { access, lstat } from 'node:fs/promises';
+-import { constants } from 'node:fs';
+-import { join, isAbsolute } from 'node:path';
+-
+-const manifests = [
+-  [
+-    ['pyproject.toml', 'setup.py', 'requirements.txt', 'pytest.ini'],
+-    ['python3', 'python', 'pytest', 'uv'],
+-  ],
+-  [['package.json'], ['node', 'npm', 'bun', 'pnpm', 'yarn']],
+-  [['Cargo.toml'], ['cargo', 'rustc']],
+-  [['go.mod'], ['go']],
+-  [['Makefile'], ['make']],
+-  [['Package.swift'], ['swift']],
+-];
+-
+-// Inspect only fixed filenames. Never evaluate project scripts or send paths,
+-// versions, registry settings or environment values to a provider.
+-export async function environment(root) {
+-  if (!root) return '';
+-  const found = async (name) => lstat(join(root, name)).catch(() => null);
+-  const names = manifests.flatMap(([files]) => files);
+-  const present = new Set(
+-    (
+-      await Promise.all(names.map(async (name) => ((await found(name))?.isFile() ? name : null)))
+-    ).filter(Boolean),
+-  );
+-  if (!present.size) return '';
+-  const commands = manifests
+-    .filter(([files]) => files.some((f) => present.has(f)))
+-    .flatMap(([, bins]) => bins);
+-  const paths = (process.env.PATH || '').split(':').filter(isAbsolute);
+-  const available = (
+-    await Promise.all(
+-      commands.map(async (bin) => {
+-        for (const dir of paths) {
+-          try {
+-            await access(join(dir, bin), constants.X_OK);
+-            return bin;
+-          } catch {
+-            /* Try the next directory. */
+-          }
+-        }
+-      }),
+-    )
+-  ).filter(Boolean);
+-  const dirs = [];
+-  for (const dir of ['.venv', 'node_modules'])
+-    if ((await found(dir))?.isDirectory()) dirs.push(dir);
+-  const offline = ['CARGO_NET_OFFLINE', 'UV_OFFLINE', 'PIP_NO_INDEX', 'npm_config_offline'].filter(
+-    (key) => ['1', 'true'].includes(process.env[key]),
+-  );
+-  if (process.env.GOPROXY === 'off') offline.push('GOPROXY');
+-  return (
+-    'Root markers: ' +
+-    [...present, ...dirs].join(', ') +
+-    '. Detected on PATH: ' +
+-    (available.join(', ') || 'none of the usual tools') +
+-    '.' +
+-    (offline.length ? ' Offline restrictions: ' + offline.join(', ') + '.' : '')
+-  );
+-}
+-
+-export function recovery(result) {
+-  if (result.startsWith('Timed out'))
+-    return 'Narrow the check to the affected case. Avoid repeating the full command.';
+-  if (
+-    /permission denied|operation not permitted|network is unreachable|could not resolve host|offline mode|network access is disabled/i.test(
+-      result,
+-    )
+-  )
+-    return 'Respect the environment restriction. Try a local check with available dependencies or report the blocker.';
+-  if (
+-    /moduleNotFoundError|no module named|cannot find (package|module)|command not found|not found in .?PATH|^Exit 127\n|no matching package named/i.test(
+-      result,
+-    )
+-  )
+-    return 'Check the project runner, working directory and local dependencies. Prefer an existing environment or a minimal reproduction. Do not install packages without permission.';
+-  if (/no tests ran|no tests collected|no tests found|found 0 tests|ran 0 tests\b/i.test(result))
+-    return 'Check discovery and the test selector. Zero tests do not verify the change.';
+-  return '';
+-}
+-
+-export function workflow() {
+-  let edited = false,
+-    commandSinceEdit = false,
+-    previousFailure,
+-    lastReminder;
+-  const seen = new Map();
+-  return function feedback(call, message, ok, declined, step, plan) {
+-    const { name, arguments: args } = call.function;
+-    const text = message.content;
+-    const key = name + args;
+-    let hint = '';
+-    if (
+-      !declined &&
+-      ['edit', 'create', 'batch_edit'].includes(name) &&
+-      /^(Tool error: )?Saved /.test(text)
+-    ) {
+-      edited = true;
+-      commandSinceEdit = false;
+-      if (ok) hint = 'Verify the changed behavior with a focused check now.';
+-    }
+-    if (name === 'shell' && !declined && !text.startsWith('Tool error:')) {
+-      commandSinceEdit = edited;
+-      if (
+-        !ok ||
+-        /no tests ran|no tests collected|no tests found|found 0 tests|ran 0 tests\b/i.test(text)
+-      )
+-        hint = recovery(text);
+-      else if (edited)
+-        hint =
+-          'Exit 0 alone is insufficient. If the requested behavior and regressions are covered, finish now. State what actually ran.';
+-    }
+-    if (!ok && !declined) {
+-      if (key === previousFailure)
+-        hint += ' This action failed again. Change approach or report the limitation.';
+-      previousFailure = key;
+-    } else previousFailure = undefined;
+-    if (ok && ['list', 'read', 'search'].includes(name) && text.length > 800) {
+-      // The operation still ran. Only elide an exact result that is still
+-      // available in this turn, including after context compaction.
+-      const last = seen.get(key);
+-      if (last?.content === text)
+-        message.content =
+-          'Identical to the earlier result of this call in this turn. Use that result.';
+-      else seen.set(key, message);
+-    }
+-    if (
+-      !plan &&
+-      !edited &&
+-      !declined &&
+-      [6, 11].includes(step) &&
+-      lastReminder !== step &&
+-      ['list', 'read', 'search'].includes(name)
+-    ) {
+-      lastReminder = step;
+-      hint +=
+-        ' For implementation requests, focus on the cause now. If located, make the smallest complete fix and check it. Otherwise use one targeted query to resolve the missing evidence.';
+-    }
+-    if (lastReminder !== step && [16, 20, 22, 23].includes(step)) {
+-      lastReminder = step;
+-      hint +=
+-        ' ' +
+-        (23 - step) +
+-        ' tool rounds left. ' +
+-        (edited && !commandSinceEdit ? 'Latest edits have no subsequent command. ' : '') +
+-        (step === 23
+-          ? 'Give an honest handoff including unfinished work and failed or missing checks.'
+-          : 'Prioritize the requested fix and focused verification.');
+-    }
+-    if (hint) message.content += '\n[Agent guidance] ' + hint.trim();
+-    return message;
+-  };
+-}

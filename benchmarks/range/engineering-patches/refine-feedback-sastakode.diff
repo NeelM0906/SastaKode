@@ -1,0 +1,114 @@
+diff --git a/src/workflow.js b/src/workflow.js
+index ac1669f..2f5cbc0 100644
+--- a/src/workflow.js
++++ b/src/workflow.js
+@@ -1,10 +1,11 @@
+ import { access, lstat } from 'node:fs/promises';
+ import { constants } from 'node:fs';
+ import { join, isAbsolute } from 'node:path';
+ import { checkEvidence } from './checks.js';
+ import { compactDiagnostics } from './diagnostics.js';
++import { focus } from './focus.js';
+ 
+ const manifests = [
+   [
+     ['pyproject.toml', 'setup.py', 'requirements.txt', 'pytest.ini'],
+     ['python3', 'python', 'pytest', 'uv'],
+@@ -88,14 +89,22 @@ export function workflow() {
+     commandSinceEdit = false,
+     recheck = 0,
+     previousFailure,
+     lastReminder;
+   const seen = new Map();
++  const focusFeedback = focus();
+   return function feedback(call, message, ok, declined, step, plan, maxSteps = 24) {
+     const { name, arguments: args } = call.function;
+     const text = message.content;
+     const key = name + args;
++    let parsedArgs = null;
++    try {
++      parsedArgs = typeof args === 'string' ? JSON.parse(args) : args ?? null;
++    } catch {
++      /* arguments unknown */
++    }
++    const focusHint = focusFeedback(name, parsedArgs, ok, declined, step, plan);
+     let hint = '';
+     if (
+       !declined &&
+       ['edit', 'create', 'batch_edit'].includes(name) &&
+       /^(Tool error: )?Saved /.test(text)
+@@ -109,16 +118,11 @@ export function workflow() {
+             'Verify the change with the original reproduction plus targeted regressions.';
+       }
+     }
+     if (name === 'shell' && !declined && !text.startsWith('Tool error:')) {
+       commandSinceEdit = edited;
+-      let command = '';
+-      try {
+-        command = JSON.parse(args).command ?? '';
+-      } catch {
+-        /* command unknown */
+-      }
++      const command = parsedArgs?.command ?? '';
+       const evidence = checkEvidence(command, text);
+       if (text.startsWith('Timed out')) hint = recovery(text);
+       else if (evidence === 'empty')
+         hint =
+           'No positive test evidence. Check the selector and discovery before claiming success.';
+@@ -127,16 +131,16 @@ export function workflow() {
+         if (text.length > 5000) message.content = compactDiagnostics(text);
+         if (evidence === 'passed') {
+           if (!plan && edited) {
+             if (recheck !== 2) {
+               hint =
+-                'First passing check after the edit. Before finishing, briefly compare against the original acceptance criteria, give a concrete failing-before/passing-now example and name the nearest boundary or regression risk; fix any gap and re-run.';
++                'First passing check after the edit. Before finishing, verify the original acceptance criteria and the closest boundary or regression risk. Include a failing-before/passing-now example only if you actually observed it; do not claim unobserved coverage.';
+               recheck = 2;
+             } else
+               hint =
+-                'Passing checks already cover the changed behavior. Finish with a short handoff without new requests unless a failure or uncovered boundary remains.';
+-          } else hint = 'This command reported passing tests.';
++                'Further passing checks do not prove request coverage. If the changed behavior is covered and no failures are outstanding, finish with a short handoff without new requests; otherwise check the uncovered gap.';
++          } else hint = 'This command reported passing tests; it does not prove request coverage.';
+         } else {
+           hint = 'Tests failed. Fix the remaining failures and re-run the check before finishing.';
+           if (edited) recheck = 1;
+         }
+       } else if (
+@@ -144,11 +148,11 @@ export function workflow() {
+         /no tests ran|no tests collected|no tests found|found 0 tests|ran 0 tests\b/i.test(text)
+       )
+         hint = recovery(text);
+       else if (edited && !plan)
+         hint =
+-          'Exit 0 alone is not a test: no positive test evidence was reported. Run the original reproduction and targeted regressions before finishing.';
++          'Exit 0 alone is not a test: no positive test evidence was reported. State what actually ran and avoid rerunning without a specific uncovered gap.';
+       else if (edited) hint = 'Exit 0 alone is not test evidence. State what actually ran.';
+       if (edited && (evidence === 'failed' || !ok || text.startsWith('Timed out')))
+         recheck = 1;
+     }
+     if (!ok && !declined) {
+@@ -163,22 +167,11 @@ export function workflow() {
+       if (last?.content === text)
+         message.content =
+           'Identical to the earlier result of this call in this turn. Use that result.';
+       else seen.set(key, message);
+     }
+-    if (
+-      !plan &&
+-      !edited &&
+-      !declined &&
+-      [6, 11].includes(step) &&
+-      lastReminder !== step &&
+-      ['list', 'read', 'search'].includes(name)
+-    ) {
+-      lastReminder = step;
+-      hint +=
+-        ' For implementation requests, focus on the cause now. If located, make the smallest complete fix and check it. Otherwise use one targeted query to resolve the missing evidence.';
+-    }
++    if (focusHint) hint += (hint ? ' ' : '') + focusHint;
+     const toolRounds = maxSteps - 1 - step;
+     if (
+       lastReminder !== step &&
+       ([16, 20, 22].includes(step) || (step === 23 && plan) || (step > 24 && toolRounds <= 4))
+     ) {

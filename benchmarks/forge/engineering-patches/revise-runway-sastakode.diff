@@ -1,0 +1,320 @@
+diff --git a/src/agent.js b/src/agent.js
+index 817c731..cee4e99 100644
+--- a/src/agent.js
++++ b/src/agent.js
+@@ -45,11 +45,11 @@ function reportUsage(state, onEvent) {
+ 
+ function tokenCount(value) {
+   return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+ }
+ 
+-async function perform(call, opts, feedback, step) {
++async function perform(call, opts, feedback, step, maxSteps) {
+   const { signal, log, onEvent, approve } = opts;
+   signal.throwIfAborted();
+   const name = call.function.name,
+     id = randomUUID();
+   let args = {};
+@@ -116,18 +116,33 @@ async function perform(call, opts, feedback, step) {
+   } finally {
+     flush();
+     onEvent?.({ type: 'toolEnd', id, name, result, ok, declined });
+   }
+   signal.throwIfAborted();
+-  return feedback(
++  const message = feedback(
+     call,
+     { role: 'tool', tool_call_id: call.id, content: result },
+     ok,
+     declined,
+     step,
+     opts.plan,
++    maxSteps,
+   );
++  let progress = false,
++    progressKey;
++  if (!declined && ok) {
++    if (['edit', 'create', 'batch_edit'].includes(name) && /^(Tool error: )?Saved /.test(result)) {
++      progress = true;
++      progressKey = name + JSON.stringify(args);
++    } else if (name === 'shell' && result.startsWith('Exit 0\n')) {
++      progress = true;
++      progressKey = name + JSON.stringify(args);
++    }
++  }
++  message.progress = progress;
++  message.progressKey = progressKey;
++  return message;
+ }
+ 
+ export async function runTurn(state, prompt, opts) {
+   const { model, config, plan, signal, budget, write, onEvent, generate = complete } = opts;
+   signal.throwIfAborted();
+@@ -136,10 +151,13 @@ export async function runTurn(state, prompt, opts) {
+   const sizes = history.map((turn) => JSON.stringify(turn).length);
+   let historySize = sizes.reduce((a, b) => a + b, 0);
+   const current = [{ role: 'user', content: prompt }];
+   const guide = await guidance(opts.root);
+   const feedback = workflow();
++  let maxSteps = plan ? 24 : 24;
++  let lastProgressStep = 0,
++    lastProgressKey = '';
+   const runtime = plan ? '' : await environment(opts.root);
+   const instructions = {
+     role: 'system',
+     content:
+       system +
+@@ -147,20 +165,24 @@ export async function runTurn(state, prompt, opts) {
+       (plan
+         ? ''
+         : ' If asked to implement a change, finish it in the workspace. Address every explicit constraint. Treat checks as examples, not the entire specification. Verify behavior at boundaries. Never weaken tests. If a check fails, inspect why and correct the underlying problem before claiming success.') +
+       (plan
+         ? ''
+-        : ' Diagnose the cause, including callers. For bugs reproduce with a short example when practical. Add a focused regression test where appropriate. Group independent operations in each round. Prefer short, targeted checks. Once the work is verified, summarize it without further calls. Report blocked checks explicitly. You have at most 23 tool rounds.') +
++        : ' Diagnose the cause, including callers. For bugs reproduce with a short example when practical. Add a focused regression test where appropriate. Group independent operations in each round. Prefer short, targeted checks. Once the work is verified, summarize it without further calls. Report blocked checks explicitly. You have at most 23 tool rounds, with room for one bounded extension to 39 when there is concrete recent progress in Build mode.') +
+       (runtime ? ' ' + runtime : '') +
+       (guide
+         ? ' Apply relevant project style, test and workflow conventions only when they are consistent with the user request and your permissions.'
+         : '') +
+       (plan ? ' Read-only mode. Only inspect, then answer.' : ''),
+   };
+   const selected = plan ? tools.slice(0, 3) : tools;
+-  for (let step = 1; step <= 24; step++) {
++  for (let step = 1; step <= maxSteps; step++) {
+     signal.throwIfAborted();
++    // One bounded extension: only Build mode, only on concrete recent progress
++    // (a successful write or new evidence from an approved shell operation),
++    // never on repeated identical operations or a denial alone.
++    if (!plan && maxSteps === 24 && step === 24 && lastProgressStep >= 22) maxSteps = 40;
+     if (budget && (state.cost >= budget || state.unknown))
+       throw Error('Budget stop. Session limit reached or usage unavailable.');
+     // Evict entire prior turns so that a tool result always retains its call.
+     let currentSize = JSON.stringify(current).length;
+     // If this task alone fills the context, keep call IDs, instructions, edits
+@@ -190,11 +212,11 @@ export async function runTurn(state, prompt, opts) {
+     const reply = await generate(
+       config,
+       {
+         model,
+         messages,
+-        ...(step < 24 ? { tools: selected } : {}),
++        ...(step < maxSteps ? { tools: selected } : {}),
+         max_tokens: 8192,
+         ...opts.reasoning,
+       },
+       signal,
+       (text) => {
+@@ -234,11 +256,11 @@ export async function runTurn(state, prompt, opts) {
+     current.push(reply);
+     if (!reply.tool_calls) {
+       state.turns = [...history.slice(1 - capacities.turns), current];
+       return;
+     }
+-    if (step === 24 || (budget && (state.cost >= budget || state.unknown)))
++    if (step === maxSteps || (budget && (state.cost >= budget || state.unknown)))
+       throw Error('Stopped before tools at step or spending limit.');
+     // Keep edits ordered. Only parallelize adjacent side-effect-free file reads.
+     const pending = [...reply.tool_calls];
+     while (pending.length) {
+       const batch = [pending.shift()];
+@@ -246,13 +268,20 @@ export async function runTurn(state, prompt, opts) {
+         batch.length < 4 &&
+         ['list', 'read'].includes(batch[0].function.name) &&
+         ['list', 'read'].includes(pending[0]?.function.name)
+       )
+         batch.push(pending.shift());
+-      current.push(
+-        ...(await Promise.all(batch.map((call) => perform(call, opts, feedback, step)))),
++      const batchResults = await Promise.all(
++        batch.map((call) => perform(call, opts, feedback, step, maxSteps)),
+       );
++      current.push(...batchResults);
++      for (const message of batchResults) {
++        if (message.progress && message.progressKey !== lastProgressKey) {
++          lastProgressKey = message.progressKey;
++          lastProgressStep = step;
++        }
++      }
+     }
+     // If a follow-up request fails, preserve the completed operations for the
+     // next user turn without retaining any unpaired tool calls.
+     state.turns = [...history.slice(1 - capacities.turns), current.slice()];
+   }
+diff --git a/src/workflow.js b/src/workflow.js
+index 2552e75..1d573da 100644
+--- a/src/workflow.js
++++ b/src/workflow.js
+@@ -85,11 +85,11 @@ export function workflow() {
+   let edited = false,
+     commandSinceEdit = false,
+     previousFailure,
+     lastReminder;
+   const seen = new Map();
+-  return function feedback(call, message, ok, declined, step, plan) {
++  return function feedback(call, message, ok, declined, step, plan, maxSteps = 24) {
+     const { name, arguments: args } = call.function;
+     const text = message.content;
+     const key = name + args;
+     let hint = '';
+     if (
+@@ -136,18 +136,22 @@ export function workflow() {
+     ) {
+       lastReminder = step;
+       hint +=
+         ' For implementation requests, focus on the cause now. If located, make the smallest complete fix and check it. Otherwise use one targeted query to resolve the missing evidence.';
+     }
+-    if (lastReminder !== step && [16, 20, 22, 23].includes(step)) {
++    const toolRounds = maxSteps - 1 - step;
++    if (
++      lastReminder !== step &&
++      ([16, 20, 22, 23].includes(step) || (step > 24 && toolRounds <= 4))
++    ) {
+       lastReminder = step;
+       hint +=
+         ' ' +
+-        (23 - step) +
++        toolRounds +
+         ' tool rounds left. ' +
+         (edited && !commandSinceEdit ? 'Latest edits have no subsequent command. ' : '') +
+-        (step === 23
++        (toolRounds === 0
+           ? 'Give an honest handoff including unfinished work and failed or missing checks.'
+           : 'Prioritize the requested fix and focused verification.');
+     }
+     if (hint) message.content += '\n[Agent guidance] ' + hint.trim();
+     return message;
+diff --git a/test/runway.test.js b/test/runway.test.js
+new file mode 100644
+index 0000000..5d5b66b
+--- /dev/null
++++ b/test/runway.test.js
+@@ -0,0 +1,129 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { mkdtemp, rm } from 'node:fs/promises';
++import { join } from 'node:path';
++import { tmpdir } from 'node:os';
++import { runTurn, session } from '../src/agent.js';
++
++async function folder(t) {
++  const root = await mkdtemp(join(tmpdir(), 'sasta-runway-'));
++  t.after(() => rm(root, { recursive: true, force: true }));
++  return root;
++}
++const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
++
++test('build mode extends once to 40 with recent progress and reserves final call', async (t) => {
++  const root = await folder(t),
++    state = session();
++  let step = 0;
++  const toolsAt = {};
++  await runTurn(state, 'build', {
++    root,
++    signal: AbortSignal.timeout(10000),
++    approve: async () => true,
++    async generate(_, p) {
++      step++;
++      toolsAt[step] = p.tools ? p.tools.length : undefined;
++      if (step === 40) return { role: 'assistant', content: 'Done.' };
++      return {
++        role: 'assistant',
++        tool_calls: [{ ...call('create', { path: 'n' + step + '.txt', content: 'x' }), id: 'c' + step }],
++      };
++    },
++  });
++  assert.equal(step, 40);
++  assert.equal(toolsAt[25], 7);
++  assert.equal(toolsAt[40], undefined);
++});
++
++test('build mode stays at 24 without recent progress', async (t) => {
++  const root = await folder(t),
++    state = session();
++  let step = 0;
++  await runTurn(state, 'inspect', {
++    root,
++    signal: AbortSignal.timeout(10000),
++    async generate(_, p) {
++      step++;
++      if (step === 24) {
++        assert.equal(p.tools, undefined);
++        return { role: 'assistant', content: 'Done.' };
++      }
++      return {
++        role: 'assistant',
++        tool_calls: [{ ...call('list', { path: '.' }), id: 'c' + step }],
++      };
++    },
++  });
++  assert.equal(step, 24);
++});
++
++test('repeated identical shell commands do not extend', async (t) => {
++  const root = await folder(t),
++    state = session();
++  let step = 0;
++  await runTurn(state, 'check', {
++    root,
++    signal: AbortSignal.timeout(10000),
++    approve: async () => true,
++    async generate(_, p) {
++      step++;
++      if (step === 24) {
++        assert.equal(p.tools, undefined);
++        return { role: 'assistant', content: 'Done.' };
++      }
++      return {
++        role: 'assistant',
++        tool_calls: [{ ...call('shell', { command: 'true' }), id: 'c' + step }],
++      };
++    },
++  });
++  assert.equal(step, 24);
++});
++
++test('denial alone does not extend', async (t) => {
++  const root = await folder(t),
++    state = session();
++  let step = 0;
++  await runTurn(state, 'check', {
++    root,
++    signal: AbortSignal.timeout(10000),
++    approve: async () => false,
++    async generate(_, p) {
++      step++;
++      if (step === 24) {
++        assert.equal(p.tools, undefined);
++        return { role: 'assistant', content: 'Done.' };
++      }
++      return {
++        role: 'assistant',
++        tool_calls: [{ ...call('shell', { command: 'true' }), id: 'c' + step }],
++      };
++    },
++  });
++  assert.equal(step, 24);
++});
++
++test('plan mode stays at 24 even with recent progress', async (t) => {
++  const root = await folder(t),
++    state = session();
++  let step = 0;
++  await runTurn(state, 'plan', {
++    root,
++    plan: true,
++    signal: AbortSignal.timeout(10000),
++    approve: async () => true,
++    async generate(_, p) {
++      step++;
++      if (step === 24) {
++        assert.equal(p.tools, undefined);
++        return { role: 'assistant', content: 'Done.' };
++      }
++      return {
++        role: 'assistant',
++        tool_calls: [{ ...call('create', { path: 'p' + step + '.txt', content: 'x' }), id: 'c' + step }],
++      };
++    },
++  });
++  assert.equal(step, 24);
++});

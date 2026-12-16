@@ -1,0 +1,107 @@
+export const pilot = 'https://sastakode-pilot.vercel.app/v1';
+
+const TIMEOUT = 20000;
+const TOKEN = /^[0-9a-f]{64}$/;
+const ratings = new Set(['helpful', 'partial', 'missed']);
+const usageKeys = ['id', 'spent', 'held', 'limit', 'end', 'paused'];
+const fail = (message) => Error(message);
+const isSafeAmount = (n) => Number.isSafeInteger(n) && n >= 0;
+
+function safeError(error, signal) {
+  if (signal.aborted || error?.name === 'TimeoutError' || error?.name === 'AbortError')
+    return fail('Pilot request timed out.');
+  return fail('Pilot request failed.');
+}
+
+async function send(fetcher, path, options) {
+  const signal = AbortSignal.timeout(TIMEOUT);
+  let response;
+  try {
+    response = await fetcher(pilot + path, { ...options, signal, redirect: 'error' });
+  } catch (error) {
+    throw safeError(error, signal);
+  }
+  if (!response || typeof response.ok !== 'boolean') throw fail('Pilot request failed.');
+  if (!response.ok) throw fail(`Pilot request failed with status ${Number(response.status) || 0}.`);
+  return response;
+}
+
+async function readJson(response) {
+  try {
+    return await response.json();
+  } catch {
+    throw fail('Pilot returned an invalid response.');
+  }
+}
+
+function redeem(value) {
+  if (typeof value !== 'string' || value.length === 0 || value.length > 256)
+    throw fail('A valid invite is required.');
+  return {
+    path: '/redeem',
+    options: {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ invite: value }),
+    },
+  };
+}
+
+function usage(value) {
+  if (typeof value !== 'string' || value.length === 0)
+    throw fail('A valid pilot token is required.');
+  return { path: '/usage', options: { method: 'GET', headers: { authorization: `Bearer ${value}` } } };
+}
+
+function feedback(value) {
+  if (!value || typeof value !== 'object' || typeof value.token !== 'string' || value.token.length === 0)
+    throw fail('A valid pilot token is required.');
+  if (typeof value.rating !== 'string' || !ratings.has(value.rating))
+    throw fail('Rating must be helpful, partial or missed.');
+  return {
+    path: '/feedback',
+    options: {
+      method: 'POST',
+      headers: { authorization: `Bearer ${value.token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ rating: value.rating }),
+    },
+  };
+}
+
+function checkRedeem(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data))
+    throw fail('Pilot returned an invalid token.');
+  if (Object.keys(data).some((key) => key !== 'token' && key !== 'id'))
+    throw fail('Pilot returned an invalid token.');
+  if (typeof data.token !== 'string' || !TOKEN.test(data.token))
+    throw fail('Pilot returned an invalid token.');
+  if (typeof data.id !== 'string' || data.id.length === 0 || data.id.length > 128)
+    throw fail('Pilot returned an invalid id.');
+  return { token: data.token, id: data.id };
+}
+
+function checkUsage(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data))
+    throw fail('Pilot returned invalid usage.');
+  const keys = Object.keys(data);
+  if (keys.length !== usageKeys.length || keys.some((key) => !usageKeys.includes(key)))
+    throw fail('Pilot returned invalid usage.');
+  if (typeof data.id !== 'string' || data.id.length === 0 || data.id.length > 128)
+    throw fail('Pilot returned invalid usage.');
+  for (const field of ['spent', 'held', 'limit', 'end']) {
+    if (!isSafeAmount(data[field])) throw fail('Pilot returned invalid usage.');
+  }
+  if (typeof data.paused !== 'boolean') throw fail('Pilot returned invalid usage.');
+  return { id: data.id, spent: data.spent, held: data.held, limit: data.limit, end: data.end, paused: data.paused };
+}
+
+export async function pilotRequest(action, value, fetcher = fetch) {
+  const request =
+    action === 'redeem' ? redeem(value)
+    : action === 'usage' ? usage(value)
+    : action === 'feedback' ? feedback(value)
+    : (() => { throw fail('Unknown pilot action.'); })();
+  const response = await send(fetcher, request.path, request.options);
+  if (action === 'feedback') return { ok: true };
+  return action === 'redeem' ? checkRedeem(await readJson(response)) : checkUsage(await readJson(response));
+}

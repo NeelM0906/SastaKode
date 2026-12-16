@@ -1,0 +1,359 @@
+diff --git a/src/outline.js b/src/outline.js
+new file mode 100644
+index 0000000..c88ab09
+--- /dev/null
++++ b/src/outline.js
+@@ -0,0 +1,124 @@
++/**
++ * Bounded structural outline of a source string for model-facing use.
++ * Line-based, dependency-free and read-only: takes text, never reads files.
++ * Emits declarations in source order with 1-based line numbers and indentation.
++ */
++
++const MAX_SCAN = 1000;
++const MAX_LINE = 200;
++const MAX_OUTPUT = 6000;
++
++// Keywords that look like a declaration prefix in a call/statement.
++const CONTROL = new Set([
++  'if', 'else', 'for', 'while', 'switch', 'catch', 'do', 'try', 'finally',
++  'with', 'return', 'throw', 'new', 'await', 'yield', 'delete', 'typeof',
++  'void', 'in', 'of', 'case', 'break', 'continue', 'function', 'class',
++  'def', 'func', 'fn', 'struct', 'enum', 'interface', 'trait', 'impl',
++  'type', 'import', 'from', 'package', 'using', 'pub', 'let', 'var',
++  'const', 'super', 'this', 'export', 'default', 'async', 'static',
++  'assert', 'raise', 'echo', 'print',
++]);
++
++const isComment = (body) =>
++  /^(?:\/\/|\/\*|\*\/|\*\s|#(?![\w$]+\s*\())/.test(body) || body === '*';
++
++// Each regex is anchored, line-bounded and free of nested quantifiers.
++const DECLARATIONS = [
++  // Python
++  /^class\s+[A-Za-z_]\w*/,
++  /^(?:async\s+)?def\s+[A-Za-z_]\w*\s*\(/,
++  /^type\s+[A-Za-z_]\w*\s*=/,
++
++  // JavaScript / TypeScript
++  /^(?:export\s+(?:default\s+)?)?(?:declare\s+)?(?:abstract\s+)?class\s+[A-Za-z_$][\w$]*/,
++  /^(?:export\s+)?(?:declare\s+)?interface\s+[A-Za-z_$][\w$]*/,
++  /^(?:export\s+)?(?:declare\s+)?type\s+[A-Za-z_$][\w$]*\s*(?:<|=)/,
++  /^(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+[A-Za-z_$][\w$]*/,
++  /^(?:export\s+(?:default\s+)?)?(?:declare\s+)?(?:async\s+)?function\s*\*?\s+[A-Za-z_$][\w$]*\s*\(/,
++  /^(?:export\s+)?(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*(?::[^=]+)?=\s*(?:(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::\s*[^=;]+)?=>|(?:async\s+)?function\b)/,
++
++  // Go
++  /^type\s+[A-Za-z_]\w*/,
++  /^func\s+(?:\([^)]*\)\s*)?[A-Za-z_]\w*\s*(?:\[[^\]]*\])?\s*\(/,
++
++  // Rust
++  /^(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|union|type)\s+[A-Za-z_]\w*/,
++  /^(?:unsafe\s+)?impl(?:<[^>]*>)?\s+/,
++  /^(?:pub(?:\([^)]*\))?\s+)?(?:default\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?(?:extern\s+(?:"[^"]*"\s+)?)?fn\s+[A-Za-z_]\w*/,
++
++  // Swift (func/init before class-type to catch `class func`)
++  /^(?:(?:public|private|fileprivate|internal|open|final|static|class|override|mutating|nonmutating|convenience|required|nonisolated|distributed)\s+)*(?:func\s+[A-Za-z_]\w*|init[?!]?\s*\(|deinit\b)/,
++  /^(?:(?:public|private|fileprivate|internal|open|final|indirect|nonisolated|distributed)\s+)*(?:class|struct|enum|protocol|actor|extension|typealias)\s+(?!(?:func|var|let|init|subscript|deinit)\b)[A-Za-z_]\w*/,
++
++  // Java (type before method)
++  /^(?:(?:public|protected|private|abstract|final|static|sealed|non-sealed|strictfp)\s+)*(?:class|interface|enum|record|@interface)\s+[A-Za-z_$][\w$]*/,
++];
++
++// Method-shaped lines carry their name in a capture so control keywords can
++// be rejected (protects against `return foo();` style call sites).
++const JS_METHOD =
++  /^(?:static\s+)?(?:async\s+)?(?:\*\s*)?(?:get\s+|set\s+)?(#?[A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?::\s*[^={;]+)?\{\s*$/;
++const JAVA_METHOD =
++  /^(?:(?:public|protected|private|static|final|abstract|synchronized|native|default|strictfp)\s+)*(?:<[^>]+>\s*)?(?:@\w+(?:\([^)]*\))?\s+)*([A-Za-z_$][\w$<>,.\[\]?]*)\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?:throws\s+[\w.,\s]+)?[;{]\s*$/;
++const JAVA_CTOR =
++  /^(?:public|protected|private)\s+([A-Z][\w$]*)\s*\([^)]*\)\s*(?:throws\s+[\w.,\s]+)?\{\s*$/;
++
++function matchesDeclaration(body) {
++  for (const re of DECLARATIONS) {
++    if (re.test(body)) return true;
++  }
++  const js = JS_METHOD.exec(body);
++  if (js && !CONTROL.has(js[1].replace(/^#/, ''))) return true;
++  const java = JAVA_METHOD.exec(body);
++  if (java && !CONTROL.has(java[1]) && !CONTROL.has(java[2])) return true;
++  const ctor = JAVA_CTOR.exec(body);
++  if (ctor && !CONTROL.has(ctor[1])) return true;
++  return false;
++}
++
++export function outline(text) {
++  if (typeof text !== 'string' || text.trim() === '') {
++    return '(empty file: no outline)';
++  }
++
++  const rendered = [];
++  const lines = text.split(/\r?\n/);
++  for (let i = 0; i < lines.length; i++) {
++    const raw = lines[i].slice(0, MAX_SCAN);
++    const body = raw.trim();
++    if (!body || isComment(body)) continue;
++    const indent = raw.slice(0, raw.length - raw.trimStart().length);
++    const shownIndent = indent.length > 32 ? indent.slice(0, 32) : indent;
++    if (!matchesDeclaration(body)) continue;
++    const textLine = `${i + 1}: ${shownIndent}${body}`;
++    rendered.push(
++      textLine.length > MAX_LINE ? textLine.slice(0, MAX_LINE - 3) + '...' : textLine,
++    );
++  }
++
++  if (rendered.length === 0) return '(no declarations found)';
++
++  const whole = rendered.join('\n');
++  if (whole.length <= MAX_OUTPUT) return whole;
++
++  let omitted = rendered.length;
++  let marker = '';
++  const kept = [];
++  let used = 0;
++  for (const line of rendered) {
++    // Recompute marker against how many entries would remain omitted.
++    const remaining = omitted - 1;
++    const nextMarker = `... [omitted ${remaining} declarations] ...`;
++    const needed = (kept.length ? 1 : 0) + line.length + 1 + nextMarker.length;
++    if (used + needed > MAX_OUTPUT) break;
++    kept.push(line);
++    used += (kept.length > 1 ? 1 : 0) + line.length;
++    omitted = remaining;
++    marker = nextMarker;
++  }
++  if (!marker) {
++    // Extremely defensive: always emit something within the bound.
++    return `... [omitted ${rendered.length} declarations] ...`;
++  }
++  return kept.join('\n') + '\n' + marker;
++}
+diff --git a/test/outline.test.js b/test/outline.test.js
+new file mode 100644
+index 0000000..9bc2066
+--- /dev/null
++++ b/test/outline.test.js
+@@ -0,0 +1,223 @@
++import { test, describe } from 'node:test';
++import assert from 'node:assert/strict';
++import { outline } from '../src/outline.js';
++
++describe('outline', () => {
++  test('handles empty and whitespace-only input clearly', () => {
++    assert.match(outline(''), /empty/i);
++    assert.match(outline('  \n\t\n'), /empty/i);
++  });
++
++  test('reports files with no declarations', () => {
++    const out = outline('just some text\nconst value = compute();\n');
++    assert.match(out, /no declarations/i);
++  });
++
++  test('maps Python classes, nested methods and functions with line numbers', () => {
++    const source = [
++      '# class Hidden:',
++      'class Widget(Base):',
++      '    """doc"""',
++      '    def __init__(self, x):',
++      '        self.x = x',
++      '    async def render(self):',
++      '        helper(self.x)',
++      'def top_level(a):',
++      '    return a',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^2: class Widget\(Base\):$/m);
++    assert.match(out, /^4:     def __init__\(self, x\):$/m);
++    assert.match(out, /^6:     async def render\(self\):$/m);
++    assert.match(out, /^8: def top_level\(a\):$/m);
++    assert.ok(!out.includes('Hidden'));
++    assert.ok(!out.includes('helper'));
++    assert.ok(!out.includes('doc'));
++  });
++
++  test('maps JS/TS declarations and skips calls and comments', () => {
++    const source = [
++      '// class Fake {}',
++      '/* function nope() { */',
++      'export class Store {',
++      '  #secret = 1;',
++      '  async load(id) {',
++      '    return fetch(id);',
++      '  }',
++      '  get size() {',
++      '    return 0;',
++      '  }',
++      '  #hidden() {',
++      '  }',
++      '}',
++      'export function makeStore() {',
++      '  return new Store();',
++      '}',
++      'export const helper = (x) => x + 1;',
++      'const call = makeStore();',
++      'if (cond) {',
++      '  makeStore();',
++      '}',
++      'interface Options {',
++      '  id: string;',
++      '}',
++      'type ID = string;',
++      'enum Mode { On }',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^3: export class Store \{$/m);
++    assert.match(out, /^5:   async load\(id\) \{$/m);
++    assert.match(out, /^8:   get size\(\) \{$/m);
++    assert.match(out, /^11:   #hidden\(\) \{$/m);
++    assert.match(out, /^14: export function makeStore\(\) \{$/m);
++    assert.match(out, /^17: export const helper = \(x\) => x \+ 1;$/m);
++    assert.match(out, /^22: interface Options \{$/m);
++    assert.match(out, /^25: type ID = string;$/m);
++    assert.match(out, /^26: enum Mode \{ On \}$/m);
++    assert.ok(!out.includes('Fake'));
++    assert.ok(!out.includes('nope'));
++    assert.ok(!out.includes('fetch'));
++    assert.ok(!out.includes('const call'));
++    assert.ok(!/makeStore\(\);/.test(out));
++    assert.ok(!out.includes('if (cond)'));
++  });
++
++  test('maps Go types and functions', () => {
++    const source = [
++      'package main',
++      'type Server struct {',
++      '    host string',
++      '}',
++      'type Handler interface {',
++      '    Serve(x int) error',
++      '}',
++      'func NewServer() *Server {',
++      '    return &Server{}',
++      '}',
++      'func (s *Server) Start() {',
++      '    NewServer()',
++      '}',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^2: type Server struct \{$/m);
++    assert.match(out, /^5: type Handler interface \{$/m);
++    assert.match(out, /^8: func NewServer\(\) \*Server \{$/m);
++    assert.match(out, /^11: func \(s \*Server\) Start\(\) \{$/m);
++    assert.ok(!out.includes('return &Server'));
++    assert.ok(!out.includes('    NewServer();'));
++    assert.ok(!out.includes('host'));
++  });
++
++  test('maps Rust types, impls and functions', () => {
++    const source = [
++      '// fn hidden() {}',
++      'pub struct Point {',
++      '    x: i32,',
++      '}',
++      'impl Point {',
++      '    pub fn new(x: i32) -> Self {',
++      '        Self { x }',
++      '    }',
++      '    fn get(&self) -> i32 {',
++      '        helper()',
++      '    }',
++      '}',
++      'pub async fn run() {',
++      '    Point::new(1);',
++      '}',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^2: pub struct Point \{$/m);
++    assert.match(out, /^5: impl Point \{$/m);
++    assert.match(out, /^6:     pub fn new\(x: i32\) -> Self \{$/m);
++    assert.match(out, /^9:     fn get\(&self\) -> i32 \{$/m);
++    assert.match(out, /^13: pub async fn run\(\) \{$/m);
++    assert.ok(!out.includes('hidden'));
++    assert.ok(!out.includes('helper'));
++    assert.ok(!out.includes('Point::new'));
++  });
++
++  test('maps Java types, constructors and methods without call sites', () => {
++    const source = [
++      '// class Fake',
++      'public class Greeter {',
++      '    private final String name;',
++      '    public Greeter(String name) {',
++      '        this.name = name;',
++      '    }',
++      '    public String greet(String who) {',
++      '        return helper(who);',
++      '    }',
++      '}',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^2: public class Greeter \{$/m);
++    assert.match(out, /^4:     public Greeter\(String name\) \{$/m);
++    assert.match(out, /^7:     public String greet\(String who\) \{$/m);
++    assert.ok(!out.includes('Fake'));
++    assert.ok(!out.includes('return helper'));
++    assert.ok(!out.includes('private final String name'));
++  });
++
++  test('maps Swift types, methods, initializers and class funcs', () => {
++    const source = [
++      '// func hidden() {}',
++      'struct Item: Codable {',
++      '    let id: Int',
++      '    func render() -> String {',
++      '        return helper()',
++      '    }',
++      '    static func make() -> Item {',
++      '        return Item(id: 1)',
++      '    }',
++      '}',
++      'final class Store {',
++      '    init(id: Int) {',
++      '    }',
++      '    class func shared() -> Store {',
++      '        return Store(id: 1)',
++      '    }',
++      '}',
++    ].join('\n');
++    const out = outline(source);
++    assert.match(out, /^2: struct Item: Codable \{$/m);
++    assert.match(out, /^4:     func render\(\) -> String \{$/m);
++    assert.match(out, /^7:     static func make\(\) -> Item \{$/m);
++    assert.match(out, /^11: final class Store \{$/m);
++    assert.match(out, /^12:     init\(id: Int\) \{$/m);
++    assert.match(out, /^14:     class func shared\(\) -> Store \{$/m);
++    assert.ok(!out.includes('hidden'));
++    assert.ok(!out.includes('return helper'));
++    assert.ok(!out.includes('let id'));
++  });
++
++  test('bounds long declaration lines', () => {
++    const source = `function f(${'a'.repeat(5000)}) {\n`;
++    const out = outline(source);
++    const lines = out.split('\n');
++    assert.ok(lines.some((line) => line.startsWith('1: function ')));
++    for (const line of lines) {
++      assert.ok(line.length <= 200, `line length ${line.length} exceeds 200`);
++    }
++    assert.ok(out.length <= 6000);
++  });
++
++  test('bounds total characters and marks omissions', () => {
++    const source = Array.from({ length: 500 }, (_, i) => `function fn${i}() {`).join(
++      '\n',
++    );
++    const out = outline(source);
++    assert.ok(out.length <= 6000, `output length ${out.length} exceeds 6000`);
++    assert.match(out, /omitted \d+ declarations/);
++    assert.match(out, /^1: function fn0\(\) \{$/m);
++    const lastLine = out.split('\n').at(-1);
++    assert.match(lastLine, /omitted/);
++  });
++
++  test('preserves original line numbers with blank lines and CRLF', () => {
++    const source = '// c\r\n\r\nfunction a() {\r\n}\r\n\r\nconst b = () => 1;\r\n';
++    const out = outline(source);
++    assert.match(out, /^3: function a\(\) \{$/m);
++    assert.match(out, /^6: const b = \(\) => 1;$/m);
++  });
++});

@@ -1,0 +1,3862 @@
+{
+  "unresolvedMax": 0.577769,
+  "spend": {
+    "agent": 9.241274330302687,
+    "calibrate": 0.210274847,
+    "grade": 7.0717141591
+  },
+  "cumulative": {
+    "OpenRouter": 9.368744979361873,
+    "Vercel": 10.600668051
+  },
+  "requests": 9145,
+  "missing": [],
+  "calibration": [
+    {
+      "episode": "datadog-lambda-python/negative-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/openai/gpt-5-codex",
+      "scores": "0000",
+      "finish": "stop",
+      "usd": "0.00973875"
+    },
+    {
+      "episode": "datadog-lambda-python/negative-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/anthropic/claude-sonnet-4.5",
+      "scores": "0000",
+      "finish": "stop",
+      "usd": "0.02720223"
+    },
+    {
+      "episode": "sst-opencode-session-rename/negative-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/openai/gpt-5-codex",
+      "scores": "0000",
+      "finish": "stop",
+      "usd": "0.00741584"
+    },
+    {
+      "episode": "sst-opencode-session-rename/positive-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/openai/gpt-5-codex",
+      "scores": "1111",
+      "finish": "stop",
+      "usd": "0.00235951"
+    },
+    {
+      "episode": "datadog-lambda-python/positive-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/openai/gpt-5-codex",
+      "scores": "1111",
+      "finish": "stop",
+      "usd": "0.00426044"
+    },
+    {
+      "episode": "sst-opencode-session-rename/negative-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/anthropic/claude-sonnet-4.5",
+      "scores": "0100",
+      "finish": "stop",
+      "usd": "0.02732103"
+    },
+    {
+      "episode": "sst-opencode-session-rename/positive-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/anthropic/claude-sonnet-4.5",
+      "scores": "1111",
+      "finish": "stop",
+      "usd": "0.02049003"
+    },
+    {
+      "episode": "datadog-lambda-python/negative-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/moonshotai/kimi-k2",
+      "scores": "0000",
+      "finish": "stop",
+      "usd": "0.00548342"
+    },
+    {
+      "episode": "datadog-lambda-python/positive-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/anthropic/claude-sonnet-4.5",
+      "scores": "1111",
+      "finish": "stop",
+      "usd": "0.03302343"
+    },
+    {
+      "episode": "sst-opencode-session-rename/negative-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/moonshotai/kimi-k2",
+      "scores": "",
+      "finish": "length",
+      "usd": "0.00627519"
+    },
+    {
+      "episode": "sst-opencode-session-rename/negative-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/moonshotai/kimi-k2",
+      "scores": "",
+      "finish": "length",
+      "usd": "0.00627519"
+    },
+    {
+      "episode": "sst-opencode-session-rename/negative-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/moonshotai/kimi-k2",
+      "scores": "",
+      "finish": "length",
+      "usd": "0.00627519"
+    },
+    {
+      "episode": "sst-opencode-session-rename/positive-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/moonshotai/kimi-k2",
+      "scores": "",
+      "finish": "length",
+      "usd": "0.00541164"
+    },
+    {
+      "episode": "sst-opencode-session-rename/positive-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/moonshotai/kimi-k2",
+      "scores": "",
+      "finish": "length",
+      "usd": "0.00541164"
+    },
+    {
+      "episode": "sst-opencode-session-rename/positive-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/moonshotai/kimi-k2",
+      "scores": "1111",
+      "finish": "stop",
+      "usd": "0.00520234"
+    },
+    {
+      "episode": "datadog-lambda-python/positive-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/moonshotai/kimi-k2",
+      "scores": "",
+      "finish": "length",
+      "usd": "0.00713817"
+    },
+    {
+      "episode": "datadog-lambda-python/positive-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/moonshotai/kimi-k2",
+      "scores": "",
+      "finish": "length",
+      "usd": "0.00713817"
+    },
+    {
+      "episode": "datadog-lambda-python/positive-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/moonshotai/kimi-k2",
+      "scores": "",
+      "finish": "length",
+      "usd": "0.00713817"
+    },
+    {
+      "episode": "datadog-lambda-python/negative-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.00205326"
+    },
+    {
+      "episode": "datadog-lambda-python/negative-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.0006557265"
+    },
+    {
+      "episode": "datadog-lambda-python/negative-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.0006542415"
+    },
+    {
+      "episode": "sst-opencode-session-rename/negative-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.002036925"
+    },
+    {
+      "episode": "sst-opencode-session-rename/negative-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.0006854265"
+    },
+    {
+      "episode": "sst-opencode-session-rename/negative-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.0007047315"
+    },
+    {
+      "episode": "sst-opencode-session-rename/positive-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.0015203925"
+    },
+    {
+      "episode": "sst-opencode-session-rename/positive-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.00060362775"
+    },
+    {
+      "episode": "sst-opencode-session-rename/positive-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.00058877775"
+    },
+    {
+      "episode": "datadog-lambda-python/positive-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.0025029675"
+    },
+    {
+      "episode": "datadog-lambda-python/positive-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.00069698475"
+    },
+    {
+      "episode": "datadog-lambda-python/positive-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/google/gemini-3.1-flash-lite",
+      "scores": "",
+      "finish": "stop",
+      "usd": "0.00068064975"
+    },
+    {
+      "episode": "datadog-lambda-python/negative-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/google/gemini-2.5-flash-lite",
+      "scores": "0000",
+      "finish": "stop",
+      "usd": "0.000847242"
+    },
+    {
+      "episode": "sst-opencode-session-rename/negative-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/google/gemini-2.5-flash-lite",
+      "scores": "0000",
+      "finish": "stop",
+      "usd": "0.000852786"
+    },
+    {
+      "episode": "sst-opencode-session-rename/positive-07e012ef4883b91359bfbbbc22215c1ff5f15b4c7f42a789514b4b675282307f/google/gemini-2.5-flash-lite",
+      "scores": "1111",
+      "finish": "stop",
+      "usd": "0.000576477"
+    },
+    {
+      "episode": "datadog-lambda-python/positive-7232ecdd5883666f489d1e59f1025e8882b662810b91921a99401d02a1c213b4/google/gemini-2.5-flash-lite",
+      "scores": "1111",
+      "finish": "stop",
+      "usd": "0.001054251"
+    }
+  ],
+  "current": {
+    "main": {
+      "opencode": {
+        "n": 168,
+        "missing": 0,
+        "normal": 87,
+        "patches": 133,
+        "finishedPatches": 85,
+        "strict": 67,
+        "dissent": 85,
+        "score": 0.3638447971781305,
+        "bounds": [
+          0.3638447971781305,
+          0.36384479717813045
+        ],
+        "usdUpper": 5.062598350376864,
+        "upperPerPoint": 0.08282244029336847,
+        "usd": 4.634829350376864,
+        "usdPerAttempt": 0.02758826994271943,
+        "usdPerPoint": 0.0758242804533297,
+        "p50": 28.178,
+        "p90": 126.87320000000003,
+        "input": 84529155,
+        "cached": 74845632,
+        "cache": 0.8854416207047142,
+        "output": 1063894,
+        "calls": 2981,
+        "timeouts": 4,
+        "limit": 71,
+        "execN": 72,
+        "execPass": 15,
+        "rawPass": 37,
+        "judges": [
+          0.4134920634920635,
+          0.31342592592592594,
+          0.45846560846560847
+        ]
+      },
+      "sastakode": {
+        "n": 168,
+        "missing": 0,
+        "normal": 67,
+        "patches": 136,
+        "finishedPatches": 67,
+        "strict": 63,
+        "dissent": 64,
+        "score": 0.29079952968841855,
+        "bounds": [
+          0.29079952968841855,
+          0.29079952968841855
+        ],
+        "usdUpper": 2.670515121361,
+        "upperPerPoint": 0.05466282341813429,
+        "usd": 2.520515121361,
+        "usdPerAttempt": 0.015003066198577381,
+        "usdPerPoint": 0.05159247064344512,
+        "p50": 28.222,
+        "p90": 300.005,
+        "input": 38897228,
+        "cached": 33382552,
+        "cache": 0.8582244472536706,
+        "output": 766160,
+        "calls": 3103,
+        "timeouts": 21,
+        "limit": 77,
+        "execN": 72,
+        "execPass": 9,
+        "rawPass": 36,
+        "judges": [
+          0.33452380952380956,
+          0.22883597883597886,
+          0.3822751322751323
+        ]
+      }
+    },
+    "effect": {
+      "savingsBounds": [
+        27.908549753031174,
+        37.70713533590957
+      ],
+      "pairs": 168,
+      "clusters": 7,
+      "delta": -7.3045267489711945,
+      "deltaCI": [
+        -20.884773662551442,
+        2.2736625514403284
+      ],
+      "saving": 31.95784999872093,
+      "savingCI": [
+        -33.869882898231296,
+        50.83185952845306
+      ],
+      "cheaper": 139,
+      "faster": 104,
+      "better": 22,
+      "worse": 46,
+      "target": false
+    },
+    "control": {
+      "sastakode": {
+        "n": 28,
+        "missing": 0,
+        "normal": 11,
+        "patches": 21,
+        "finishedPatches": 11,
+        "strict": 11,
+        "dissent": 11,
+        "score": 0.28880070546737213,
+        "bounds": [
+          0.28880070546737213,
+          0.2888007054673721
+        ],
+        "usdUpper": 0.403646575153,
+        "upperPerPoint": 0.04991659937006565,
+        "usd": 0.403646575153,
+        "usdPerAttempt": 0.014415949112607143,
+        "usdPerPoint": 0.04991659937006565,
+        "p50": 26.637999999999998,
+        "p90": 166.70650000000015,
+        "input": 6366144,
+        "cached": 5320949,
+        "cache": 0.8358197678217772,
+        "output": 119547,
+        "calls": 510,
+        "timeouts": 3,
+        "limit": 14,
+        "execN": 12,
+        "execPass": 1,
+        "rawPass": 7,
+        "judges": [
+          0.33333333333333337,
+          0.21825396825396828,
+          0.39285714285714285
+        ]
+      },
+      "control": {
+        "n": 28,
+        "missing": 0,
+        "normal": 13,
+        "patches": 21,
+        "finishedPatches": 13,
+        "strict": 11,
+        "dissent": 12,
+        "score": 0.3325396825396826,
+        "bounds": [
+          0.3325396825396826,
+          0.3325396825396825
+        ],
+        "usdUpper": 0.37927152308782397,
+        "upperPerPoint": 0.04073321847005269,
+        "usd": 0.37927152308782397,
+        "usdPerAttempt": 0.013545411538850857,
+        "usdPerPoint": 0.04073321847005269,
+        "p50": 34.381,
+        "p90": 300.0033,
+        "input": 6254467,
+        "cached": 5348321,
+        "cache": 0.855120188498876,
+        "output": 128857,
+        "calls": 534,
+        "timeouts": 4,
+        "limit": 12,
+        "execN": 12,
+        "execPass": 3,
+        "rawPass": 3,
+        "judges": [
+          0.3738095238095238,
+          0.2642857142857143,
+          0.44841269841269843
+        ]
+      }
+    },
+    "upgrade": {
+      "savingsBounds": [
+        -22.545188533934855,
+        -22.545188533934855
+      ],
+      "pairs": 28,
+      "clusters": 7,
+      "delta": -4.373897707231045,
+      "deltaCI": [
+        -12.98941798941799,
+        3.880070546737218
+      ],
+      "saving": -22.54518853393488,
+      "savingCI": [
+        -190.60877805984347,
+        15.66599302789837
+      ],
+      "cheaper": 12,
+      "faster": 15,
+      "better": 4,
+      "worse": 4,
+      "target": false
+    },
+    "task": {
+      "sentry-uptime-detector": {
+        "opencode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 5,
+          "patches": 12,
+          "finishedPatches": 5,
+          "strict": 5,
+          "dissent": 5,
+          "score": 0.1787037037037037,
+          "bounds": [
+            0.1787037037037037,
+            0.17870370370370367
+          ],
+          "usdUpper": 1.5388597637388641,
+          "upperPerPoint": 0.3588014993173517,
+          "usd": 1.111090763738864,
+          "usdPerAttempt": 0.04629544848911934,
+          "usdPerPoint": 0.25906261330698904,
+          "p50": 61.177499999999995,
+          "p90": 135.42519999999993,
+          "input": 22530499,
+          "cached": 20452544,
+          "cache": 0.9077714612534769,
+          "output": 252229,
+          "calls": 537,
+          "timeouts": 0,
+          "limit": 16,
+          "execN": 24,
+          "execPass": 5,
+          "rawPass": 9,
+          "judges": [
+            0.20833333333333334,
+            0.15,
+            0.19999999999999998
+          ]
+        },
+        "sastakode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 2,
+          "patches": 13,
+          "finishedPatches": 2,
+          "strict": 2,
+          "dissent": 2,
+          "score": 0.07407407407407407,
+          "bounds": [
+            0.07407407407407407,
+            0.07407407407407411
+          ],
+          "usdUpper": 0.60262609545,
+          "upperPerPoint": 0.33897717869062505,
+          "usd": 0.60262609545,
+          "usdPerAttempt": 0.02510942064375,
+          "usdPerPoint": 0.33897717869062505,
+          "p50": 45.939499999999995,
+          "p90": 81.7789,
+          "input": 11062899,
+          "cached": 9541696,
+          "cache": 0.862495083793136,
+          "output": 174461,
+          "calls": 570,
+          "timeouts": 0,
+          "limit": 21,
+          "execN": 24,
+          "execPass": 2,
+          "rawPass": 13,
+          "judges": [
+            0.08333333333333333,
+            0.0625,
+            0.08333333333333333
+          ]
+        }
+      },
+      "datadog-lambda-python": {
+        "opencode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 5,
+          "patches": 19,
+          "finishedPatches": 5,
+          "strict": 0,
+          "dissent": 5,
+          "score": 0.08899176954732511,
+          "bounds": [
+            0.08899176954732511,
+            0.08899176954732517
+          ],
+          "usdUpper": 0.988046010106,
+          "upperPerPoint": 0.4626111376796878,
+          "usd": 0.988046010106,
+          "usdPerAttempt": 0.04116858375441667,
+          "usdPerPoint": 0.4626111376796878,
+          "p50": 69.401,
+          "p90": 175.87209999999996,
+          "input": 17226130,
+          "cached": 15019648,
+          "cache": 0.871910754185647,
+          "output": 262793,
+          "calls": 518,
+          "timeouts": 0,
+          "limit": 17,
+          "execN": 24,
+          "execPass": 4,
+          "rawPass": 13,
+          "judges": [
+            0.06944444444444445,
+            0.08333333333333333,
+            0.16666666666666666
+          ]
+        },
+        "sastakode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 4,
+          "patches": 22,
+          "finishedPatches": 4,
+          "strict": 2,
+          "dissent": 3,
+          "score": 0.0684156378600823,
+          "bounds": [
+            0.0684156378600823,
+            0.06841563786008227
+          ],
+          "usdUpper": 0.6139971238,
+          "upperPerPoint": 0.3739380979533835,
+          "usd": 0.6139971238,
+          "usdPerAttempt": 0.02558321349166667,
+          "usdPerPoint": 0.3739380979533835,
+          "p50": 39.858000000000004,
+          "p90": 85.621,
+          "input": 8920213,
+          "cached": 7589568,
+          "cache": 0.8508281136336094,
+          "output": 209131,
+          "calls": 550,
+          "timeouts": 0,
+          "limit": 20,
+          "execN": 24,
+          "execPass": 2,
+          "rawPass": 13,
+          "judges": [
+            0.0787037037037037,
+            0.06944444444444445,
+            0.08333333333333333
+          ]
+        }
+      },
+      "helix-db-cli-update": {
+        "sastakode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 20,
+          "patches": 24,
+          "finishedPatches": 20,
+          "strict": 19,
+          "dissent": 18,
+          "score": 0.6579218106995884,
+          "bounds": [
+            0.6579218106995884,
+            0.6579218106995887
+          ],
+          "usdUpper": 0.31868907171,
+          "upperPerPoint": 0.020182810639960906,
+          "usd": 0.31868907171,
+          "usdPerAttempt": 0.01327871132125,
+          "usdPerPoint": 0.020182810639960906,
+          "p50": 21.1905,
+          "p90": 47.9585,
+          "input": 3419521,
+          "cached": 2967296,
+          "cache": 0.8677519453748054,
+          "output": 133373,
+          "calls": 403,
+          "timeouts": 0,
+          "limit": 4,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.6759259259259259,
+            0.6250000000000001,
+            0.8009259259259259
+          ]
+        },
+        "opencode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 20,
+          "patches": 24,
+          "finishedPatches": 20,
+          "strict": 20,
+          "dissent": 20,
+          "score": 0.6707818930041153,
+          "bounds": [
+            0.6707818930041153,
+            0.6707818930041153
+          ],
+          "usdUpper": 0.37542012280000003,
+          "upperPerPoint": 0.023319808241411045,
+          "usd": 0.37542012280000003,
+          "usdPerAttempt": 0.015642505116666667,
+          "usdPerPoint": 0.023319808241411045,
+          "p50": 20.9145,
+          "p90": 83.28899999999999,
+          "input": 5647584,
+          "cached": 4769472,
+          "cache": 0.8445154600622142,
+          "output": 130760,
+          "calls": 342,
+          "timeouts": 0,
+          "limit": 4,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7037037037037037,
+            0.5972222222222222,
+            0.8333333333333334
+          ]
+        }
+      },
+      "sentry-product-trial-banner": {
+        "sastakode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 5,
+          "patches": 11,
+          "finishedPatches": 5,
+          "strict": 5,
+          "dissent": 5,
+          "score": 0.16574074074074074,
+          "bounds": [
+            0.16574074074074074,
+            0.16574074074074074
+          ],
+          "usdUpper": 0.423760168266,
+          "upperPerPoint": 0.10653188587692737,
+          "usd": 0.423760168266,
+          "usdPerAttempt": 0.01765667367775,
+          "usdPerPoint": 0.10653188587692737,
+          "p50": 27.7035,
+          "p90": 61.28029999999998,
+          "input": 8453936,
+          "cached": 7407296,
+          "cache": 0.8761949463539823,
+          "output": 76636,
+          "calls": 564,
+          "timeouts": 0,
+          "limit": 19,
+          "execN": 24,
+          "execPass": 5,
+          "rawPass": 10,
+          "judges": [
+            0.17500000000000002,
+            0.14583333333333334,
+            0.20833333333333334
+          ]
+        },
+        "opencode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 6,
+          "patches": 16,
+          "finishedPatches": 6,
+          "strict": 6,
+          "dissent": 6,
+          "score": 0.19999999999999998,
+          "bounds": [
+            0.19999999999999998,
+            0.20000000000000004
+          ],
+          "usdUpper": 0.89531684168,
+          "upperPerPoint": 0.18652434201666668,
+          "usd": 0.89531684168,
+          "usdPerAttempt": 0.03730486840333334,
+          "usdPerPoint": 0.18652434201666668,
+          "p50": 29.2125,
+          "p90": 93.58539999999999,
+          "input": 17916521,
+          "cached": 16397184,
+          "cache": 0.915199105897847,
+          "output": 123085,
+          "calls": 514,
+          "timeouts": 0,
+          "limit": 18,
+          "execN": 24,
+          "execPass": 6,
+          "rawPass": 15,
+          "judges": [
+            0.20000000000000004,
+            0.1875,
+            0.25
+          ]
+        }
+      },
+      "sst-opencode-formatting": {
+        "opencode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 22,
+          "patches": 21,
+          "finishedPatches": 20,
+          "strict": 19,
+          "dissent": 20,
+          "score": 0.6270576131687243,
+          "bounds": [
+            0.6270576131687243,
+            0.6270576131687241
+          ],
+          "usdUpper": 0.297280196248,
+          "upperPerPoint": 0.019753647166602134,
+          "usd": 0.297280196248,
+          "usdPerAttempt": 0.012386674843666666,
+          "usdPerPoint": 0.019753647166602134,
+          "p50": 16.575,
+          "p90": 52.05699999999999,
+          "input": 4580390,
+          "cached": 3855744,
+          "cache": 0.8417938210501725,
+          "output": 61770,
+          "calls": 294,
+          "timeouts": 0,
+          "limit": 2,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.8194444444444445,
+            0.3796296296296297,
+            0.8333333333333334
+          ]
+        },
+        "sastakode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 22,
+          "patches": 23,
+          "finishedPatches": 22,
+          "strict": 21,
+          "dissent": 22,
+          "score": 0.6856995884773663,
+          "bounds": [
+            0.6856995884773663,
+            0.6856995884773663
+          ],
+          "usdUpper": 0.26937725357,
+          "upperPerPoint": 0.016368760344463613,
+          "usd": 0.11937725357,
+          "usdPerAttempt": 0.004974052232083333,
+          "usdPerPoint": 0.007253981649789946,
+          "p50": 8.913499999999999,
+          "p90": 17.667799999999996,
+          "input": 1609459,
+          "cached": 1316495,
+          "cache": 0.8179736172216875,
+          "output": 35324,
+          "calls": 247,
+          "timeouts": 0,
+          "limit": 1,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.8935185185185185,
+            0.4166666666666667,
+            0.9166666666666666
+          ]
+        }
+      },
+      "helix-db-cli-update-blocking": {
+        "sastakode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 1,
+          "patches": 23,
+          "finishedPatches": 1,
+          "strict": 1,
+          "dissent": 1,
+          "score": 0.02932098765432099,
+          "bounds": [
+            0.02932098765432099,
+            0.029320987654320934
+          ],
+          "usdUpper": 0.171418605,
+          "upperPerPoint": 0.2435948597368421,
+          "usd": 0.171418605,
+          "usdPerAttempt": 0.007142441875,
+          "usdPerPoint": 0.2435948597368421,
+          "p50": 300.006,
+          "p90": 300.013,
+          "input": 1594437,
+          "cached": 1258432,
+          "cache": 0.789264172871051,
+          "output": 64031,
+          "calls": 297,
+          "timeouts": 21,
+          "limit": 1,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.032407407407407406,
+            0.02314814814814815,
+            0.041666666666666664
+          ]
+        },
+        "opencode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 18,
+          "patches": 23,
+          "finishedPatches": 18,
+          "strict": 7,
+          "dissent": 18,
+          "score": 0.48559670781893005,
+          "bounds": [
+            0.48559670781893005,
+            0.4855967078189301
+          ],
+          "usdUpper": 0.392961721476,
+          "upperPerPoint": 0.033718113813088986,
+          "usd": 0.392961721476,
+          "usdPerAttempt": 0.0163734050615,
+          "usdPerPoint": 0.033718113813088986,
+          "p50": 17.5445,
+          "p90": 300.0135,
+          "input": 5450414,
+          "cached": 4728064,
+          "cache": 0.8674687831052834,
+          "output": 128574,
+          "calls": 309,
+          "timeouts": 4,
+          "limit": 1,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.5648148148148148,
+            0.5648148148148148,
+            0.4861111111111111
+          ]
+        }
+      },
+      "sst-opencode-session-rename": {
+        "opencode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 11,
+          "patches": 18,
+          "finishedPatches": 11,
+          "strict": 10,
+          "dissent": 11,
+          "score": 0.2957818930041152,
+          "bounds": [
+            0.2957818930041152,
+            0.2957818930041152
+          ],
+          "usdUpper": 0.574713694328,
+          "upperPerPoint": 0.08095966824446608,
+          "usd": 0.574713694328,
+          "usdPerAttempt": 0.023946403930333333,
+          "usdPerPoint": 0.08095966824446608,
+          "p50": 25.6005,
+          "p90": 173.14699999999993,
+          "input": 11177617,
+          "cached": 9622976,
+          "cache": 0.8609148085857656,
+          "output": 104683,
+          "calls": 467,
+          "timeouts": 0,
+          "limit": 13,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.3287037037037037,
+            0.2314814814814815,
+            0.4398148148148148
+          ]
+        },
+        "sastakode": {
+          "n": 24,
+          "missing": 0,
+          "normal": 13,
+          "patches": 20,
+          "finishedPatches": 13,
+          "strict": 13,
+          "dissent": 13,
+          "score": 0.3544238683127572,
+          "bounds": [
+            0.3544238683127572,
+            0.35442386831275713
+          ],
+          "usdUpper": 0.270646803565,
+          "upperPerPoint": 0.03181769388790276,
+          "usd": 0.270646803565,
+          "usdPerAttempt": 0.011276950148541666,
+          "usdPerPoint": 0.03181769388790276,
+          "p50": 18.43,
+          "p90": 57.0851,
+          "input": 3836763,
+          "cached": 3301769,
+          "cache": 0.8605611032007972,
+          "output": 73204,
+          "calls": 472,
+          "timeouts": 0,
+          "limit": 11,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.40277777777777773,
+            0.25925925925925924,
+            0.5416666666666666
+          ]
+        }
+      }
+    },
+    "model": {
+      "qwen4": {
+        "opencode": {
+          "n": 42,
+          "missing": 0,
+          "normal": 16,
+          "patches": 27,
+          "finishedPatches": 14,
+          "strict": 12,
+          "dissent": 14,
+          "score": 0.2333921222810112,
+          "bounds": [
+            0.2333921222810112,
+            0.23339212228101114
+          ],
+          "usdUpper": 0.60671637685,
+          "upperPerPoint": 0.06189423995573048,
+          "usd": 0.36040997685000004,
+          "usdPerAttempt": 0.008581189925000001,
+          "usdPerPoint": 0.03676726464086902,
+          "p50": 85.318,
+          "p90": 203.48169999999996,
+          "input": 25510858,
+          "cached": 22990208,
+          "cache": 0.9011930527777623,
+          "output": 397779,
+          "calls": 793,
+          "timeouts": 2,
+          "limit": 20,
+          "execN": 18,
+          "execPass": 0,
+          "rawPass": 4,
+          "judges": [
+            0.2751322751322751,
+            0.19841269841269843,
+            0.2962962962962963
+          ]
+        },
+        "sastakode": {
+          "n": 42,
+          "missing": 0,
+          "normal": 17,
+          "patches": 33,
+          "finishedPatches": 17,
+          "strict": 17,
+          "dissent": 17,
+          "score": 0.3032921810699588,
+          "bounds": [
+            0.3032921810699588,
+            0.3032921810699588
+          ],
+          "usdUpper": 0.3236883432,
+          "upperPerPoint": 0.025410695676681527,
+          "usd": 0.1736883432,
+          "usdPerAttempt": 0.004135436742857143,
+          "usdPerPoint": 0.013635157781740648,
+          "p50": 59.4375,
+          "p90": 300.00489999999996,
+          "input": 8300170,
+          "cached": 6882028,
+          "cache": 0.8291430175526525,
+          "output": 192553,
+          "calls": 775,
+          "timeouts": 6,
+          "limit": 18,
+          "execN": 18,
+          "execPass": 2,
+          "rawPass": 9,
+          "judges": [
+            0.34708994708994706,
+            0.23412698412698413,
+            0.40476190476190477
+          ]
+        }
+      },
+      "flash": {
+        "opencode": {
+          "n": 42,
+          "missing": 0,
+          "normal": 40,
+          "patches": 42,
+          "finishedPatches": 40,
+          "strict": 32,
+          "dissent": 40,
+          "score": 0.6805408583186361,
+          "bounds": [
+            0.6805408583186361,
+            0.6805408583186363
+          ],
+          "usdUpper": 0.391509796264,
+          "upperPerPoint": 0.01369743153826192,
+          "usd": 0.391509796264,
+          "usdPerAttempt": 0.009321661815809524,
+          "usdPerPoint": 0.01369743153826192,
+          "p50": 12.468499999999999,
+          "p90": 44.49879999999999,
+          "input": 11850448,
+          "cached": 10660864,
+          "cache": 0.899616959628868,
+          "output": 151952,
+          "calls": 492,
+          "timeouts": 0,
+          "limit": 2,
+          "execN": 18,
+          "execPass": 15,
+          "rawPass": 17,
+          "judges": [
+            0.7439153439153439,
+            0.6002645502645503,
+            0.8735449735449736
+          ]
+        },
+        "sastakode": {
+          "n": 42,
+          "missing": 0,
+          "normal": 27,
+          "patches": 42,
+          "finishedPatches": 27,
+          "strict": 25,
+          "dissent": 25,
+          "score": 0.45396825396825397,
+          "bounds": [
+            0.45396825396825397,
+            0.45396825396825385
+          ],
+          "usdUpper": 0.33449126984,
+          "upperPerPoint": 0.017543248418181816,
+          "usd": 0.33449126984,
+          "usdPerAttempt": 0.007964077853333333,
+          "usdPerPoint": 0.017543248418181816,
+          "p50": 27.605,
+          "p90": 300.006,
+          "input": 9766959,
+          "cached": 8904448,
+          "cache": 0.9116909367593332,
+          "output": 202611,
+          "calls": 632,
+          "timeouts": 6,
+          "limit": 9,
+          "execN": 18,
+          "execPass": 7,
+          "rawPass": 14,
+          "judges": [
+            0.5148148148148148,
+            0.3664021164021164,
+            0.5952380952380952
+          ]
+        }
+      },
+      "inkling": {
+        "sastakode": {
+          "n": 42,
+          "missing": 0,
+          "normal": 10,
+          "patches": 28,
+          "finishedPatches": 10,
+          "strict": 9,
+          "dissent": 9,
+          "score": 0.18253968253968256,
+          "bounds": [
+            0.18253968253968256,
+            0.18253968253968247
+          ],
+          "usdUpper": 0.29692129856099997,
+          "upperPerPoint": 0.03872886502969565,
+          "usd": 0.29692129856099997,
+          "usdPerAttempt": 0.007069554727642856,
+          "usdPerPoint": 0.03872886502969565,
+          "p50": 15.914,
+          "p90": 275.1702999999996,
+          "input": 10052203,
+          "cached": 8199424,
+          "cache": 0.8156842833357026,
+          "output": 124159,
+          "calls": 870,
+          "timeouts": 5,
+          "limit": 27,
+          "execN": 18,
+          "execPass": 0,
+          "rawPass": 7,
+          "judges": [
+            0.208994708994709,
+            0.14021164021164023,
+            0.23809523809523808
+          ]
+        },
+        "opencode": {
+          "n": 42,
+          "missing": 0,
+          "normal": 14,
+          "patches": 29,
+          "finishedPatches": 14,
+          "strict": 10,
+          "dissent": 14,
+          "score": 0.24103468547912993,
+          "bounds": [
+            0.24103468547912993,
+            0.2410346854791299
+          ],
+          "usdUpper": 0.665261369362864,
+          "upperPerPoint": 0.06571484258340485,
+          "usd": 0.48379876936286403,
+          "usdPerAttempt": 0.011519018318163429,
+          "usdPerPoint": 0.04778987843706339,
+          "p50": 20.253500000000003,
+          "p90": 33.2446,
+          "input": 20174709,
+          "cached": 17206144,
+          "cache": 0.8528571093640062,
+          "output": 130367,
+          "calls": 881,
+          "timeouts": 0,
+          "limit": 27,
+          "execN": 18,
+          "execPass": 0,
+          "rawPass": 8,
+          "judges": [
+            0.291005291005291,
+            0.19576719576719578,
+            0.29894179894179895
+          ]
+        }
+      },
+      "qwen38": {
+        "opencode": {
+          "n": 42,
+          "missing": 0,
+          "normal": 17,
+          "patches": 35,
+          "finishedPatches": 17,
+          "strict": 13,
+          "dissent": 17,
+          "score": 0.3004115226337449,
+          "bounds": [
+            0.3004115226337449,
+            0.3004115226337449
+          ],
+          "usdUpper": 3.3991108079,
+          "upperPerPoint": 0.2694011501368884,
+          "usd": 3.3991108079,
+          "usdPerAttempt": 0.08093120971190476,
+          "usdPerPoint": 0.2694011501368884,
+          "p50": 39.192499999999995,
+          "p90": 186.6993999999999,
+          "input": 26993140,
+          "cached": 23988416,
+          "cache": 0.8886856438339519,
+          "output": 383796,
+          "calls": 815,
+          "timeouts": 2,
+          "limit": 22,
+          "execN": 18,
+          "execPass": 0,
+          "rawPass": 8,
+          "judges": [
+            0.3439153439153439,
+            0.25925925925925924,
+            0.3650793650793651
+          ]
+        },
+        "sastakode": {
+          "n": 42,
+          "missing": 0,
+          "normal": 13,
+          "patches": 33,
+          "finishedPatches": 13,
+          "strict": 12,
+          "dissent": 13,
+          "score": 0.22339800117577896,
+          "bounds": [
+            0.22339800117577896,
+            0.22339800117577893
+          ],
+          "usdUpper": 1.71541420976,
+          "upperPerPoint": 0.1828270407770526,
+          "usd": 1.71541420976,
+          "usdPerAttempt": 0.04084319547047619,
+          "usdPerPoint": 0.1828270407770526,
+          "p50": 32.8755,
+          "p90": 281.12769999999983,
+          "input": 10777896,
+          "cached": 9396652,
+          "cache": 0.8718447459504155,
+          "output": 246837,
+          "calls": 826,
+          "timeouts": 4,
+          "limit": 23,
+          "execN": 18,
+          "execPass": 0,
+          "rawPass": 6,
+          "judges": [
+            0.26719576719576715,
+            0.17460317460317462,
+            0.291005291005291
+          ]
+        }
+      }
+    },
+    "provider": {
+      "Vercel": {
+        "opencode": {
+          "n": 84,
+          "missing": 0,
+          "normal": 46,
+          "patches": 69,
+          "finishedPatches": 45,
+          "strict": 35,
+          "dissent": 45,
+          "score": 0.3877425044091711,
+          "bounds": [
+            0.3877425044091711,
+            0.3877425044091711
+          ],
+          "usdUpper": 3.208826094,
+          "upperPerPoint": 0.09851979137821242,
+          "usd": 3.208826094,
+          "usdPerAttempt": 0.038200310642857144,
+          "usdPerPoint": 0.09851979137821242,
+          "p50": 26.392,
+          "p90": 109.73780000000001,
+          "input": 43776794,
+          "cached": 39064704,
+          "cache": 0.8923610075237579,
+          "output": 534904,
+          "calls": 1477,
+          "timeouts": 1,
+          "limit": 36,
+          "execN": 36,
+          "execPass": 7,
+          "rawPass": 22,
+          "judges": [
+            0.43994708994709,
+            0.3362433862433863,
+            0.48677248677248675
+          ]
+        },
+        "sastakode": {
+          "n": 84,
+          "missing": 0,
+          "normal": 30,
+          "patches": 70,
+          "finishedPatches": 30,
+          "strict": 28,
+          "dissent": 29,
+          "score": 0.2638154027042916,
+          "bounds": [
+            0.2638154027042916,
+            0.2638154027042916
+          ],
+          "usdUpper": 1.671772129,
+          "upperPerPoint": 0.07543929941448468,
+          "usd": 1.671772129,
+          "usdPerAttempt": 0.019902049154761906,
+          "usdPerPoint": 0.07543929941448468,
+          "p50": 28.0285,
+          "p90": 300.004,
+          "input": 19329018,
+          "cached": 16995008,
+          "cache": 0.8792483922359635,
+          "output": 374318,
+          "calls": 1561,
+          "timeouts": 10,
+          "limit": 43,
+          "execN": 36,
+          "execPass": 2,
+          "rawPass": 18,
+          "judges": [
+            0.30343915343915345,
+            0.20714285714285716,
+            0.34523809523809523
+          ]
+        }
+      },
+      "OpenRouter": {
+        "opencode": {
+          "n": 84,
+          "missing": 0,
+          "normal": 41,
+          "patches": 64,
+          "finishedPatches": 40,
+          "strict": 32,
+          "dissent": 40,
+          "score": 0.33994708994708994,
+          "bounds": [
+            0.33994708994708994,
+            0.33994708994708994
+          ],
+          "usdUpper": 1.853772256376864,
+          "upperPerPoint": 0.06491809458129096,
+          "usd": 1.426003256376864,
+          "usdPerAttempt": 0.016976229242581714,
+          "usdPerPoint": 0.049937857227205354,
+          "p50": 32.317,
+          "p90": 139.21980000000005,
+          "input": 40752361,
+          "cached": 35780928,
+          "cache": 0.8780087121823444,
+          "output": 528990,
+          "calls": 1504,
+          "timeouts": 3,
+          "limit": 35,
+          "execN": 36,
+          "execPass": 8,
+          "rawPass": 15,
+          "judges": [
+            0.38703703703703707,
+            0.2906084656084656,
+            0.43015873015873013
+          ]
+        },
+        "sastakode": {
+          "n": 84,
+          "missing": 0,
+          "normal": 37,
+          "patches": 66,
+          "finishedPatches": 37,
+          "strict": 35,
+          "dissent": 35,
+          "score": 0.3177836566725456,
+          "bounds": [
+            0.3177836566725456,
+            0.31778365667254554
+          ],
+          "usdUpper": 0.9987429923610001,
+          "upperPerPoint": 0.037414754593118583,
+          "usd": 0.848742992361,
+          "usdPerAttempt": 0.010104083242392857,
+          "usdPerPoint": 0.03179547793046018,
+          "p50": 28.561,
+          "p90": 300.00569999999993,
+          "input": 19568210,
+          "cached": 16387544,
+          "cache": 0.8374574884468227,
+          "output": 391842,
+          "calls": 1542,
+          "timeouts": 11,
+          "limit": 34,
+          "execN": 36,
+          "execPass": 7,
+          "rawPass": 18,
+          "judges": [
+            0.3656084656084656,
+            0.25052910052910055,
+            0.4193121693121693
+          ]
+        }
+      }
+    },
+    "repeat": {
+      "1": {
+        "opencode": {
+          "n": 56,
+          "missing": 0,
+          "normal": 27,
+          "patches": 46,
+          "finishedPatches": 26,
+          "strict": 22,
+          "dissent": 26,
+          "score": 0.3450617283950618,
+          "bounds": [
+            0.3450617283950618,
+            0.3450617283950618
+          ],
+          "usdUpper": 1.6163770771591761,
+          "upperPerPoint": 0.08364844317013369,
+          "usd": 1.6163770771591761,
+          "usdPerAttempt": 0.02886387637784243,
+          "usdPerPoint": 0.08364844317013369,
+          "p50": 29.0285,
+          "p90": 136.747,
+          "input": 28202035,
+          "cached": 24539328,
+          "cache": 0.8701261451522914,
+          "output": 370141,
+          "calls": 993,
+          "timeouts": 1,
+          "limit": 25,
+          "execN": 24,
+          "execPass": 5,
+          "rawPass": 15,
+          "judges": [
+            0.3817460317460317,
+            0.29345238095238096,
+            0.4424603174603175
+          ]
+        },
+        "sastakode": {
+          "n": 56,
+          "missing": 0,
+          "normal": 23,
+          "patches": 43,
+          "finishedPatches": 23,
+          "strict": 21,
+          "dissent": 22,
+          "score": 0.30185185185185187,
+          "bounds": [
+            0.30185185185185187,
+            0.301851851851852
+          ],
+          "usdUpper": 0.888454344883,
+          "upperPerPoint": 0.052559744329187114,
+          "usd": 0.888454344883,
+          "usdPerAttempt": 0.015865256158625,
+          "usdPerPoint": 0.052559744329187114,
+          "p50": 27.84,
+          "p90": 300.0045,
+          "input": 13032546,
+          "cached": 10919922,
+          "cache": 0.8378962944001885,
+          "output": 272233,
+          "calls": 1030,
+          "timeouts": 7,
+          "limit": 26,
+          "execN": 24,
+          "execPass": 2,
+          "rawPass": 12,
+          "judges": [
+            0.34325396825396826,
+            0.24265873015873018,
+            0.39285714285714285
+          ]
+        }
+      },
+      "2": {
+        "opencode": {
+          "n": 56,
+          "missing": 0,
+          "normal": 29,
+          "patches": 41,
+          "finishedPatches": 28,
+          "strict": 23,
+          "dissent": 28,
+          "score": 0.34501763668430335,
+          "bounds": [
+            0.34501763668430335,
+            0.34501763668430335
+          ],
+          "usdUpper": 1.4057894340736081,
+          "upperPerPoint": 0.0727597087284104,
+          "usd": 1.4057894340736081,
+          "usdPerAttempt": 0.02510338275131443,
+          "usdPerPoint": 0.0727597087284104,
+          "p50": 25.8305,
+          "p90": 118.4175,
+          "input": 28237468,
+          "cached": 25264576,
+          "cache": 0.8947181808227281,
+          "output": 344281,
+          "calls": 999,
+          "timeouts": 2,
+          "limit": 25,
+          "execN": 24,
+          "execPass": 4,
+          "rawPass": 10,
+          "judges": [
+            0.39166666666666666,
+            0.2974206349206349,
+            0.44484126984126987
+          ]
+        },
+        "sastakode": {
+          "n": 56,
+          "missing": 0,
+          "normal": 22,
+          "patches": 47,
+          "finishedPatches": 22,
+          "strict": 20,
+          "dissent": 20,
+          "score": 0.27751322751322755,
+          "bounds": [
+            0.27751322751322755,
+            0.2775132275132276
+          ],
+          "usdUpper": 0.799935115858,
+          "upperPerPoint": 0.05147342261240705,
+          "usd": 0.799935115858,
+          "usdPerAttempt": 0.014284555640321429,
+          "usdPerPoint": 0.05147342261240705,
+          "p50": 26.9415,
+          "p90": 300.006,
+          "input": 13065844,
+          "cached": 11234278,
+          "cache": 0.8598203070540258,
+          "output": 252914,
+          "calls": 1043,
+          "timeouts": 8,
+          "limit": 25,
+          "execN": 24,
+          "execPass": 4,
+          "rawPass": 12,
+          "judges": [
+            0.3246031746031746,
+            0.21845238095238098,
+            0.3611111111111111
+          ]
+        }
+      },
+      "3": {
+        "sastakode": {
+          "n": 56,
+          "missing": 0,
+          "normal": 22,
+          "patches": 46,
+          "finishedPatches": 22,
+          "strict": 22,
+          "dissent": 22,
+          "score": 0.29303350970017633,
+          "bounds": [
+            0.29303350970017633,
+            0.29303350970017633
+          ],
+          "usdUpper": 0.9821256606200001,
+          "upperPerPoint": 0.05984966785300933,
+          "usd": 0.83212566062,
+          "usdPerAttempt": 0.014859386796785714,
+          "usdPerPoint": 0.05070883125956967,
+          "p50": 32.700500000000005,
+          "p90": 296.7415,
+          "input": 12798838,
+          "cached": 11228352,
+          "cache": 0.8772946419042104,
+          "output": 241013,
+          "calls": 1030,
+          "timeouts": 6,
+          "limit": 26,
+          "execN": 24,
+          "execPass": 3,
+          "rawPass": 12,
+          "judges": [
+            0.33571428571428574,
+            0.22539682539682543,
+            0.39285714285714285
+          ]
+        },
+        "opencode": {
+          "n": 56,
+          "missing": 0,
+          "normal": 31,
+          "patches": 46,
+          "finishedPatches": 31,
+          "strict": 22,
+          "dissent": 31,
+          "score": 0.40145502645502645,
+          "bounds": [
+            0.40145502645502645,
+            0.40145502645502645
+          ],
+          "usdUpper": 2.04043183914408,
+          "upperPerPoint": 0.09076055956654062,
+          "usd": 1.61266283914408,
+          "usdPerAttempt": 0.028797550699001428,
+          "usdPerPoint": 0.07173294342156535,
+          "p50": 28.832,
+          "p90": 98.4245,
+          "input": 28089652,
+          "cached": 25041728,
+          "cache": 0.8914929953564394,
+          "output": 349472,
+          "calls": 989,
+          "timeouts": 1,
+          "limit": 21,
+          "execN": 24,
+          "execPass": 6,
+          "rawPass": 12,
+          "judges": [
+            0.46706349206349207,
+            0.3494047619047619,
+            0.4880952380952381
+          ]
+        }
+      }
+    },
+    "reliability": {
+      "opencode": {
+        "strictPasses": {
+          "0": 25,
+          "2": 6,
+          "3": 15,
+          "1": 10
+        },
+        "sameDiff": 4
+      },
+      "sastakode": {
+        "strictPasses": {
+          "0": 27,
+          "2": 10,
+          "3": 12,
+          "1": 7
+        },
+        "sameDiff": 6
+      }
+    }
+  },
+  "archived": {
+    "main": {
+      "sastakode": {
+        "n": 56,
+        "missing": 0,
+        "normal": 48,
+        "patches": 54,
+        "finishedPatches": 48,
+        "strict": 39,
+        "dissent": 16,
+        "score": 0.7120991253644314,
+        "bounds": [
+          0.7120991253644314,
+          0.7120991253644314
+        ],
+        "usdUpper": 0.53332436388,
+        "upperPerPoint": 0.013374050066591607,
+        "usd": 0.53332436388,
+        "usdPerAttempt": 0.009523649355,
+        "usdPerPoint": 0.013374050066591607,
+        "p50": 15.714500000000001,
+        "p90": 57.2565,
+        "input": 5372181,
+        "cached": 4404166,
+        "cache": 0.8198096825106972,
+        "output": 244456,
+        "calls": 682,
+        "timeouts": 0,
+        "limit": 6,
+        "execN": 0,
+        "execPass": 0,
+        "rawPass": 0,
+        "judges": [
+          0.7445740200842241,
+          0.7772918691286038,
+          0.6858600583090378
+        ]
+      },
+      "opencode": {
+        "n": 56,
+        "missing": 0,
+        "normal": 45,
+        "patches": 49,
+        "finishedPatches": 45,
+        "strict": 41,
+        "dissent": 15,
+        "score": 0.7044325666774647,
+        "bounds": [
+          0.7044325666774647,
+          0.7044325666774647
+        ],
+        "usdUpper": 0.75075000926,
+        "upperPerPoint": 0.019031275383233952,
+        "usd": 0.75075000926,
+        "usdPerAttempt": 0.013406250165357143,
+        "usdPerPoint": 0.019031275383233952,
+        "p50": 17.744500000000002,
+        "p90": 82.3925,
+        "input": 8594849,
+        "cached": 7000537,
+        "cache": 0.814503780112949,
+        "output": 272762,
+        "calls": 567,
+        "timeouts": 0,
+        "limit": 5,
+        "execN": 0,
+        "execPass": 0,
+        "rawPass": 0,
+        "judges": [
+          0.7486232588273405,
+          0.7636459345643019,
+          0.6589326206673146
+        ]
+      }
+    },
+    "effect": {
+      "savingsBounds": [
+        29.725939027849968,
+        29.725939027849968
+      ],
+      "pairs": 56,
+      "clusters": 7,
+      "delta": 0.7666558686966799,
+      "deltaCI": [
+        -3.03332973401002,
+        4.7776518014613245
+      ],
+      "saving": 29.725939027849957,
+      "savingCI": [
+        19.100587584167982,
+        47.197771240704526
+      ],
+      "cheaper": 45,
+      "faster": 33,
+      "better": 13,
+      "worse": 7,
+      "target": false
+    },
+    "control": {
+      "control": {
+        "n": 28,
+        "missing": 0,
+        "normal": 24,
+        "patches": 26,
+        "finishedPatches": 24,
+        "strict": 20,
+        "dissent": 9,
+        "score": 0.7361336068819062,
+        "bounds": [
+          0.7361336068819062,
+          0.7361336068819061
+        ],
+        "usdUpper": 0.186499134417,
+        "upperPerPoint": 0.009048199008667527,
+        "usd": 0.186499134417,
+        "usdPerAttempt": 0.0066606833720357144,
+        "usdPerPoint": 0.009048199008667527,
+        "p50": 16.372999999999998,
+        "p90": 58.99410000000002,
+        "input": 2282067,
+        "cached": 1820209,
+        "cache": 0.7976141804776109,
+        "output": 109855,
+        "calls": 317,
+        "timeouts": 0,
+        "limit": 2,
+        "execN": 0,
+        "execPass": 0,
+        "rawPass": 0,
+        "judges": [
+          0.779073534175575,
+          0.7976190476190476,
+          0.7069160997732427
+        ]
+      },
+      "sastakode": {
+        "n": 28,
+        "missing": 0,
+        "normal": 24,
+        "patches": 27,
+        "finishedPatches": 24,
+        "strict": 19,
+        "dissent": 8,
+        "score": 0.705251412734406,
+        "bounds": [
+          0.705251412734406,
+          0.705251412734406
+        ],
+        "usdUpper": 0.30723071115,
+        "upperPerPoint": 0.015558317502224533,
+        "usd": 0.30723071115,
+        "usdPerAttempt": 0.010972525398214287,
+        "usdPerPoint": 0.015558317502224533,
+        "p50": 15.053,
+        "p90": 45.054400000000015,
+        "input": 2914113,
+        "cached": 2456262,
+        "cache": 0.8428849533288517,
+        "output": 130220,
+        "calls": 342,
+        "timeouts": 0,
+        "limit": 3,
+        "execN": 0,
+        "execPass": 0,
+        "rawPass": 0,
+        "judges": [
+          0.7426303854875284,
+          0.7772918691286038,
+          0.6619695497246517
+        ]
+      }
+    },
+    "upgrade": {
+      "savingsBounds": [
+        -71.94932922364747,
+        -71.94932922364747
+      ],
+      "pairs": 28,
+      "clusters": 7,
+      "delta": -3.0882194147500313,
+      "deltaCI": [
+        -8.643774970305586,
+        1.410934744268084
+      ],
+      "saving": -71.9493292236475,
+      "savingCI": [
+        -111.88032977142868,
+        -4.6178640845742525
+      ],
+      "cheaper": 12,
+      "faster": 15,
+      "better": 3,
+      "worse": 5,
+      "target": false
+    },
+    "task": {
+      "archive-course-fizzi-next-1": {
+        "sastakode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 8,
+          "patches": 8,
+          "finishedPatches": 8,
+          "strict": 8,
+          "dissent": 1,
+          "score": 0.9444444444444444,
+          "bounds": [
+            0.9444444444444444,
+            0.9444444444444444
+          ],
+          "usdUpper": 0.01271745673,
+          "upperPerPoint": 0.0016831928025,
+          "usd": 0.01271745673,
+          "usdPerAttempt": 0.00158968209125,
+          "usdPerPoint": 0.0016831928025,
+          "p50": 5.8015,
+          "p90": 13.725899999999998,
+          "input": 115354,
+          "cached": 87680,
+          "cache": 0.7600950118764845,
+          "output": 7124,
+          "calls": 60,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            1.0,
+            1.0,
+            0.875
+          ]
+        },
+        "opencode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 8,
+          "patches": 8,
+          "finishedPatches": 8,
+          "strict": 8,
+          "dissent": 0,
+          "score": 1.0,
+          "bounds": [
+            1.0,
+            1.0
+          ],
+          "usdUpper": 0.019205194875,
+          "upperPerPoint": 0.002400649359375,
+          "usd": 0.019205194875,
+          "usdPerAttempt": 0.002400649359375,
+          "usdPerPoint": 0.002400649359375,
+          "p50": 5.7829999999999995,
+          "p90": 9.3888,
+          "input": 254242,
+          "cached": 177223,
+          "cache": 0.697064214409893,
+          "output": 3109,
+          "calls": 37,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "archive-algorithm-visualizer-2": {
+        "sastakode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 8,
+          "patches": 8,
+          "finishedPatches": 8,
+          "strict": 8,
+          "dissent": 0,
+          "score": 1.0,
+          "bounds": [
+            1.0,
+            1.0
+          ],
+          "usdUpper": 0.00991838996,
+          "upperPerPoint": 0.001239798745,
+          "usd": 0.00991838996,
+          "usdPerAttempt": 0.001239798745,
+          "usdPerPoint": 0.001239798745,
+          "p50": 4.0965,
+          "p90": 7.958999999999998,
+          "input": 89090,
+          "cached": 62720,
+          "cache": 0.704007183746773,
+          "output": 5288,
+          "calls": 45,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "opencode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 8,
+          "patches": 8,
+          "finishedPatches": 8,
+          "strict": 8,
+          "dissent": 0,
+          "score": 1.0,
+          "bounds": [
+            1.0,
+            1.0
+          ],
+          "usdUpper": 0.03293060276,
+          "upperPerPoint": 0.004116325345,
+          "usd": 0.03293060276,
+          "usdPerAttempt": 0.004116325345,
+          "usdPerPoint": 0.004116325345,
+          "p50": 5.95,
+          "p90": 12.292199999999998,
+          "input": 405836,
+          "cached": 252224,
+          "cache": 0.6214924255117831,
+          "output": 6540,
+          "calls": 48,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "archive-course-fizzi-next-3": {
+        "opencode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 8,
+          "patches": 8,
+          "finishedPatches": 8,
+          "strict": 8,
+          "dissent": 0,
+          "score": 1.0,
+          "bounds": [
+            1.0,
+            1.0
+          ],
+          "usdUpper": 0.02147478978,
+          "upperPerPoint": 0.0026843487225,
+          "usd": 0.02147478978,
+          "usdPerAttempt": 0.0026843487225,
+          "usdPerPoint": 0.0026843487225,
+          "p50": 7.3845,
+          "p90": 11.900199999999998,
+          "input": 292671,
+          "cached": 183424,
+          "cache": 0.6267242056780481,
+          "output": 5412,
+          "calls": 39,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "sastakode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 8,
+          "patches": 8,
+          "finishedPatches": 8,
+          "strict": 8,
+          "dissent": 0,
+          "score": 1.0,
+          "bounds": [
+            1.0,
+            1.0
+          ],
+          "usdUpper": 0.00807923564,
+          "upperPerPoint": 0.001009904455,
+          "usd": 0.00807923564,
+          "usdPerAttempt": 0.001009904455,
+          "usdPerPoint": 0.001009904455,
+          "p50": 3.0535,
+          "p90": 7.414299999999998,
+          "input": 85280,
+          "cached": 56000,
+          "cache": 0.6566604127579737,
+          "output": 4301,
+          "calls": 42,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "archive-course-fizzi-next-4": {
+        "sastakode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 8,
+          "patches": 8,
+          "finishedPatches": 8,
+          "strict": 8,
+          "dissent": 5,
+          "score": 0.8395061728395061,
+          "bounds": [
+            0.8395061728395061,
+            0.8395061728395061
+          ],
+          "usdUpper": 0.07357067809000001,
+          "upperPerPoint": 0.010954457583253679,
+          "usd": 0.07357067809000001,
+          "usdPerAttempt": 0.009196334761250001,
+          "usdPerPoint": 0.010954457583253679,
+          "p50": 15.252,
+          "p90": 25.0871,
+          "input": 293839,
+          "cached": 209344,
+          "cache": 0.7124445699856043,
+          "output": 30245,
+          "calls": 72,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.9722222222222222,
+            1.0,
+            0.6666666666666666
+          ]
+        },
+        "opencode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 8,
+          "patches": 8,
+          "finishedPatches": 8,
+          "strict": 8,
+          "dissent": 5,
+          "score": 0.808641975308642,
+          "bounds": [
+            0.808641975308642,
+            0.808641975308642
+          ],
+          "usdUpper": 0.085269501585,
+          "upperPerPoint": 0.013180972573253817,
+          "usd": 0.085269501585,
+          "usdPerAttempt": 0.010658687698125,
+          "usdPerPoint": 0.013180972573253817,
+          "p50": 17.744500000000002,
+          "p90": 56.83869999999999,
+          "input": 624098,
+          "cached": 443730,
+          "cache": 0.7109941066947819,
+          "output": 31881,
+          "calls": 60,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            1.0,
+            1.0,
+            0.5694444444444444
+          ]
+        }
+      },
+      "archive-course-fizzi-next-2": {
+        "opencode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 3,
+          "patches": 4,
+          "finishedPatches": 3,
+          "strict": 1,
+          "dissent": 3,
+          "score": 0.13117283950617287,
+          "bounds": [
+            0.13117283950617287,
+            0.13117283950617287
+          ],
+          "usdUpper": 0.20201719692,
+          "upperPerPoint": 0.19251050530023525,
+          "usd": 0.20201719692,
+          "usdPerAttempt": 0.025252149615,
+          "usdPerPoint": 0.19251050530023525,
+          "p50": 61.815,
+          "p90": 167.56849999999997,
+          "input": 1780580,
+          "cached": 1455808,
+          "cache": 0.8176032528726594,
+          "output": 104694,
+          "calls": 130,
+          "timeouts": 0,
+          "limit": 1,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.19444444444444445,
+            0.1388888888888889,
+            0.1527777777777778
+          ]
+        },
+        "sastakode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 6,
+          "patches": 6,
+          "finishedPatches": 6,
+          "strict": 0,
+          "dissent": 6,
+          "score": 0.1743827160493827,
+          "bounds": [
+            0.1743827160493827,
+            0.1743827160493827
+          ],
+          "usdUpper": 0.10790256102,
+          "upperPerPoint": 0.07734608356300884,
+          "usd": 0.10790256102,
+          "usdPerAttempt": 0.0134878201275,
+          "usdPerPoint": 0.07734608356300884,
+          "p50": 53.208,
+          "p90": 174.43309999999997,
+          "input": 998814,
+          "cached": 881350,
+          "cache": 0.8823965222754186,
+          "output": 83211,
+          "calls": 148,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.25,
+            0.2777777777777778,
+            0.20833333333333334
+          ]
+        }
+      },
+      "archive-algorithm-visualizer-3": {
+        "sastakode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 4,
+          "patches": 8,
+          "finishedPatches": 4,
+          "strict": 1,
+          "dissent": 4,
+          "score": 0.2763605442176871,
+          "bounds": [
+            0.2763605442176871,
+            0.2763605442176871
+          ],
+          "usdUpper": 0.23217403538,
+          "upperPerPoint": 0.1050141021564923,
+          "usd": 0.23217403538,
+          "usdPerAttempt": 0.0290217544225,
+          "usdPerPoint": 0.1050141021564923,
+          "p50": 38.631,
+          "p90": 47.2525,
+          "input": 2677411,
+          "cached": 2207680,
+          "cache": 0.8245577537404605,
+          "output": 74706,
+          "calls": 159,
+          "timeouts": 0,
+          "limit": 4,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.23979591836734698,
+            0.413265306122449,
+            0.3010204081632653
+          ]
+        },
+        "opencode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 3,
+          "patches": 5,
+          "finishedPatches": 3,
+          "strict": 1,
+          "dissent": 3,
+          "score": 0.1751700680272109,
+          "bounds": [
+            0.1751700680272109,
+            0.17517006802721102
+          ],
+          "usdUpper": 0.26730520408999997,
+          "upperPerPoint": 0.19074691748169897,
+          "usd": 0.26730520408999997,
+          "usdPerAttempt": 0.033413150511249996,
+          "usdPerPoint": 0.19074691748169897,
+          "p50": 36.561499999999995,
+          "p90": 113.14769999999999,
+          "input": 3680620,
+          "cached": 3184896,
+          "cache": 0.8653150827849656,
+          "output": 85971,
+          "calls": 139,
+          "timeouts": 0,
+          "limit": 3,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.1709183673469388,
+            0.33163265306122447,
+            0.14795918367346939
+          ]
+        }
+      },
+      "archive-algorithm-visualizer-1": {
+        "opencode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 7,
+          "patches": 8,
+          "finishedPatches": 7,
+          "strict": 7,
+          "dissent": 4,
+          "score": 0.8160430839002268,
+          "bounds": [
+            0.8160430839002268,
+            0.8160430839002268
+          ],
+          "usdUpper": 0.12254751924999999,
+          "upperPerPoint": 0.01877160680418548,
+          "usd": 0.12254751924999999,
+          "usdPerAttempt": 0.015318439906249998,
+          "usdPerPoint": 0.01877160680418548,
+          "p50": 24.936,
+          "p90": 41.45049999999999,
+          "input": 1556802,
+          "cached": 1303232,
+          "cache": 0.837121226719904,
+          "output": 35155,
+          "calls": 114,
+          "timeouts": 0,
+          "limit": 1,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.875,
+            0.875,
+            0.7423469387755102
+          ]
+        },
+        "sastakode": {
+          "n": 8,
+          "missing": 0,
+          "normal": 6,
+          "patches": 8,
+          "finishedPatches": 6,
+          "strict": 6,
+          "dissent": 0,
+          "score": 0.75,
+          "bounds": [
+            0.75,
+            0.75
+          ],
+          "usdUpper": 0.08896200705999999,
+          "upperPerPoint": 0.014827001176666665,
+          "usd": 0.08896200705999999,
+          "usdPerAttempt": 0.011120250882499998,
+          "usdPerPoint": 0.014827001176666665,
+          "p50": 27.0945,
+          "p90": 66.85220000000001,
+          "input": 1112393,
+          "cached": 899392,
+          "cache": 0.8085200104639277,
+          "output": 39581,
+          "calls": 156,
+          "timeouts": 0,
+          "limit": 2,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.75,
+            0.75,
+            0.75
+          ]
+        }
+      }
+    },
+    "model": {
+      "qwen4": {
+        "sastakode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 14,
+          "patches": 14,
+          "finishedPatches": 14,
+          "strict": 11,
+          "dissent": 6,
+          "score": 0.8081920598927402,
+          "bounds": [
+            0.8081920598927402,
+            0.8081920598927402
+          ],
+          "usdUpper": 0.029998665660000003,
+          "upperPerPoint": 0.002651302752394674,
+          "usd": 0.029998665660000003,
+          "usdPerAttempt": 0.002142761832857143,
+          "usdPerPoint": 0.002651302752394674,
+          "p50": 25.864,
+          "p90": 63.82010000000001,
+          "input": 1014351,
+          "cached": 840576,
+          "cache": 0.8286835621988838,
+          "output": 48202,
+          "calls": 152,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.8252348558471008,
+            0.9206349206349207,
+            0.7845804988662132
+          ]
+        },
+        "opencode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 10,
+          "patches": 10,
+          "finishedPatches": 10,
+          "strict": 10,
+          "dissent": 3,
+          "score": 0.6443148688046648,
+          "bounds": [
+            0.6443148688046648,
+            0.6443148688046649
+          ],
+          "usdUpper": 0.05792758389,
+          "upperPerPoint": 0.006421836223099547,
+          "usd": 0.05792758389,
+          "usdPerAttempt": 0.004137684563571429,
+          "usdPerPoint": 0.006421836223099547,
+          "p50": 22.8005,
+          "p90": 163.2427,
+          "input": 2050430,
+          "cached": 1761031,
+          "cache": 0.8588593612071614,
+          "output": 100034,
+          "calls": 137,
+          "timeouts": 0,
+          "limit": 1,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7142857142857143,
+            0.7142857142857143,
+            0.5568513119533528
+          ]
+        }
+      },
+      "qwen38": {
+        "sastakode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 10,
+          "patches": 12,
+          "finishedPatches": 10,
+          "strict": 10,
+          "dissent": 2,
+          "score": 0.6931216931216931,
+          "bounds": [
+            0.6931216931216931,
+            0.693121693121693
+          ],
+          "usdUpper": 0.36855276859999997,
+          "upperPerPoint": 0.037980628825190835,
+          "usd": 0.36855276859999997,
+          "usdPerAttempt": 0.026325197757142853,
+          "usdPerPoint": 0.037980628825190835,
+          "p50": 14.6775,
+          "p90": 62.137400000000035,
+          "input": 1462605,
+          "cached": 1258566,
+          "cache": 0.8604961695057791,
+          "output": 80905,
+          "calls": 167,
+          "timeouts": 0,
+          "limit": 2,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.6984126984126985,
+            0.7142857142857143,
+            0.6825396825396826
+          ]
+        },
+        "opencode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 11,
+          "patches": 11,
+          "finishedPatches": 11,
+          "strict": 11,
+          "dissent": 4,
+          "score": 0.7268293560810567,
+          "bounds": [
+            0.7268293560810567,
+            0.7268293560810568
+          ],
+          "usdUpper": 0.5164365077399999,
+          "upperPerPoint": 0.050752383173299824,
+          "usd": 0.5164365077399999,
+          "usdPerAttempt": 0.036888321981428565,
+          "usdPerPoint": 0.050752383173299824,
+          "p50": 23.704500000000003,
+          "p90": 40.8273,
+          "input": 2487422,
+          "cached": 2205458,
+          "cache": 0.8866440837139817,
+          "output": 91580,
+          "calls": 145,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7303206997084548,
+            0.7857142857142857,
+            0.7086167800453514
+          ]
+        }
+      },
+      "inkling": {
+        "opencode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 10,
+          "patches": 14,
+          "finishedPatches": 10,
+          "strict": 10,
+          "dissent": 2,
+          "score": 0.6754850088183421,
+          "bounds": [
+            0.6754850088183421,
+            0.6754850088183423
+          ],
+          "usdUpper": 0.10005694773,
+          "upperPerPoint": 0.010580434420535249,
+          "usd": 0.10005694773,
+          "usdPerAttempt": 0.007146924837857143,
+          "usdPerPoint": 0.010580434420535249,
+          "p50": 13.016,
+          "p90": 35.136300000000006,
+          "input": 2654564,
+          "cached": 1839552,
+          "cache": 0.6929770764615206,
+          "output": 38269,
+          "calls": 184,
+          "timeouts": 0,
+          "limit": 4,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.6984126984126985,
+            0.6746031746031746,
+            0.6825396825396826
+          ]
+        },
+        "sastakode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 10,
+          "patches": 14,
+          "finishedPatches": 10,
+          "strict": 8,
+          "dissent": 4,
+          "score": 0.5308641975308642,
+          "bounds": [
+            0.5308641975308642,
+            0.5308641975308641
+          ],
+          "usdUpper": 0.0610734912,
+          "upperPerPoint": 0.008217529546843854,
+          "usd": 0.0610734912,
+          "usdPerAttempt": 0.004362392228571429,
+          "usdPerPoint": 0.008217529546843854,
+          "p50": 13.41,
+          "p90": 38.55040000000001,
+          "input": 1551172,
+          "cached": 1091328,
+          "cache": 0.7035506056065994,
+          "output": 40959,
+          "calls": 204,
+          "timeouts": 0,
+          "limit": 4,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.5714285714285714,
+            0.634920634920635,
+            0.46825396825396826
+          ]
+        }
+      },
+      "flash": {
+        "sastakode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 14,
+          "patches": 14,
+          "finishedPatches": 14,
+          "strict": 10,
+          "dissent": 4,
+          "score": 0.8162185509124285,
+          "bounds": [
+            0.8162185509124285,
+            0.8162185509124283
+          ],
+          "usdUpper": 0.07369943842,
+          "upperPerPoint": 0.00644955397735547,
+          "usd": 0.07369943842,
+          "usdPerAttempt": 0.005264245601428572,
+          "usdPerPoint": 0.00644955397735547,
+          "p50": 13.6515,
+          "p90": 48.54260000000002,
+          "input": 1344053,
+          "cached": 1213696,
+          "cache": 0.903012009199042,
+          "output": 74390,
+          "calls": 159,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.8832199546485261,
+            0.8393262066731454,
+            0.8080660835762876
+          ]
+        },
+        "opencode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 14,
+          "patches": 14,
+          "finishedPatches": 14,
+          "strict": 10,
+          "dissent": 6,
+          "score": 0.771101033005795,
+          "bounds": [
+            0.771101033005795,
+            0.771101033005795
+          ],
+          "usdUpper": 0.0763289699,
+          "upperPerPoint": 0.007070499253929096,
+          "usd": 0.0763289699,
+          "usdPerAttempt": 0.0054520692785714284,
+          "usdPerPoint": 0.007070499253929096,
+          "p50": 7.9585,
+          "p90": 34.802400000000006,
+          "input": 1402433,
+          "cached": 1194496,
+          "cache": 0.8517312413498541,
+          "output": 42879,
+          "calls": 101,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.8514739229024944,
+            0.8799805636540331,
+            0.6877227081308713
+          ]
+        }
+      }
+    },
+    "provider": {
+      "Vercel": {
+        "sastakode": {
+          "n": 28,
+          "missing": 0,
+          "normal": 24,
+          "patches": 27,
+          "finishedPatches": 24,
+          "strict": 20,
+          "dissent": 9,
+          "score": 0.7115772234819854,
+          "bounds": [
+            0.7115772234819854,
+            0.7115772234819856
+          ],
+          "usdUpper": 0.37770644999999997,
+          "upperPerPoint": 0.018957206085686462,
+          "usd": 0.37770644999999997,
+          "usdPerAttempt": 0.01348951607142857,
+          "usdPerPoint": 0.018957206085686462,
+          "p50": 16.811500000000002,
+          "p90": 53.054,
+          "input": 2742125,
+          "cached": 2273472,
+          "cache": 0.8290913069243744,
+          "output": 121467,
+          "calls": 343,
+          "timeouts": 0,
+          "limit": 3,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7742954324586978,
+            0.7772918691286038,
+            0.658568189180434
+          ]
+        },
+        "opencode": {
+          "n": 28,
+          "missing": 0,
+          "normal": 22,
+          "patches": 25,
+          "finishedPatches": 22,
+          "strict": 20,
+          "dissent": 7,
+          "score": 0.6911420652917252,
+          "bounds": [
+            0.6911420652917252,
+            0.6911420652917251
+          ],
+          "usdUpper": 0.562002278,
+          "upperPerPoint": 0.029041076989141757,
+          "usd": 0.562002278,
+          "usdPerAttempt": 0.02007150992857143,
+          "usdPerPoint": 0.029041076989141757,
+          "p50": 13.901,
+          "p90": 91.7001,
+          "input": 4865757,
+          "cached": 4101312,
+          "cache": 0.842892894158093,
+          "output": 161799,
+          "calls": 306,
+          "timeouts": 0,
+          "limit": 3,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.706997084548105,
+            0.7579365079365079,
+            0.6545999352121801
+          ]
+        }
+      },
+      "OpenRouter": {
+        "opencode": {
+          "n": 28,
+          "missing": 0,
+          "normal": 23,
+          "patches": 24,
+          "finishedPatches": 23,
+          "strict": 21,
+          "dissent": 8,
+          "score": 0.7177230680632042,
+          "bounds": [
+            0.7177230680632042,
+            0.7177230680632043
+          ],
+          "usdUpper": 0.18874773126,
+          "upperPerPoint": 0.009392188578156765,
+          "usd": 0.18874773126,
+          "usdPerAttempt": 0.006740990402142857,
+          "usdPerPoint": 0.009392188578156765,
+          "p50": 17.744500000000002,
+          "p90": 40.7437,
+          "input": 3729092,
+          "cached": 2899225,
+          "cache": 0.7774613766568377,
+          "output": 110963,
+          "calls": 261,
+          "timeouts": 0,
+          "limit": 2,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7902494331065759,
+            0.7693553611920959,
+            0.663265306122449
+          ]
+        },
+        "sastakode": {
+          "n": 28,
+          "missing": 0,
+          "normal": 24,
+          "patches": 27,
+          "finishedPatches": 24,
+          "strict": 19,
+          "dissent": 7,
+          "score": 0.7126210272468775,
+          "bounds": [
+            0.7126210272468775,
+            0.7126210272468774
+          ],
+          "usdUpper": 0.15561791388000001,
+          "upperPerPoint": 0.007799071913501106,
+          "usd": 0.15561791388000001,
+          "usdPerAttempt": 0.005557782638571429,
+          "usdPerPoint": 0.007799071913501106,
+          "p50": 15.252,
+          "p90": 80.24120000000002,
+          "input": 2630056,
+          "cached": 2130694,
+          "cache": 0.810132559915074,
+          "output": 122989,
+          "calls": 339,
+          "timeouts": 0,
+          "limit": 3,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7148526077097506,
+            0.7772918691286038,
+            0.7131519274376418
+          ]
+        }
+      }
+    },
+    "repeat": {
+      "1": {
+        "sastakode": {
+          "n": 56,
+          "missing": 0,
+          "normal": 48,
+          "patches": 54,
+          "finishedPatches": 48,
+          "strict": 39,
+          "dissent": 16,
+          "score": 0.7120991253644314,
+          "bounds": [
+            0.7120991253644314,
+            0.7120991253644314
+          ],
+          "usdUpper": 0.53332436388,
+          "upperPerPoint": 0.013374050066591607,
+          "usd": 0.53332436388,
+          "usdPerAttempt": 0.009523649355,
+          "usdPerPoint": 0.013374050066591607,
+          "p50": 15.714500000000001,
+          "p90": 57.2565,
+          "input": 5372181,
+          "cached": 4404166,
+          "cache": 0.8198096825106972,
+          "output": 244456,
+          "calls": 682,
+          "timeouts": 0,
+          "limit": 6,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7445740200842241,
+            0.7772918691286038,
+            0.6858600583090378
+          ]
+        },
+        "opencode": {
+          "n": 56,
+          "missing": 0,
+          "normal": 45,
+          "patches": 49,
+          "finishedPatches": 45,
+          "strict": 41,
+          "dissent": 15,
+          "score": 0.7044325666774647,
+          "bounds": [
+            0.7044325666774647,
+            0.7044325666774647
+          ],
+          "usdUpper": 0.75075000926,
+          "upperPerPoint": 0.019031275383233952,
+          "usd": 0.75075000926,
+          "usdPerAttempt": 0.013406250165357143,
+          "usdPerPoint": 0.019031275383233952,
+          "p50": 17.744500000000002,
+          "p90": 82.3925,
+          "input": 8594849,
+          "cached": 7000537,
+          "cache": 0.814503780112949,
+          "output": 272762,
+          "calls": 567,
+          "timeouts": 0,
+          "limit": 5,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7486232588273405,
+            0.7636459345643019,
+            0.6589326206673146
+          ]
+        }
+      }
+    }
+  },
+  "environment": {
+    "main": {
+      "opencode": {
+        "n": 14,
+        "missing": 0,
+        "normal": 11,
+        "patches": 14,
+        "finishedPatches": 11,
+        "strict": 8,
+        "dissent": 10,
+        "score": 0.5379188712522046,
+        "bounds": [
+          0.5379188712522046,
+          0.5379188712522046
+        ],
+        "usdUpper": 0.14287817334,
+        "upperPerPoint": 0.018972347607442624,
+        "usd": 0.14287817334,
+        "usdPerAttempt": 0.01020558381,
+        "usdPerPoint": 0.018972347607442624,
+        "p50": 17.666,
+        "p90": 79.11020000000002,
+        "input": 4823116,
+        "cached": 4392320,
+        "cache": 0.9106809788526753,
+        "output": 54712,
+        "calls": 171,
+        "timeouts": 0,
+        "limit": 3,
+        "execN": 6,
+        "execPass": 2,
+        "rawPass": 5,
+        "judges": [
+          0.5888888888888889,
+          0.5023809523809524,
+          0.6666666666666667
+        ]
+      },
+      "sastakode": {
+        "n": 14,
+        "missing": 0,
+        "normal": 10,
+        "patches": 14,
+        "finishedPatches": 10,
+        "strict": 7,
+        "dissent": 10,
+        "score": 0.4790123456790124,
+        "bounds": [
+          0.4790123456790124,
+          0.4790123456790124
+        ],
+        "usdUpper": 0.09320665458,
+        "upperPerPoint": 0.013898635900184093,
+        "usd": 0.09320665458,
+        "usdPerAttempt": 0.006657618184285715,
+        "usdPerPoint": 0.013898635900184093,
+        "p50": 31.755,
+        "p90": 233.31740000000022,
+        "input": 2935610,
+        "cached": 2687872,
+        "cache": 0.9156093622790493,
+        "output": 57241,
+        "calls": 199,
+        "timeouts": 2,
+        "limit": 2,
+        "execN": 6,
+        "execPass": 4,
+        "rawPass": 6,
+        "judges": [
+          0.5396825396825397,
+          0.3738095238095238,
+          0.6682539682539683
+        ]
+      }
+    },
+    "effect": {
+      "savingsBounds": [
+        26.742666812978776,
+        26.742666812978776
+      ],
+      "pairs": 14,
+      "clusters": 7,
+      "delta": -5.890652557319217,
+      "deltaCI": [
+        -28.924162257495592,
+        13.17460317460318
+      ],
+      "saving": 26.742666812978765,
+      "savingCI": [
+        -21.441945898774726,
+        52.50497009176743
+      ],
+      "cheaper": 12,
+      "faster": 9,
+      "better": 3,
+      "worse": 6
+    },
+    "original": {
+      "opencode": {
+        "n": 14,
+        "missing": 0,
+        "normal": 13,
+        "patches": 14,
+        "finishedPatches": 13,
+        "strict": 11,
+        "dissent": 13,
+        "score": 0.6694885361552029,
+        "bounds": [
+          0.6694885361552029,
+          0.6694885361552027
+        ],
+        "usdUpper": 0.13462636374800002,
+        "upperPerPoint": 0.014363455563208644,
+        "usd": 0.13462636374800002,
+        "usdPerAttempt": 0.009616168839142859,
+        "usdPerPoint": 0.014363455563208644,
+        "p50": 11.474,
+        "p90": 40.21910000000002,
+        "input": 3777048,
+        "cached": 3373312,
+        "cache": 0.8931080568740456,
+        "output": 50768,
+        "calls": 151,
+        "timeouts": 0,
+        "limit": 1,
+        "execN": 6,
+        "execPass": 5,
+        "rawPass": 6,
+        "judges": [
+          0.7333333333333334,
+          0.5944444444444444,
+          0.8571428571428571
+        ]
+      },
+      "sastakode": {
+        "n": 14,
+        "missing": 0,
+        "normal": 9,
+        "patches": 14,
+        "finishedPatches": 9,
+        "strict": 8,
+        "dissent": 9,
+        "score": 0.44109347442680774,
+        "bounds": [
+          0.44109347442680774,
+          0.44109347442680785
+        ],
+        "usdUpper": 0.12155108566,
+        "upperPerPoint": 0.019683402515913634,
+        "usd": 0.12155108566,
+        "usdPerAttempt": 0.008682220404285715,
+        "usdPerPoint": 0.019683402515913634,
+        "p50": 26.4775,
+        "p90": 230.30730000000023,
+        "input": 3062551,
+        "cached": 2744448,
+        "cache": 0.8961313623838427,
+        "output": 71422,
+        "calls": 205,
+        "timeouts": 2,
+        "limit": 3,
+        "execN": 6,
+        "execPass": 2,
+        "rawPass": 5,
+        "judges": [
+          0.5238095238095238,
+          0.3515873015873016,
+          0.5714285714285714
+        ]
+      }
+    },
+    "task": {
+      "datadog-lambda-python": {
+        "opencode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 2,
+          "patches": 2,
+          "finishedPatches": 2,
+          "strict": 1,
+          "dissent": 2,
+          "score": 0.3888888888888889,
+          "bounds": [
+            0.3888888888888889,
+            0.38888888888888884
+          ],
+          "usdUpper": 0.0264498055,
+          "upperPerPoint": 0.03400689278571428,
+          "usd": 0.0264498055,
+          "usdPerAttempt": 0.01322490275,
+          "usdPerPoint": 0.03400689278571428,
+          "p50": 124.3185,
+          "p90": 180.45170000000002,
+          "input": 658998,
+          "cached": 604160,
+          "cache": 0.9167857869067888,
+          "output": 14861,
+          "calls": 27,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 2,
+          "execPass": 1,
+          "rawPass": 1,
+          "judges": [
+            0.33333333333333337,
+            0.5555555555555556,
+            0.5
+          ]
+        },
+        "sastakode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 2,
+          "patches": 2,
+          "finishedPatches": 2,
+          "strict": 0,
+          "dissent": 2,
+          "score": 0.5802469135802469,
+          "bounds": [
+            0.5802469135802469,
+            0.5802469135802468
+          ],
+          "usdUpper": 0.017807407520000002,
+          "upperPerPoint": 0.015344680948085108,
+          "usd": 0.017807407520000002,
+          "usdPerAttempt": 0.008903703760000001,
+          "usdPerPoint": 0.015344680948085108,
+          "p50": 68.334,
+          "p90": 75.81479999999999,
+          "input": 445645,
+          "cached": 401664,
+          "cache": 0.9013093381503214,
+          "output": 14451,
+          "calls": 35,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 2,
+          "execPass": 2,
+          "rawPass": 2,
+          "judges": [
+            0.4444444444444445,
+            0.5555555555555556,
+            1.0
+          ]
+        }
+      },
+      "sentry-product-trial-banner": {
+        "sastakode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 1,
+          "patches": 2,
+          "finishedPatches": 1,
+          "strict": 1,
+          "dissent": 1,
+          "score": 0.43333333333333335,
+          "bounds": [
+            0.43333333333333335,
+            0.43333333333333335
+          ],
+          "usdUpper": 0.02258211316,
+          "upperPerPoint": 0.026056284415384615,
+          "usd": 0.02258211316,
+          "usdPerAttempt": 0.01129105658,
+          "usdPerPoint": 0.026056284415384615,
+          "p50": 42.5355,
+          "p90": 55.403099999999995,
+          "input": 938654,
+          "cached": 875776,
+          "cache": 0.933012590368762,
+          "output": 9462,
+          "calls": 47,
+          "timeouts": 0,
+          "limit": 1,
+          "execN": 2,
+          "execPass": 1,
+          "rawPass": 2,
+          "judges": [
+            0.5,
+            0.35,
+            0.5
+          ]
+        },
+        "opencode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 1,
+          "patches": 2,
+          "finishedPatches": 1,
+          "strict": 1,
+          "dissent": 1,
+          "score": 0.3888888888888889,
+          "bounds": [
+            0.3888888888888889,
+            0.38888888888888884
+          ],
+          "usdUpper": 0.02721348152,
+          "upperPerPoint": 0.03498876195428571,
+          "usd": 0.02721348152,
+          "usdPerAttempt": 0.01360674076,
+          "usdPerPoint": 0.03498876195428571,
+          "p50": 47.221,
+          "p90": 52.5698,
+          "input": 1194682,
+          "cached": 1120896,
+          "cache": 0.9382379578833531,
+          "output": 9274,
+          "calls": 39,
+          "timeouts": 0,
+          "limit": 1,
+          "execN": 2,
+          "execPass": 1,
+          "rawPass": 2,
+          "judges": [
+            0.4,
+            0.35,
+            0.5
+          ]
+        }
+      },
+      "helix-db-cli-update-blocking": {
+        "sastakode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 0,
+          "patches": 2,
+          "finishedPatches": 0,
+          "strict": 0,
+          "dissent": 0,
+          "score": 0.0,
+          "bounds": [
+            0.0,
+            0.0
+          ],
+          "usdUpper": 0.00443431486,
+          "upperPerPoint": null,
+          "usd": 0.00443431486,
+          "usdPerAttempt": 0.00221715743,
+          "usdPerPoint": null,
+          "p50": 300.01800000000003,
+          "p90": 300.0188,
+          "input": 93768,
+          "cached": 83072,
+          "cache": 0.8859312345363024,
+          "output": 4019,
+          "calls": 22,
+          "timeouts": 2,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "opencode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 2,
+          "patches": 2,
+          "finishedPatches": 2,
+          "strict": 0,
+          "dissent": 2,
+          "score": 0.654320987654321,
+          "bounds": [
+            0.654320987654321,
+            0.654320987654321
+          ],
+          "usdUpper": 0.00935171336,
+          "upperPerPoint": 0.007146120586415094,
+          "usd": 0.00935171336,
+          "usdPerAttempt": 0.00467585668,
+          "usdPerPoint": 0.007146120586415094,
+          "p50": 11.013,
+          "p90": 12.972999999999999,
+          "input": 155456,
+          "cached": 114432,
+          "cache": 0.736105393165912,
+          "output": 2045,
+          "calls": 11,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7222222222222223,
+            0.7777777777777778,
+            0.6666666666666667
+          ]
+        }
+      },
+      "sst-opencode-session-rename": {
+        "sastakode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 2,
+          "patches": 2,
+          "finishedPatches": 2,
+          "strict": 1,
+          "dissent": 2,
+          "score": 0.4814814814814815,
+          "bounds": [
+            0.4814814814814815,
+            0.4814814814814814
+          ],
+          "usdUpper": 0.006893645679999999,
+          "upperPerPoint": 0.007158785898461538,
+          "usd": 0.006893645679999999,
+          "usdPerAttempt": 0.0034468228399999997,
+          "usdPerPoint": 0.007158785898461538,
+          "p50": 13.3245,
+          "p90": 16.7649,
+          "input": 186640,
+          "cached": 162560,
+          "cache": 0.8709815687955422,
+          "output": 4730,
+          "calls": 25,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.5555555555555556,
+            0.33333333333333337,
+            0.7777777777777778
+          ]
+        },
+        "opencode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 2,
+          "patches": 2,
+          "finishedPatches": 2,
+          "strict": 2,
+          "dissent": 2,
+          "score": 0.7037037037037037,
+          "bounds": [
+            0.7037037037037037,
+            0.7037037037037037
+          ],
+          "usdUpper": 0.010412400399999999,
+          "upperPerPoint": 0.0073982844947368415,
+          "usd": 0.010412400399999999,
+          "usdPerAttempt": 0.0052062001999999994,
+          "usdPerPoint": 0.0073982844947368415,
+          "p50": 16.3475,
+          "p90": 19.8391,
+          "input": 252654,
+          "cached": 220928,
+          "cache": 0.8744290610874952,
+          "output": 3891,
+          "calls": 20,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7777777777777778,
+            0.5555555555555556,
+            1.0
+          ]
+        }
+      },
+      "helix-db-cli-update": {
+        "sastakode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 2,
+          "patches": 2,
+          "finishedPatches": 2,
+          "strict": 2,
+          "dissent": 2,
+          "score": 0.8271604938271605,
+          "bounds": [
+            0.8271604938271605,
+            0.8271604938271606
+          ],
+          "usdUpper": 0.00607331288,
+          "upperPerPoint": 0.0036711816662686565,
+          "usd": 0.00607331288,
+          "usdPerAttempt": 0.00303665644,
+          "usdPerPoint": 0.0036711816662686565,
+          "p50": 16.024,
+          "p90": 21.1832,
+          "input": 75311,
+          "cached": 56832,
+          "cache": 0.7546307976258448,
+          "output": 5294,
+          "calls": 15,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.7777777777777778,
+            0.8333333333333334,
+            1.0
+          ]
+        },
+        "opencode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 2,
+          "patches": 2,
+          "finishedPatches": 2,
+          "strict": 2,
+          "dissent": 1,
+          "score": 0.8765432098765432,
+          "bounds": [
+            0.8765432098765432,
+            0.8765432098765431
+          ],
+          "usdUpper": 0.00959156692,
+          "upperPerPoint": 0.00547124591915493,
+          "usd": 0.00959156692,
+          "usdPerAttempt": 0.00479578346,
+          "usdPerPoint": 0.00547124591915493,
+          "p50": 12.3225,
+          "p90": 14.160499999999999,
+          "input": 187658,
+          "cached": 153856,
+          "cache": 0.8198744524613926,
+          "output": 4274,
+          "calls": 14,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            0.8888888888888888,
+            0.8333333333333334,
+            1.0
+          ]
+        }
+      },
+      "sst-opencode-formatting": {
+        "sastakode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 2,
+          "patches": 2,
+          "finishedPatches": 2,
+          "strict": 2,
+          "dissent": 2,
+          "score": 0.7530864197530864,
+          "bounds": [
+            0.7530864197530864,
+            0.7530864197530864
+          ],
+          "usdUpper": 0.0034162456000000003,
+          "upperPerPoint": 0.002268163062295082,
+          "usd": 0.0034162456000000003,
+          "usdPerAttempt": 0.0017081228000000001,
+          "usdPerPoint": 0.002268163062295082,
+          "p50": 7.2895,
+          "p90": 9.7715,
+          "input": 53663,
+          "cached": 39936,
+          "cache": 0.7441999142798577,
+          "output": 1780,
+          "calls": 12,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            1.0,
+            0.4444444444444445,
+            1.0
+          ]
+        },
+        "opencode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 2,
+          "patches": 2,
+          "finishedPatches": 2,
+          "strict": 2,
+          "dissent": 2,
+          "score": 0.7530864197530864,
+          "bounds": [
+            0.7530864197530864,
+            0.7530864197530864
+          ],
+          "usdUpper": 0.00674434316,
+          "upperPerPoint": 0.0044778016062295084,
+          "usd": 0.00674434316,
+          "usdPerAttempt": 0.00337217158,
+          "usdPerPoint": 0.0044778016062295084,
+          "p50": 9.1415,
+          "p90": 10.8691,
+          "input": 119282,
+          "cached": 88832,
+          "cache": 0.7447225901644842,
+          "output": 1449,
+          "calls": 12,
+          "timeouts": 0,
+          "limit": 0,
+          "execN": 0,
+          "execPass": 0,
+          "rawPass": 0,
+          "judges": [
+            1.0,
+            0.4444444444444445,
+            1.0
+          ]
+        }
+      },
+      "sentry-uptime-detector": {
+        "sastakode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 1,
+          "patches": 2,
+          "finishedPatches": 1,
+          "strict": 1,
+          "dissent": 1,
+          "score": 0.2777777777777778,
+          "bounds": [
+            0.2777777777777778,
+            0.2777777777777777
+          ],
+          "usdUpper": 0.03199961488,
+          "upperPerPoint": 0.05759930678399999,
+          "usd": 0.03199961488,
+          "usdPerAttempt": 0.01599980744,
+          "usdPerPoint": 0.05759930678399999,
+          "p50": 38.703,
+          "p90": 40.0182,
+          "input": 1141929,
+          "cached": 1068032,
+          "cache": 0.9352875704181258,
+          "output": 17505,
+          "calls": 43,
+          "timeouts": 0,
+          "limit": 1,
+          "execN": 2,
+          "execPass": 1,
+          "rawPass": 2,
+          "judges": [
+            0.5,
+            0.1,
+            0.4
+          ]
+        },
+        "opencode": {
+          "n": 2,
+          "missing": 0,
+          "normal": 0,
+          "patches": 2,
+          "finishedPatches": 0,
+          "strict": 0,
+          "dissent": 0,
+          "score": 0.0,
+          "bounds": [
+            0.0,
+            0.0
+          ],
+          "usdUpper": 0.05311486248,
+          "upperPerPoint": null,
+          "usd": 0.05311486248,
+          "usdPerAttempt": 0.02655743124,
+          "usdPerPoint": null,
+          "p50": 76.957,
+          "p90": 81.2634,
+          "input": 2254386,
+          "cached": 2089216,
+          "cache": 0.9267339311014174,
+          "output": 18918,
+          "calls": 48,
+          "timeouts": 0,
+          "limit": 2,
+          "execN": 2,
+          "execPass": 0,
+          "rawPass": 2,
+          "judges": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "model": {
+      "flash": {
+        "opencode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 11,
+          "patches": 14,
+          "finishedPatches": 11,
+          "strict": 8,
+          "dissent": 10,
+          "score": 0.5379188712522046,
+          "bounds": [
+            0.5379188712522046,
+            0.5379188712522046
+          ],
+          "usdUpper": 0.14287817334,
+          "upperPerPoint": 0.018972347607442624,
+          "usd": 0.14287817334,
+          "usdPerAttempt": 0.01020558381,
+          "usdPerPoint": 0.018972347607442624,
+          "p50": 17.666,
+          "p90": 79.11020000000002,
+          "input": 4823116,
+          "cached": 4392320,
+          "cache": 0.9106809788526753,
+          "output": 54712,
+          "calls": 171,
+          "timeouts": 0,
+          "limit": 3,
+          "execN": 6,
+          "execPass": 2,
+          "rawPass": 5,
+          "judges": [
+            0.5888888888888889,
+            0.5023809523809524,
+            0.6666666666666667
+          ]
+        },
+        "sastakode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 10,
+          "patches": 14,
+          "finishedPatches": 10,
+          "strict": 7,
+          "dissent": 10,
+          "score": 0.4790123456790124,
+          "bounds": [
+            0.4790123456790124,
+            0.4790123456790124
+          ],
+          "usdUpper": 0.09320665458,
+          "upperPerPoint": 0.013898635900184093,
+          "usd": 0.09320665458,
+          "usdPerAttempt": 0.006657618184285715,
+          "usdPerPoint": 0.013898635900184093,
+          "p50": 31.755,
+          "p90": 233.31740000000022,
+          "input": 2935610,
+          "cached": 2687872,
+          "cache": 0.9156093622790493,
+          "output": 57241,
+          "calls": 199,
+          "timeouts": 2,
+          "limit": 2,
+          "execN": 6,
+          "execPass": 4,
+          "rawPass": 6,
+          "judges": [
+            0.5396825396825397,
+            0.3738095238095238,
+            0.6682539682539683
+          ]
+        }
+      }
+    },
+    "provider": {
+      "OpenRouter": {
+        "opencode": {
+          "n": 7,
+          "missing": 0,
+          "normal": 6,
+          "patches": 7,
+          "finishedPatches": 6,
+          "strict": 5,
+          "dissent": 5,
+          "score": 0.6455026455026456,
+          "bounds": [
+            0.6455026455026456,
+            0.6455026455026456
+          ],
+          "usdUpper": 0.03813130133999999,
+          "upperPerPoint": 0.008438894558852456,
+          "usd": 0.03813130133999999,
+          "usdPerAttempt": 0.005447328762857142,
+          "usdPerPoint": 0.008438894558852456,
+          "p50": 20.712,
+          "p90": 65.4272,
+          "input": 2246874,
+          "cached": 1994624,
+          "cache": 0.8877329124819638,
+          "output": 26046,
+          "calls": 77,
+          "timeouts": 0,
+          "limit": 1,
+          "execN": 3,
+          "execPass": 2,
+          "rawPass": 3,
+          "judges": [
+            0.6698412698412699,
+            0.6238095238095239,
+            0.7936507936507936
+          ]
+        },
+        "sastakode": {
+          "n": 7,
+          "missing": 0,
+          "normal": 6,
+          "patches": 7,
+          "finishedPatches": 6,
+          "strict": 5,
+          "dissent": 6,
+          "score": 0.6158730158730158,
+          "bounds": [
+            0.6158730158730158,
+            0.6158730158730157
+          ],
+          "usdUpper": 0.02297309058,
+          "upperPerPoint": 0.0053288096706185575,
+          "usd": 0.02297309058,
+          "usdPerAttempt": 0.003281870082857143,
+          "usdPerPoint": 0.0053288096706185575,
+          "p50": 40.347,
+          "p90": 155.3966000000001,
+          "input": 1409729,
+          "cached": 1256320,
+          "cache": 0.8911783754182542,
+          "output": 30646,
+          "calls": 99,
+          "timeouts": 1,
+          "limit": 0,
+          "execN": 3,
+          "execPass": 3,
+          "rawPass": 3,
+          "judges": [
+            0.7142857142857143,
+            0.4777777777777778,
+            0.8285714285714285
+          ]
+        }
+      },
+      "Vercel": {
+        "opencode": {
+          "n": 7,
+          "missing": 0,
+          "normal": 5,
+          "patches": 7,
+          "finishedPatches": 5,
+          "strict": 3,
+          "dissent": 5,
+          "score": 0.4303350970017637,
+          "bounds": [
+            0.4303350970017637,
+            0.43033509700176353
+          ],
+          "usdUpper": 0.10474687199999999,
+          "upperPerPoint": 0.03477252718032787,
+          "usd": 0.10474687199999999,
+          "usdPerAttempt": 0.014963838857142855,
+          "usdPerPoint": 0.03477252718032787,
+          "p50": 11.983,
+          "p90": 120.73840000000004,
+          "input": 2576242,
+          "cached": 2397696,
+          "cache": 0.9306951753756052,
+          "output": 28666,
+          "calls": 94,
+          "timeouts": 0,
+          "limit": 2,
+          "execN": 3,
+          "execPass": 0,
+          "rawPass": 2,
+          "judges": [
+            0.507936507936508,
+            0.380952380952381,
+            0.5396825396825397
+          ]
+        },
+        "sastakode": {
+          "n": 7,
+          "missing": 0,
+          "normal": 4,
+          "patches": 7,
+          "finishedPatches": 4,
+          "strict": 2,
+          "dissent": 4,
+          "score": 0.3421516754850088,
+          "bounds": [
+            0.3421516754850088,
+            0.3421516754850088
+          ],
+          "usdUpper": 0.070233564,
+          "upperPerPoint": 0.02932432311340206,
+          "usd": 0.070233564,
+          "usdPerAttempt": 0.010033366285714286,
+          "usdPerPoint": 0.02932432311340206,
+          "p50": 26.451,
+          "p90": 166.61860000000007,
+          "input": 1525881,
+          "cached": 1431552,
+          "cache": 0.9381806313860649,
+          "output": 26595,
+          "calls": 100,
+          "timeouts": 1,
+          "limit": 2,
+          "execN": 3,
+          "execPass": 1,
+          "rawPass": 3,
+          "judges": [
+            0.36507936507936506,
+            0.2698412698412699,
+            0.5079365079365079
+          ]
+        }
+      }
+    },
+    "repeat": {
+      "1": {
+        "opencode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 11,
+          "patches": 14,
+          "finishedPatches": 11,
+          "strict": 8,
+          "dissent": 10,
+          "score": 0.5379188712522046,
+          "bounds": [
+            0.5379188712522046,
+            0.5379188712522046
+          ],
+          "usdUpper": 0.14287817334,
+          "upperPerPoint": 0.018972347607442624,
+          "usd": 0.14287817334,
+          "usdPerAttempt": 0.01020558381,
+          "usdPerPoint": 0.018972347607442624,
+          "p50": 17.666,
+          "p90": 79.11020000000002,
+          "input": 4823116,
+          "cached": 4392320,
+          "cache": 0.9106809788526753,
+          "output": 54712,
+          "calls": 171,
+          "timeouts": 0,
+          "limit": 3,
+          "execN": 6,
+          "execPass": 2,
+          "rawPass": 5,
+          "judges": [
+            0.5888888888888889,
+            0.5023809523809524,
+            0.6666666666666667
+          ]
+        },
+        "sastakode": {
+          "n": 14,
+          "missing": 0,
+          "normal": 10,
+          "patches": 14,
+          "finishedPatches": 10,
+          "strict": 7,
+          "dissent": 10,
+          "score": 0.4790123456790124,
+          "bounds": [
+            0.4790123456790124,
+            0.4790123456790124
+          ],
+          "usdUpper": 0.09320665458,
+          "upperPerPoint": 0.013898635900184093,
+          "usd": 0.09320665458,
+          "usdPerAttempt": 0.006657618184285715,
+          "usdPerPoint": 0.013898635900184093,
+          "p50": 31.755,
+          "p90": 233.31740000000022,
+          "input": 2935610,
+          "cached": 2687872,
+          "cache": 0.9156093622790493,
+          "output": 57241,
+          "calls": 199,
+          "timeouts": 2,
+          "limit": 2,
+          "execN": 6,
+          "execPass": 4,
+          "rawPass": 6,
+          "judges": [
+            0.5396825396825397,
+            0.3738095238095238,
+            0.6682539682539683
+          ]
+        }
+      }
+    }
+  }
+}

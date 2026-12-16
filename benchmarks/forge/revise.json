@@ -1,0 +1,38 @@
+[
+  {
+    "agent": "sastakode",
+    "modelId": "thinkingmachines/inkling-2-mini",
+    "provider": "OpenRouter",
+    "stage": "revise",
+    "task": "engine",
+    "alias": "inkling",
+    "repo": "local/sastakode",
+    "pair": "revise-runway",
+    "repeat": 1,
+    "promptSha256": "cb759cde4144b8e83bacc0e94f37c4a4bdbdf3cbe838e4a6820385c3e8fe5575"
+  },
+  {
+    "agent": "sastakode",
+    "modelId": "thinkingmachines/inkling-2-mini",
+    "provider": "OpenRouter",
+    "stage": "revise",
+    "task": "engine",
+    "alias": "inkling",
+    "repo": "local/sastakode",
+    "pair": "revise-checks",
+    "repeat": 1,
+    "promptSha256": "5bafbf8a0631159ab8b561946a63f260a3d7fd7a29295888e7ea437bbae5c249"
+  },
+  {
+    "agent": "sastakode",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": "Vercel",
+    "stage": "revise",
+    "task": "engine",
+    "alias": "flash",
+    "repo": "local/sastakode",
+    "pair": "revise-profile",
+    "repeat": 1,
+    "promptSha256": "8ec326eb447f3ec734353041dbd541098a5c04933875b246f37ca409dd343e38"
+  }
+]

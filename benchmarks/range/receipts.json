@@ -1,0 +1,20 @@
+[
+  {
+    "id": "2130f765-c884-4a19-b480-2088f4df897b",
+    "pair": "django__django-15062-1",
+    "agent": "opencode",
+    "provider": "Vercel",
+    "held": 0.18616739999999998,
+    "status": 200,
+    "billed": 0.0003732
+  },
+  {
+    "id": "bc16ba8c-cdb4-4715-a61b-ee4dfe8d50ac",
+    "pair": "sympy__sympy-17194-1",
+    "agent": "opencode",
+    "provider": "Vercel",
+    "held": 0.15,
+    "status": 200,
+    "billed": 0.00177735
+  }
+]

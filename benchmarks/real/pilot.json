@@ -1,0 +1,128 @@
+{
+  "sastakode": {
+    "episodes": 168,
+    "per100Attempts": 1.5,
+    "per100AttemptsByModel": {
+      "flash": 0.796,
+      "inkling": 0.707,
+      "qwen38": 4.084,
+      "qwen4": 0.414
+    },
+    "per100AttemptsByTask": {
+      "sentry-uptime-detector": 2.511,
+      "datadog-lambda-python": 2.558,
+      "helix-db-cli-update": 1.328,
+      "sentry-product-trial-banner": 1.766,
+      "sst-opencode-formatting": 0.497,
+      "helix-db-cli-update-blocking": 0.714,
+      "sst-opencode-session-rename": 1.128
+    },
+    "cohorts": {
+      "50": {
+        "meanPerPerson": 0.75,
+        "mean100People": 75.02,
+        "upper100People": 79.48,
+        "personP90": 0.946,
+        "pctOverFive": 0.0
+      },
+      "200": {
+        "meanPerPerson": 3.001,
+        "mean100People": 300.06,
+        "upper100People": 317.92,
+        "personP90": 3.408,
+        "pctOverFive": 0.0
+      },
+      "500": {
+        "meanPerPerson": 7.502,
+        "mean100People": 750.15,
+        "upper100People": 794.8,
+        "personP90": 8.118,
+        "pctOverFive": 100.0
+      }
+    }
+  },
+  "opencode": {
+    "episodes": 168,
+    "per100Attempts": 2.759,
+    "per100AttemptsByModel": {
+      "flash": 0.932,
+      "inkling": 1.152,
+      "qwen38": 8.093,
+      "qwen4": 0.858
+    },
+    "per100AttemptsByTask": {
+      "sentry-uptime-detector": 4.63,
+      "datadog-lambda-python": 4.117,
+      "helix-db-cli-update": 1.564,
+      "sentry-product-trial-banner": 3.73,
+      "sst-opencode-formatting": 1.239,
+      "helix-db-cli-update-blocking": 1.637,
+      "sst-opencode-session-rename": 2.395
+    },
+    "cohorts": {
+      "50": {
+        "meanPerPerson": 1.379,
+        "mean100People": 137.94,
+        "upper100People": 150.67,
+        "personP90": 1.787,
+        "pctOverFive": 0.0
+      },
+      "200": {
+        "meanPerPerson": 5.518,
+        "mean100People": 551.76,
+        "upper100People": 602.69,
+        "personP90": 6.336,
+        "pctOverFive": 80.2
+      },
+      "500": {
+        "meanPerPerson": 13.794,
+        "mean100People": 1379.41,
+        "upper100People": 1506.73,
+        "personP90": 15.076,
+        "pctOverFive": 100.0
+      }
+    }
+  },
+  "control": {
+    "episodes": 28,
+    "per100Attempts": 1.355,
+    "per100AttemptsByModel": {
+      "flash": 0.629,
+      "inkling": 0.792,
+      "qwen38": 3.711,
+      "qwen4": 0.286
+    },
+    "per100AttemptsByTask": {
+      "sentry-uptime-detector": 1.271,
+      "datadog-lambda-python": 1.24,
+      "helix-db-cli-update": 2.776,
+      "sst-opencode-formatting": 0.77,
+      "sentry-product-trial-banner": 2.057,
+      "sst-opencode-session-rename": 0.518,
+      "helix-db-cli-update-blocking": 0.85
+    },
+    "cohorts": {
+      "50": {
+        "meanPerPerson": 0.677,
+        "mean100People": 67.73,
+        "upper100People": 67.73,
+        "personP90": 0.862,
+        "pctOverFive": 0.0
+      },
+      "200": {
+        "meanPerPerson": 2.709,
+        "mean100People": 270.91,
+        "upper100People": 270.91,
+        "personP90": 3.065,
+        "pctOverFive": 0.0
+      },
+      "500": {
+        "meanPerPerson": 6.773,
+        "mean100People": 677.27,
+        "upper100People": 677.27,
+        "personP90": 7.335,
+        "pctOverFive": 100.0
+      }
+    }
+  }
+}

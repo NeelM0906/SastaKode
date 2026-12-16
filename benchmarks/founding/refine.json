@@ -1,0 +1,38 @@
+[
+  {
+    "agent": "sastakode",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": "OpenRouter",
+    "stage": "refine",
+    "task": "engine2",
+    "alias": "flash",
+    "repo": "local/sastakode",
+    "pair": "refine-client",
+    "repeat": 1,
+    "promptSha256": "6311c4c6c4f27b93db4120ebb52aca511227dd3e5505e23df6253e1eafe8bb5c"
+  },
+  {
+    "agent": "sastakode",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": "OpenRouter",
+    "stage": "refine",
+    "task": "engine2",
+    "alias": "flash",
+    "repo": "local/sastakode",
+    "pair": "refine-receipt",
+    "repeat": 1,
+    "promptSha256": "73e857aba3c70d959d95258c14d5f715cc28d68c9c8bc04f2747757037176c70"
+  },
+  {
+    "agent": "sastakode",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": "OpenRouter",
+    "stage": "refine",
+    "task": "engine2",
+    "alias": "flash",
+    "repo": "local/sastakode",
+    "pair": "refine-feedback",
+    "repeat": 1,
+    "promptSha256": "61ab3c929fbbfd17213b5ec35072b4ccb79d5f25c18a40f8674bdd3a93c08120"
+  }
+]

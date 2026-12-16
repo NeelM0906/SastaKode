@@ -1,0 +1,6 @@
+[
+ {"model":"alibaba/qwen3.8-27b","calls":18,"cost":0.0976767},
+ {"model":"thinkingmachines/inkling-2-mini","calls":22,"cost":0.010062675},
+ {"model":"deepseek/deepseek-v4.1-flash-1214","calls":8,"cost":0.006002188},
+ {"model":"alibaba/qwen4-35b-a3b","calls":4,"cost":0.002463072}
+]

@@ -1,0 +1,35 @@
+import { models, vercelModels } from './provider.js';
+import { lists, capacities } from './choices.js';
+
+// These profiles only describe how to use the local tools. They do not
+// select a different backend model, alter sampling or load weights.
+const profiles = {
+  flash:
+    'Batch independent reads. Use small exact edits, then verify the public behavior and the surrounding integration points. Avoid re-reading unchanged code.',
+  qwen4:
+    'Inspect the closest existing implementation. Make the smallest complete patch in the same style. Check each requested behavior against the diff, including defaults and compatibility. Keep explanations brief.',
+  qwen38:
+    'Work incrementally. Prefer a short targeted tool call over speculation. Read only the sections needed, edit promptly, then check the result. Keep each response compact and avoid repeating prior reasoning.',
+  inkling:
+    'Use list, search and read for navigation. Use edit for existing files and create only for new files. Shell is for authorized checks. If an operation is denied, respect it and use the information already available. Stop once verified.',
+};
+export function modelProfile(model, base) {
+  const family =
+    Object.keys(models).find((k) => model === models[k] || model === vercelModels[k]) ??
+    (['deepseek-flash', 'deepseek-v4-pro'].includes(model) ? 'flash' : undefined);
+  const limit =
+    lists[base]?.find((m) => m.id === model || m.alias === family)?.limit ??
+    (family
+      ? Object.values(lists)
+          .flat()
+          .find((m) => m.id === model)?.limit
+      : undefined);
+  // Leave headroom for responses. The serialized character budget is not
+  // a tokenizer and smaller / unknown models retain the prior upper bound.
+  const chars = limit
+    ? Math.min(1100000, Math.max(32000, Math.floor((limit - 16384) * 3.25)))
+    : family
+      ? 800000
+      : capacities.chars;
+  return { instruction: profiles[family] || '', chars, limit };
+}

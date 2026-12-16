@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "model": "flash",
+      "provider": "OpenRouter",
+      "calls": 1,
+      "input": 99,
+      "cached": 0,
+      "output": 276,
+      "cost": 0.00011409849,
+      "meanMs": 1587
+    },
+    {
+      "model": "qwen38",
+      "provider": "OpenRouter",
+      "calls": 1,
+      "input": 731,
+      "cached": 0,
+      "output": 1953,
+      "cost": 0.00523791675,
+      "meanMs": 24531
+    },
+    {
+      "model": "qwen4",
+      "provider": "OpenRouter",
+      "calls": 1,
+      "input": 143,
+      "cached": 0,
+      "output": 318,
+      "cost": 0.0001218294,
+      "meanMs": 2017
+    },
+    {
+      "model": "inkling",
+      "provider": "OpenRouter",
+      "calls": 1,
+      "input": 1102,
+      "cached": 0,
+      "output": 394,
+      "cost": 0.0001988415,
+      "meanMs": 2214
+    }
+  ],
+  "spent": 5674,
+  "held": 0
+}

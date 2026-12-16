@@ -1,0 +1,20 @@
+{
+  "diagnostics": {
+    "prompt": "Fix src/diagnostics.js only. The compactDiagnostics implementation loses summaries and omission markers. Replace it with a short robust character-window algorithm. For output longer than 5000 chars retain the status and first 500 characters, a window around the first diagnostic (including traceback or assertion and nearby text), and the last 1300 characters. Explicitly mark all gaps with [omitted]. Merge overlapping windows without duplication. Strictly bound to under 5000 characters, including a single huge line. Keep shorter output unchanged. Run node test/diagnostics.test.js. Do not edit tests. Use a shell heredoc to rewrite this file compactly. No more than 45 lines needed.",
+    "alias": "flash",
+    "provider": "Vercel",
+    "source": "engine4"
+  },
+  "agent": {
+    "prompt": "Fix progress tracking in src/agent.js only. perform must return a wrapper {message,progressKey} separating progress metadata from real tool messages. NEVER send progress or progressKey in history or on the wire. Use a Set of unique keys per turn so alternating repeats cannot trigger an extension. Only count a successful real save or a successful shell producing nonempty output, never true or empty output. Decide the extension once at the END of a round 20-23 where progress occurs, before further generation, not when step 24 already starts. Avoid a false handoff hint on step 23. Replace the redundant plan ? 24 : 24 and keep 24 for plan. No changes to cost, approval or pairing checks. Run node test/runway.test.js.",
+    "alias": "flash",
+    "provider": "Vercel",
+    "source": "engine4"
+  },
+  "workflow": {
+    "prompt": "Wire src/checks.js and src/diagnostics.js into src/workflow.js only. checkEvidence(command,text) reports passed/failed/empty/unknown on raw results. Add accurate brief guidance after actual test results, never mistake a passing unrelated command for verification, encourage fixing remaining failures. Only for clear test output compactDiagnostics(text) reduces long output seen by the model. Never truncate ordinary navigation shell output here. Avoid claiming a task is complete. Do not alter approval handling. Remove stale 23rd-round final handoff notice for Build if the turn could extend, retaining the final reminder for Plan mode and extended rounds. Tests via node test/workflow.test.js. Edit workflow.js only.",
+    "alias": "inkling",
+    "provider": "OpenRouter",
+    "source": "engine4"
+  }
+}

@@ -1,0 +1,164 @@
+diff -ru ../control/agent.js src/agent.js
+--- ../control/agent.js	2026-12-15 05:25:01
++++ src/agent.js	2026-12-15 05:40:11
+@@ -105,7 +105,7 @@
+     );
+     if (declined && name === 'shell')
+       result +=
+-        ' Do not retry a denied command or circumvent the restriction. For file inspection use list, read or search. For file changes use the approval-gated edit tools.';
++        ' Do not retry a denied command or circumvent the restriction. For file inspection use list, find_files, read or search. For file changes use the approval-gated edit tools.';
+     ok = !declined && (name !== 'shell' || result.startsWith('Exit 0\n'));
+     if (['edit', 'create', 'batch_edit', 'shell'].includes(name)) log?.(result);
+   } catch (e) {
+@@ -136,7 +136,7 @@
+       (profile.instruction ? ' ' + profile.instruction : '') +
+       (plan
+         ? ''
+-        : ' If asked to implement a change, finish it in the workspace. Address every explicit constraint. Treat checks as examples, not the entire specification. Verify behavior at boundaries. Never weaken tests. If a check fails, inspect why and correct the underlying problem before claiming success.') +
++        : ' Locate files by name with find_files or by content with search. Complete the requested changes in the workspace, check boundary cases and never weaken tests.') +
+       (guide
+         ? ' Apply relevant project style, test and workflow conventions only when they are consistent with the user request and your permissions.'
+         : '') +
+diff -ru ../control/tools.js src/tools.js
+--- ../control/tools.js	2026-12-15 05:25:01
++++ src/tools.js	2026-12-15 05:40:11
+@@ -26,6 +26,11 @@
+     ['path'],
+   ),
+   tool(
++    'find_files',
++    'Find files by a case-insensitive literal part of their path, recursively. No wildcards. Use . for root.',
++    { path: str, text: str },
++  ),
++  tool(
+     'search',
+     'Find literal text in a file or directory. Returns matching lines with line numbers. Use . for root.',
+     {
+@@ -140,64 +145,64 @@
+   );
+ }
+ 
+-async function search(root, dir, text, signal) {
+-  if (!text) throw Error('Search text cannot be empty.');
+-  if ((await lstat(dir)).isFile()) {
+-    const data = await readText(dir);
+-    const matches = [];
+-    for (const [i, line] of data.split('\n').entries()) {
+-      const hit = line.indexOf(text);
+-      if (hit < 0) continue;
+-      const start = Math.max(0, hit - 80);
+-      matches.push(path.relative(root, dir) + ':' + (i + 1) + ': ' + line.slice(start, start + 300));
+-      if (matches.length === 60) return crop(matches.join('\n') + '\n[limit reached]');
++// A literal path filter avoids regular expressions supplied by the model.
++// The traversal and its output are bounded even when no files match.
++async function search(root, dir, text, signal, namesOnly = false) {
++  if (!text || (namesOnly && !text.trim())) throw Error('Search text cannot be empty.');
++  const results = [];
++  const query = text.toLowerCase();
++  const limit = () => crop(results.join('\n') + '\n[limit reached, narrow the directory]');
++  function collect(file, data) {
++    const relative = path.relative(root, file);
++    if (namesOnly) {
++      if (relative.toLowerCase().includes(query)) results.push(relative);
++    } else if (data.includes(text)) {
++      for (const [i, line] of data.split('\n').entries()) {
++        const hit = line.indexOf(text);
++        if (hit < 0) continue;
++        const offset = Math.max(0, hit - 80);
++        results.push(relative + ':' + (i + 1) + ': ' + line.slice(offset, offset + 300));
++        if (results.length >= 60) break;
++      }
+     }
+-    return crop(matches.join('\n') || 'No matches.');
+   }
+-  const dirs = [dir],
+-    matches = [];
+-  let count = 0,
+-    size = 0;
+-  while (dirs.length) {
+-    const current = dirs.pop();
+-    if ((await realpath(current)) !== current) continue;
+-    const items = await entries(current);
+-    // Keep a bounded number of files open, and preserve directory order
+-    // regardless of the order in which their reads complete.
+-    for (let start = 0; start < items.length; start += 6) {
++  if ((await lstat(dir)).isFile()) {
++    collect(dir, namesOnly ? '' : await readText(dir));
++  } else {
++    const dirs = [dir];
++    let count = 0;
++    let size = 0;
++    // Breadth first. Batch reads without letting completion order affect output.
++    for (let cursor = 0; cursor < dirs.length; cursor++) {
+       signal.throwIfAborted();
+-      if (count >= 4000 || size >= 24000000 || matches.length >= 60)
+-        return crop(matches.join('\n') + '\n[limit reached, narrow the directory]');
+-      const batch = items.slice(start, start + Math.min(6, 4000 - count));
+-      count += batch.length;
++      const current = dirs[cursor];
++      if ((await realpath(current).catch(() => null)) !== current) continue;
++      const items = await entries(current);
+       const files = [];
+-      for (const item of batch) {
++      for (const item of items) {
++        if (++count > 60000) return limit();
+         const file = path.join(current, item.name);
+         if (item.isDirectory()) dirs.push(file);
+         else files.push(file);
+       }
+-      const contents = await Promise.all(files.map((file) => readText(file).catch(() => null)));
+-      for (const [index, data] of contents.entries()) {
+-        if (!data) continue;
+-        size += data.length;
+-        if (!data.includes(text)) continue;
+-        const lines = data.split('\n');
+-        for (let i = 0; i < lines.length && matches.length < 60; i++) {
+-          const hit = lines[i].indexOf(text);
+-          if (hit < 0) continue;
+-          const offset = Math.max(0, hit - 80);
+-          matches.push(
+-            path.relative(root, files[index]) +
+-              ':' +
+-              (i + 1) +
+-              ': ' +
+-              lines[i].slice(offset, offset + 300),
+-          );
++      for (let start = 0; start < files.length; start += 16) {
++        signal.throwIfAborted();
++        if (size >= 256000000) return limit();
++        const batch = files.slice(start, start + 16);
++        const contents = namesOnly ? [] : await Promise.all(
++          batch.map((file) => readText(file).catch(() => null)),
++        );
++        for (const [i, file] of batch.entries()) {
++          const data = contents[i];
++          if (!namesOnly && !data) continue;
++          size += data?.length ?? 0;
++          collect(file, data);
++          if (results.length >= 60) return limit();
+         }
+       }
+     }
+   }
+-  return crop(matches.join('\n') || 'No matches.');
++  return crop(results.join('\n') || 'No matches.');
+ }
+ 
+ async function runShell(root, command, signal, onOutput) {
+@@ -275,7 +280,7 @@
+   )
+     throw Error('Invalid tool arguments.');
+   signal.throwIfAborted();
+-  if (plan && !['read', 'list', 'search'].includes(name)) throw Error('Read-only mode.');
++  if (plan && !['read', 'list', 'search', 'find_files'].includes(name)) throw Error('Read-only mode.');
+   if (name === 'batch_edit') {
+     if (a.edits.length < 1 || a.edits.length > 8) throw Error('Expected 1–8 edits.');
+     return editFiles(root, a.edits, false, approve, signal);
+@@ -298,6 +303,7 @@
+         .sort()
+         .join('\n') || '(empty)',
+     );
++  if (name === 'find_files') return search(root, file, a.text, signal, true);
+   if (name === 'search') return search(root, file, a.text, signal);
+   if (name === 'read') {
+     const start = a.start ?? 1;

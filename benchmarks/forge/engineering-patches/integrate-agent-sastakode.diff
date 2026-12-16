@@ -1,0 +1,138 @@
+diff --git a/src/agent.js b/src/agent.js
+index cee4e99..9003bc1 100644
+--- a/src/agent.js
++++ b/src/agent.js
+@@ -45,11 +45,11 @@ function reportUsage(state, onEvent) {
+ 
+ function tokenCount(value) {
+   return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+ }
+ 
+-async function perform(call, opts, feedback, step, maxSteps) {
++async function perform(call, opts, feedback, step, maxSteps, progressKeys) {
+   const { signal, log, onEvent, approve } = opts;
+   signal.throwIfAborted();
+   const name = call.function.name,
+     id = randomUUID();
+   let args = {};
+@@ -116,33 +116,41 @@ async function perform(call, opts, feedback, step, maxSteps) {
+   } finally {
+     flush();
+     onEvent?.({ type: 'toolEnd', id, name, result, ok, declined });
+   }
+   signal.throwIfAborted();
++  let progressKey;
++  if (!declined && ok) {
++    if (['edit', 'create', 'batch_edit'].includes(name) && /^(Tool error: )?Saved /.test(result))
++      progressKey = name + JSON.stringify(args);
++    else if (
++      name === 'shell' &&
++      result.startsWith('Exit 0\n') &&
++      result.slice(7).trim()
++    )
++      progressKey = name + JSON.stringify(args);
++  }
++  // Avoid a false handoff hint when this round's new progress will extend.
++  const hintMaxSteps =
++    !opts.plan &&
++    maxSteps === 24 &&
++    step >= 20 &&
++    step <= 23 &&
++    progressKey &&
++    !progressKeys.has(progressKey)
++      ? 40
++      : maxSteps;
+   const message = feedback(
+     call,
+     { role: 'tool', tool_call_id: call.id, content: result },
+     ok,
+     declined,
+     step,
+     opts.plan,
+-    maxSteps,
++    hintMaxSteps,
+   );
+-  let progress = false,
+-    progressKey;
+-  if (!declined && ok) {
+-    if (['edit', 'create', 'batch_edit'].includes(name) && /^(Tool error: )?Saved /.test(result)) {
+-      progress = true;
+-      progressKey = name + JSON.stringify(args);
+-    } else if (name === 'shell' && result.startsWith('Exit 0\n')) {
+-      progress = true;
+-      progressKey = name + JSON.stringify(args);
+-    }
+-  }
+-  message.progress = progress;
+-  message.progressKey = progressKey;
+-  return message;
++  return { message, progressKey };
+ }
+ 
+ export async function runTurn(state, prompt, opts) {
+   const { model, config, plan, signal, budget, write, onEvent, generate = complete } = opts;
+   signal.throwIfAborted();
+@@ -151,13 +159,12 @@ export async function runTurn(state, prompt, opts) {
+   const sizes = history.map((turn) => JSON.stringify(turn).length);
+   let historySize = sizes.reduce((a, b) => a + b, 0);
+   const current = [{ role: 'user', content: prompt }];
+   const guide = await guidance(opts.root);
+   const feedback = workflow();
+-  let maxSteps = plan ? 24 : 24;
+-  let lastProgressStep = 0,
+-    lastProgressKey = '';
++  let maxSteps = 24;
++  const progressKeys = new Set();
+   const runtime = plan ? '' : await environment(opts.root);
+   const instructions = {
+     role: 'system',
+     content:
+       system +
+@@ -175,14 +182,10 @@ export async function runTurn(state, prompt, opts) {
+       (plan ? ' Read-only mode. Only inspect, then answer.' : ''),
+   };
+   const selected = plan ? tools.slice(0, 3) : tools;
+   for (let step = 1; step <= maxSteps; step++) {
+     signal.throwIfAborted();
+-    // One bounded extension: only Build mode, only on concrete recent progress
+-    // (a successful write or new evidence from an approved shell operation),
+-    // never on repeated identical operations or a denial alone.
+-    if (!plan && maxSteps === 24 && step === 24 && lastProgressStep >= 22) maxSteps = 40;
+     if (budget && (state.cost >= budget || state.unknown))
+       throw Error('Budget stop. Session limit reached or usage unavailable.');
+     // Evict entire prior turns so that a tool result always retains its call.
+     let currentSize = JSON.stringify(current).length;
+     // If this task alone fills the context, keep call IDs, instructions, edits
+@@ -268,20 +271,25 @@ export async function runTurn(state, prompt, opts) {
+         batch.length < 4 &&
+         ['list', 'read'].includes(batch[0].function.name) &&
+         ['list', 'read'].includes(pending[0]?.function.name)
+       )
+         batch.push(pending.shift());
+-      const batchResults = await Promise.all(
+-        batch.map((call) => perform(call, opts, feedback, step, maxSteps)),
++      const wrappers = await Promise.all(
++        batch.map((call) => perform(call, opts, feedback, step, maxSteps, progressKeys)),
+       );
+-      current.push(...batchResults);
+-      for (const message of batchResults) {
+-        if (message.progress && message.progressKey !== lastProgressKey) {
+-          lastProgressKey = message.progressKey;
+-          lastProgressStep = step;
++      current.push(...wrappers.map((wrapper) => wrapper.message));
++      let progressed = false;
++      for (const { progressKey } of wrappers) {
++        if (progressKey && !progressKeys.has(progressKey)) {
++          progressKeys.add(progressKey);
++          progressed = true;
+         }
+       }
++      // One bounded extension: only Build mode, only once, and only at the end
++      // of a round 20-23 with new concrete progress (a real save or approved
++      // shell output), never on repeats, denials or empty output.
++      if (!plan && maxSteps === 24 && step >= 20 && step <= 23 && progressed) maxSteps = 40;
+     }
+     // If a follow-up request fails, preserve the completed operations for the
+     // next user turn without retaining any unpaired tool calls.
+     state.turns = [...history.slice(1 - capacities.turns), current.slice()];
+   }
