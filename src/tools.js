@@ -428,11 +428,18 @@ export async function execute({ root, approve, plan, signal, onOutput }, call) {
     await resolve(root, '.');
     return runShell(root, a.command, signal, onOutput);
   }
-  const file = await resolve(root, a.path);
+  // Directory listings mark folders with a trailing slash. Allow the
+  // returned spelling on read-only calls. Never normalize parent, hidden,
+  // absolute or intermediate components before the usual path checks.
+  let visible = a.path;
+  if (visible === './') visible = '.';
+  else if (visible.startsWith('./')) visible = visible.slice(2);
+  if (name !== 'read' && visible.endsWith('/')) visible = visible.slice(0, -1);
+  const file = await resolve(root, visible);
   if (name === 'list')
     return crop(
       (await entries(file))
-        .map((e) => e.name + (e.isDirectory() ? '/' : ''))
+        .map((e) => path.relative(root, path.join(file, e.name)) + (e.isDirectory() ? '/' : ''))
         .sort()
         .join('\n') || '(empty)',
     );

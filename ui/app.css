@@ -1173,13 +1173,6 @@ dialog:has(#accounts) {
   color: var(--sub);
   padding: 5px;
 }
-#context {
-  padding: 6px;
-}
-#context svg {
-  color: var(--sub);
-}
-#context.negative svg,
 #permissions.negative,
 .providerline button.negative {
   color: var(--red);
@@ -1247,22 +1240,6 @@ dialog:has(#accounts) {
   background: var(--active);
   outline-offset: -2px;
 }
-.ctx {
-  width: 265px;
-  padding: 9px;
-  line-height: 1.5;
-}
-.ctx b {
-  float: right;
-  color: var(--sub);
-  font-variant-numeric: tabular-nums;
-}
-.ctx p {
-  margin: 3px 0;
-}
-.ctx hr {
-  margin: 10px 0;
-}
 #popover[data-menu='permissions'] button + small {
   padding-left: 10px;
 }
@@ -1282,3 +1259,8 @@ dialog:has(#accounts) {
   }
 }
 dialog progress { width: 100%; accent-color: var(--orange); }
+#personalAccount { grid-column: 2/-1; display:flex; align-items:center; gap:10px; color:var(--sub); font-size:12px; }
+#personalAccount button { border:1px solid var(--line); color:var(--ink); padding:6px 10px; border-radius:7px; font-size:12px; }
+#personalAccount button:hover { background:var(--side); }
+#popover .routes { flex-wrap:wrap; }
+#popover .routes button { padding:4px; font-size:11px; }

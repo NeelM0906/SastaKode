@@ -1,12 +1,45 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pilot administration · Sastakode</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/logo.svg"><script src="/admin.js" defer></script></head><body>
-<header><img src="/logo.svg" alt=""><strong>Sastakode</strong><span class="muted">/ Pilot administration</span><button hidden class="push" id="lock">Lock</button></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin centre · Sastakode</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/logo.svg"><script src="/admin.js" defer></script><link rel="stylesheet" href="/admin-theme.css"><script defer src="/inbox.js"></script></head><body>
+<header><img src="/logo.svg" alt=""><strong>Sastakode</strong><span class="muted">/ Admin centre</span><button hidden class="push" id="lock">Lock</button></header>
 <main><div id="notice" role="status"></div><section id="login"><h1>Operator access</h1><p class="muted">Use your private operator key. This page keeps it in memory until you lock or close the tab.</p><form id="unlock"><input id="secret" type="password" aria-label="Operator key" autocomplete="off" placeholder="Operator key" required><button class="primary">Unlock dashboard</button></form></section>
 <div hidden id="desk"><div class="flex"><h1>Pilot overview</h1><span id="state" class="pill"></span><button id="refresh" class="push">Refresh</button><button id="pause"></button></div>
 <div class="muted" id="period"></div><div class="grid" id="stats"></div>
+<nav id="tabs" aria-label="Admin sections">
+<button data-tab="requests">Requests <span id="waiting" class="badge">…</span></button>
+<button data-tab="participants">Participants</button>
+<button data-tab="usage">Model usage</button>
+<button data-tab="controls">Pilot controls</button>
+</nav>
+<section id="inbox">
+<div class="flex"><h2>Early access</h2><span class="muted" id="reqCount"></span>
+<input id="reqSearch" type="search" class="push" aria-label="Search requests" placeholder="Search email or account">
+<select id="reqStage" aria-label="Filter requests"><option value="">All statuses</option><option value="pending">Waiting</option><option value="sent">Sent</option><option value="active">Activated</option><option value="prepared">Reserved</option><option value="sending">Sending</option><option value="failed">Retry needed</option><option value="expired">Expired</option><option value="revoked">Revoked</option></select></div>
+<div id="requestTable"><table><thead><tr><th>Email</th><th>Requested</th><th>Status</th><th>Action</th></tr></thead><tbody id="requestRows"></tbody></table><div id="noRows" class="muted">Loading requests…</div></div>
+<div id="sender" class="muted"></div>
+<div id="delivery" role="status"></div>
+<details id="setupMail" hidden><summary>Set up free email sending</summary>
+<form id="connectSender">
+<p>Create a free AgentMail inbox for Sastakode. Use your own email for verification. Applicants will only see the Sastakode address. Use an email that isn’t already registered with AgentMail.</p>
+<div class="flex"><input type="email" maxlength="254" placeholder="Your email" aria-label="Your email for verification" id="ownerEmail" required>
+<select id="senderName" aria-label="Sender address"><option value="sastakode">sastakode@agentmail.to</option><option value="sastakode-invites">sastakode-invites@agentmail.to</option><option value="sastakode-team">sastakode-team@agentmail.to</option></select>
+<button class="primary">Create inbox &amp; email me a code</button></div>
+</form>
+<form id="verifySender" hidden><p id="pendingSender"></p><div class="flex"><input type="text" id="verifyCode" required pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" inputmode="numeric" placeholder="6-digit code" aria-label="Verification code"><button class="primary">Verify sender</button></div></form>
+<p role="status" id="mailStatus"></p>
+<p>AgentMail initially allows 3 new recipients in the first hour, 5 in the first day and 10 in the first week. <a href="https://docs.agentmail.to/api-reference/agent/verify" target="_blank" rel="noreferrer">Free plan limits</a></p>
+</details>
+</section>
+<dialog id="confirmSend" aria-labelledby="dialogTitle">
+<h2 id="dialogTitle">Send an invitation?</h2>
+<p>To <strong id="recipient"></strong></p><p class="muted">From <span id="mailFrom"></span></p>
+<p>This sends the download link and a private activation code. It reserves one seat. The code expires in seven days or when the pilot ends, whichever comes first.</p>
+<div class="flex"><form method="dialog"><button>Cancel</button></form><button class="primary" id="sendNow">Send invite</button></div>
+</dialog>
+
 <section><div class="flex"><div><h2>Spending controls</h2><p class="muted">30 days from activation · $5 maximum per person</p></div><button class="push" id="invite">Create invitations</button></div>
-<form id="limits" class="flex"><label>Wave<select id="wave"><option value="10">10 seats</option><option value="30">30 seats</option><option value="100">100 seats</option></select></label><label>Cohort limit in USD<input required type="number" min="0" max="500" step="0.01" id="budget"></label><button>Save limits</button></form>
+<form id="limits" class="flex"><label>Wave<select id="wave"><option value="10">10 seats</option><option value="30">30 seats</option><option value="100">100 seats</option></select></label><label>Cohort limit in USD<input required type="number" min="0" max="500" step="0.01" id="budget"></label><label class="check"><input id="shared" type="checkbox"> Shared free pool</label><button>Save limits</button></form>
 <p class="muted" id="limitInfo"></p></section>
 <section hidden id="inviteBox"><h2>Save these codes now</h2><p>Give each tester one code and the download address. Codes expire after seven days and activate one Mac each. They cannot be displayed again.</p><textarea id="codes" readonly rows="5"></textarea><div class="flex"><button id="copy">Copy list</button><button id="dismiss">Clear codes</button></div></section>
+<section><h2>OpenRouter free pool</h2><div id="freeStats" class="grid"></div><p class="muted" id="freeInfo"></p></section>
 <section><h2>Model usage</h2><div id="models"></div></section>
 <section><h2>Participant feedback</h2><div id="feedback" class="flex"></div><small>Optional ratings from the app. One person can submit multiple ratings.</small></section>
 <section><div class="flex"><h2>Participants</h2><input id="search" type="search" class="push" placeholder="Find account or status" aria-label="Filter participants"></div><div id="users"></div></section>

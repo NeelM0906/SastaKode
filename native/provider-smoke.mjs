@@ -95,7 +95,7 @@ try {
     get('#base').value='http://127.0.0.1:${api.address().port}/v1';
     get('#key-other').value='${key}';
     get('#defaultModel').value='qwen4';
-    get('#budget').value='0.25';
+    if(get('#budget'))throw Error('Budget field exposed');
     click('#saveSettings');
     await wait(()=>!get('#practice').hidden);
     click('#practice');
@@ -110,11 +110,8 @@ try {
     await wait(()=>get('#approval').textContent.includes('node test.cjs'));
     click('[data-act=approve]');
     await wait(()=>get('#timeline').textContent.includes('Verified all three checks.')&&!get('.working'));
-    click('#context');
-    if(!get('.ctx').textContent.includes('550 tokens'))throw Error('Context counts cumulative charges');
-    click('#actions [data-act=usage]');
-    if(!get('#modal').textContent.includes('0.0040'))throw Error('Unexpected usage');
-    click('[data-act=close]');
+    if(get('#context,[data-act=usage]')||/550 tokens|0.0040/.test(document.body.innerText))
+      throw Error('Usage details exposed');
     click('#actions [data-act=changes]');
     await wait(()=>get('[data-act=diff]'));
     click('[data-act=diff]');

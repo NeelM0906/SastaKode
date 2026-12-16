@@ -1,0 +1,50 @@
+[
+  {
+    "task": "django__django-13484",
+    "base_fails": true,
+    "patch_bytes": 2621,
+    "passes": true
+  },
+  {
+    "task": "django__django-14733",
+    "base_fails": true,
+    "patch_bytes": 2200,
+    "passes": true
+  },
+  {
+    "task": "django__django-14751",
+    "base_fails": true,
+    "patch_bytes": 4600,
+    "passes": true
+  },
+  {
+    "task": "django__django-15433",
+    "base_fails": true,
+    "patch_bytes": 1497,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-15678",
+    "base_fails": true,
+    "patch_bytes": 940,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-21171",
+    "base_fails": true,
+    "patch_bytes": 944,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-22706",
+    "base_fails": true,
+    "patch_bytes": 1043,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-22840",
+    "base_fails": true,
+    "patch_bytes": 1221,
+    "passes": true
+  }
+]

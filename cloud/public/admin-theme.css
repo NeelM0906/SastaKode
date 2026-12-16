@@ -1,0 +1,58 @@
+@font-face{font-family:Geist;src:url(/fonts/Geist-Regular.otf)}@font-face{font-family:Geist;src:url(/fonts/Geist-SemiBold.otf);font-weight:600 800}
+:root{color-scheme:dark;--line:#343431;--ink:#faf9f4;--gray:#aaa9a1;--orange:#ff793f;--mono:ui-monospace,Menlo,monospace}
+body{background:#121211;color:var(--ink);font:15px/1.52 Geist,system-ui,sans-serif}
+main,header{max-width:1200px}
+header{border-color:var(--line);margin-bottom:32px}
+header img{width:29px}
+#login{max-width:448px;padding:32px}
+h1{font-size:clamp(29px,4vw,40px)}h2{font-size:21px;letter-spacing:-.045em}
+.muted,small,th,footer{color:var(--gray)}
+button,input,select,textarea,a.button,dialog{background:#20201e;border:1px solid #41413c;border-radius:6px;color:var(--ink)}
+button{font-weight:500}
+button.primary,a.button{background:var(--orange);color:#171410;border-color:transparent;font-weight:600}
+button.primary:not(:disabled):hover,a.button:hover{background:#ff955e}
+button:hover{border-color:#767670}
+button:disabled{opacity:.49}
+#period,#sender,#reqCount,.number,.stage,.pill,.badge{font-family:var(--mono)}
+#period,#sender,#reqCount{font-size:12px}
+#period{margin-bottom:16px}
+#stats,#freeStats{gap:1px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--line)}
+#stats{margin:21px 0 25px}
+.grid article{border:none;border-radius:0;margin:0;padding:20px 23px}
+section,article,#inviteBox{border-color:var(--line);background:#191918;border-radius:10px}
+.number{font-size:26px;margin-top:6px;letter-spacing:-.05em}
+.pill,.stage,.badge{font-size:12px;display:inline-flex;align-items:center;background:#262625;border:1px solid var(--line);border-radius:5px;padding:4px 9px}
+#state,.badge,.stage.pending,.stage.failed,.negative,#notice,#delivery{color:#ff976b}
+#notice:not(:empty){position:static;z-index:2;background:#2c221e;padding:10px 16px;border-radius:7px;margin-bottom:14px}
+#tabs{display:flex;gap:26px;overflow:auto;border-bottom:1px solid var(--line);margin:0 0 24px}
+#tabs button{display:flex;white-space:nowrap;align-items:center;gap:7px;color:var(--gray);padding:12px 1px;border:0;border-radius:0;background:none;border-bottom:2px solid transparent}
+#tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--orange)}
+.badge{padding:1px 6px;background:#37241b}
+.stage.active{color:#8adcb2}.stage.sent{color:#a7c7fd}
+#requestTable{overflow:auto;margin:17px 0 12px}
+#inbox .flex h2{margin:0}
+#reqSearch{width:205px}
+#reqSearch,select,button{font-size:13px}
+#requestTable th{font:11px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+th,td{border-color:var(--line)}
+td{font-size:14px;padding-block:14px}
+td small{display:block;font:11px var(--mono);margin-top:4px}
+#requestTable td:nth-child(2){color:var(--gray);font-size:13px}
+#requestTable :is(td,th):last-child{text-align:right;padding-right:0}
+td button{padding:6px 11px}
+button.remove{font-size:16px;line-height:1;margin-left:10px;padding:7px 10px;color:var(--gray);background:none;border-color:transparent}
+button.remove:hover{background:#32211e;color:#ff935e}
+#delivery{font-size:13px;margin:14px 0}
+#noRows{text-align:center;padding:32px 0}
+#setupMail{font-size:13px;color:var(--gray);margin-top:14px}
+#setupMail summary{cursor:pointer}
+#setupMail p{margin-top:12px}
+dialog{padding:26px;width:min(410px,88vw);box-sizing:border-box;overflow-wrap:anywhere}
+dialog::backdrop{background:#000a;backdrop-filter:blur(5px)}
+#recipient{color:var(--orange)}
+#confirmSend .flex{margin-top:20px;justify-content:flex-end}
+#version{overflow-wrap:anywhere}
+@media(max-width:740px){#tabs{gap:15px}.grid article{padding:13px}header{gap:8px}header .push{margin-left:auto}header strong{font-size:16px}#stats .number{font-size:22px}#reqSearch{width:100%}#inbox select{width:100%}#inbox table,#inbox tbody{display:block}#inbox thead{display:none}#inbox tr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;border-top:1px solid var(--line);padding:14px 0}#inbox td{border:none;padding:0;white-space:normal;overflow-wrap:anywhere;min-width:0}#inbox td:nth-child(2){grid-row:2}#inbox td:nth-child(3){text-align:right}.remove{margin-left:2px!important}td button{padding:7px}#inbox td:last-child{white-space:nowrap}}
+#setupMail input,#setupMail select{min-width:0;max-width:100%;box-sizing:border-box}
+#setupMail .flex{flex-wrap:wrap}
+#setupMail a,#mailStatus{color:var(--orange)}

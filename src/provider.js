@@ -1,3 +1,4 @@
+import { personal, freePolicy, freeModels } from './free.js';
 import { createParser } from 'eventsource-parser';
 
 export const models = {
@@ -7,6 +8,13 @@ export const models = {
   inkling: 'thinkingmachines/inkling-2-mini',
 };
 export const router = 'https://openrouter.ai/api/v1';
+
+// Keep the conservative fallback for unverified endpoints and smaller models.
+export function outputLimit(base, model) {
+  if (base === router && model === models.flash) return 32000;
+  if ((base === router || base === personal) && model === freeModels.flint) return 32000;
+  return 8192;
+}
 
 export const vercel = 'https://ai-gateway.vercel.sh/coding-agent/v1';
 export const vercelModels = {
@@ -25,6 +33,9 @@ export function modelsAt(base) {
 
 function providerMessage(reason, key) {
   if (typeof reason !== 'string') return '';
+  // Some upstream errors include account balances or exact request sizes.
+  if (/\d/.test(reason) && /tokens?\b|\$|\b(usd|credits?|cost|balance|spend)\b/i.test(reason))
+    return 'The provider declined the request. Check your account or try a shorter prompt.';
   return (key ? reason.replaceAll(key, '[redacted]') : reason).slice(0, 350);
 }
 
@@ -57,6 +68,17 @@ export function connection(env = process.env) {
 }
 
 export async function request({ base, key }, payload, signal) {
+  if (base === personal) {
+    // No raw request pass-through on OAuth keys. Only fixed model IDs,
+    // text chat and local function tools can use this credential.
+    const {model,messages,tools,max_tokens}=payload;
+    if (!Array.isArray(messages) || messages.some(m=>m.content!==null&&m.content!==undefined&&typeof m.content!=='string') ||
+        (tools && (!Array.isArray(tools)||tools.some(t=>t.type!=='function'))))
+      throw Error('Only text and local tools are supported on Free.');
+    payload={model,messages,tools,max_tokens:Math.min(outputLimit(base, model),max_tokens||8192),stream:true,
+      stream_options:{include_usage:true},provider:freePolicy(model)};
+    base=router;
+  }
   const headers = { 'content-type': 'application/json' };
   if (key) headers.authorization = 'Bearer ' + key;
   const response = await fetch(base + '/chat/completions', {
@@ -112,7 +134,10 @@ export async function complete(config, payload, signal, onText, onUsage) {
   if (gateway && !model.includes('/')) throw Error('Vercel AI Gateway needs a provider/model ID.');
   if (direct && Object.values(models).includes(model))
     throw Error('Select Flash or a direct DeepSeek model ID for this endpoint.');
-  const timeout = AbortSignal.any([signal, AbortSignal.timeout(210000)]);
+  // A flowing OpenRouter response may spend minutes in reasoning. Keep
+  // caller cancellation live without terminating a healthy stream.
+  const timeout = (config.base === router || config.base === personal || config.transport === router)
+    ? signal : AbortSignal.any([signal, AbortSignal.timeout(210000)]);
   const body = { ...payload, model, stream: true };
   let response;
   try {
@@ -154,8 +179,9 @@ export async function complete(config, payload, signal, onText, onUsage) {
       message.content += text;
       onText(text);
     }
-    if (delta.reasoning_content)
-      message.reasoning_content = (message.reasoning_content || '') + delta.reasoning_content;
+    const thought = delta.reasoning_content ?? delta.reasoning;
+    if (typeof thought === 'string' && thought)
+      message.reasoning_content = (message.reasoning_content || '') + thought;
     for (const [position, part] of (delta.reasoning_details ?? []).entries()) {
       const index = part.index ?? position;
       const old = reasoning.get(index) || {};
@@ -178,6 +204,8 @@ export async function complete(config, payload, signal, onText, onUsage) {
     if (choice.finish_reason) finish = choice.finish_reason;
   }
   onUsage(gatewayCost === undefined ? usage : { ...usage, cost: gatewayCost });
+  if (config.base===personal && !(usage?.cost===0||usage?.cost==='0'))
+    throw Error('Could not verify free inference. No tools were executed.');
   if (finish === 'length') throw new OutputLimitError();
   if (!['stop', 'tool_calls'].includes(finish))
     throw Error('Incomplete model response (' + (finish || 'no finish reason') + ').');
@@ -185,7 +213,6 @@ export async function complete(config, payload, signal, onText, onUsage) {
   if (calls.size) {
     message.tool_calls = [...calls.values()];
     if (
-      calls.size > 24 ||
       message.tool_calls.some((c) => typeof c.id !== 'string' || !c.id || !c.function.name) ||
       new Set(message.tool_calls.map((c) => c.id)).size !== calls.size
     )

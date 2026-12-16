@@ -1,0 +1,108 @@
+[
+  [
+    {
+      "model": "z-ai/glm-5.3:free",
+      "status": 429,
+      "tool": false,
+      "ms": 498
+    },
+    {
+      "model": "recursive/flint-v1.1:free",
+      "status": 200,
+      "tool": true,
+      "finish": "tool_calls",
+      "cost": 0,
+      "ms": 8644
+    },
+    {
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": 404,
+      "tool": false,
+      "ms": 92
+    },
+    {
+      "model": "google/gemma-4-31b-it:free",
+      "status": 429,
+      "tool": false,
+      "ms": 97
+    }
+  ],
+  [
+    {
+      "model": "z-ai/glm-5.3:free",
+      "status": 429,
+      "tool": false,
+      "ms": 433
+    },
+    {
+      "model": "recursive/flint-v1.1:free",
+      "status": 200,
+      "tool": true,
+      "finish": "tool_calls",
+      "cost": 0,
+      "ms": 1856
+    },
+    {
+      "model": "meta/muse-ember-1.1:free",
+      "status": 429,
+      "tool": false,
+      "ms": 161
+    },
+    {
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "status": 404,
+      "tool": false,
+      "ms": 52
+    },
+    {
+      "model": "google/gemma-4-26b-a4b-it:free",
+      "status": 429,
+      "tool": false,
+      "ms": 116
+    },
+    {
+      "model": "google/gemma-4-31b-it:free",
+      "status": 429,
+      "tool": false,
+      "ms": 155
+    }
+  ],
+  [
+    {
+      "model": "z-ai/glm-5.3:free",
+      "status": 429,
+      "tool": false,
+      "ms": 752
+    },
+    {
+      "model": "google/gemma-4-31b-it:free",
+      "status": 429,
+      "tool": false,
+      "ms": 142
+    },
+    {
+      "model": "liquid/lfm-3-1.7b:free",
+      "status": 404,
+      "tool": false,
+      "ms": 193
+    },
+    {
+      "model": "meta/muse-ember-1.1:free",
+      "status": 429,
+      "tool": false,
+      "ms": 153
+    },
+    {
+      "model": "google/gemma-4-26b-a4b-it:free",
+      "status": 429,
+      "tool": false,
+      "ms": 217
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "status": 404,
+      "tool": false,
+      "ms": 110
+    }
+  ]
+]

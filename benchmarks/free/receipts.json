@@ -1,0 +1,50 @@
+[
+  {
+    "phase": "dev",
+    "pair": "django__django-14267-flint",
+    "agent": "opencode",
+    "request_hash": "5c8608e344985476f2cb116cf79bde53c97153a495cbbd68ba074dc66ab83d29",
+    "status": 200,
+    "billed": 0
+  },
+  {
+    "phase": "confirm",
+    "pair": "django__django-13490-flint",
+    "agent": "sastakode",
+    "request_hash": "78336d51f2a9a2b359cf030488bab5b2c28bb384df4425bfd63f17546ae2f74c",
+    "status": 200,
+    "billed": 0
+  },
+  {
+    "phase": "confirm",
+    "pair": "sympy__sympy-20442-flint",
+    "agent": "opencode",
+    "request_hash": "d264a04fc25724140707cd17042dbedb8a7baebe959f532cc2cb94c60ed1b863",
+    "status": 200,
+    "billed": 0
+  },
+  {
+    "phase": "confirm",
+    "pair": "sympy__sympy-18903-flint",
+    "agent": "opencode",
+    "request_hash": "da7886020a97e9d660e682b154051dda17c731be63dfb5a7aece46b7e10c77b1",
+    "status": 200,
+    "billed": 0
+  },
+  {
+    "phase": "additional",
+    "pair": "sympy__sympy-17223-flint",
+    "agent": "sastakode",
+    "request_hash": "9857014a90ddb92db96bef6746f7aa1ccfd508d7e9f6b628e73ca788f833ee1f",
+    "status": 200,
+    "billed": 0
+  },
+  {
+    "phase": "additional",
+    "pair": "django__django-13097-flint",
+    "agent": "opencode",
+    "request_hash": "733ee0031b6e9f5859de53a8f08792f08c068af0f45b495cc793e96f1804dc59",
+    "status": 200,
+    "billed": 0
+  }
+]

@@ -65,9 +65,6 @@ function when(ms) {
   if (age < 86400) return Math.floor(age / 3600) + 'h';
   return Math.floor(age / 86400) + 'd';
 }
-function money(n) {
-  return '$' + Number(n || 0).toFixed(n >= 1 ? 2 : 4);
-}
 function diffView(s) {
   return (
     '<pre class="diff">' +

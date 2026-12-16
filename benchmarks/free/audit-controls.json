@@ -1,0 +1,98 @@
+[
+  {
+    "task": "django__django-13097",
+    "base_fails": true,
+    "patch_bytes": 5606,
+    "passes": true
+  },
+  {
+    "task": "django__django-13490",
+    "base_fails": true,
+    "patch_bytes": 944,
+    "passes": true
+  },
+  {
+    "task": "django__django-13589",
+    "base_fails": true,
+    "patch_bytes": 6852,
+    "passes": true
+  },
+  {
+    "task": "django__django-14267",
+    "base_fails": true,
+    "patch_bytes": 1089,
+    "passes": true
+  },
+  {
+    "task": "django__django-14387",
+    "base_fails": true,
+    "patch_bytes": 603,
+    "passes": true
+  },
+  {
+    "task": "django__django-14441",
+    "base_fails": true,
+    "patch_bytes": 753,
+    "passes": true
+  },
+  {
+    "task": "django__django-14996",
+    "base_fails": true,
+    "patch_bytes": 3857,
+    "passes": true
+  },
+  {
+    "task": "django__django-16072",
+    "base_fails": true,
+    "patch_bytes": 4599,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-15198",
+    "base_fails": true,
+    "patch_bytes": 12041,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-16334",
+    "base_fails": true,
+    "patch_bytes": 1135,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-16637",
+    "base_fails": true,
+    "patch_bytes": 3066,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-17223",
+    "base_fails": true,
+    "patch_bytes": 9138,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-18116",
+    "base_fails": true,
+    "patch_bytes": 21388,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-18744",
+    "base_fails": true,
+    "patch_bytes": 940,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-18903",
+    "base_fails": true,
+    "patch_bytes": 698,
+    "passes": true
+  },
+  {
+    "task": "sympy__sympy-20442",
+    "base_fails": true,
+    "patch_bytes": 1326,
+    "passes": true
+  }
+]

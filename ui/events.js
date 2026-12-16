@@ -54,15 +54,17 @@ function action(act, value = '', target = null) {
       );
       results();
       break;
-    case 'pilotUsage':
+    case 'linkFree':
+    case 'cancelFree':
+    case 'unlinkFree':
+      post(act);
+      break;
+    case 'pilotStatus':
     case 'pilotDownload':
       post(act);
       break;
     case 'pilotFeedback':
       post(act, { rating: value });
-      break;
-    case 'usage':
-      usage();
       break;
     case 'settings':
     case 'provider':
@@ -190,9 +192,6 @@ function action(act, value = '', target = null) {
       effort = value;
       controls();
       promptEl.focus();
-      break;
-    case 'contextMeter':
-      showContext(target);
       break;
     case 'permissions':
       permissionsMenu(target);
@@ -327,7 +326,7 @@ modal.addEventListener('input', (e) => {
 });
 modal.addEventListener('change', (e) => {
   if (e.target.name === 'provider')
-    defaultChoices(providerBase(e.target.value) === settings.base ? settings.model : 'flash');
+    defaultChoices(providerBase(e.target.value) === settings.base ? settings.model : ['personal','pilot'].includes(e.target.value)?'':'flash');
   if (e.target.id === 'defaultModel') $('#customName').hidden = e.target.value !== 'custom';
 });
 pop.addEventListener('input', (e) => {

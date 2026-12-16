@@ -1,9 +1,10 @@
+import { personal, freeModels } from './free.js';
 import { pilot } from './pilot.js';
 import catalog from './catalog.json' with { type: 'json' };
 import { router, vercel, models, vercelModels } from './provider.js';
 
 export const direct = 'https://api.deepseek.com';
-export const hosts = [router, vercel, direct, pilot];
+export const hosts = [router, vercel, direct, pilot, personal];
 export const defaultPermissions = ['ask', 'edits', 'read'];
 export const sessionPermissions = [...defaultPermissions, 'full'];
 export const capacities = { chars: 360000, turns: 12 };
@@ -15,10 +16,15 @@ const flash = {
 };
 const providerList = (rows, presets) =>
   rows.map((row) => ({ ...row, alias: Object.keys(presets).find((k) => presets[k] === row.id) }));
+const curated = Object.values(freeModels).map(id=>({
+  id, name: (catalog.router.find(m=>m.id===id)?.name||id).replace(/ ?\(free\)$/i,'')+' · Free',
+  limit: catalog.router.find(m=>m.id===id)?.limit, efforts: [],
+}));
 export const lists = {
-  [pilot]: providerList(catalog.router, models).filter(m => m.alias).map(m => ({
+  [personal]: curated,
+  [pilot]: [...curated, ...providerList(catalog.router, models).filter(m => m.alias).map(m => ({
     ...m, efforts: m.efforts.filter(e => ['low', 'medium', 'high'].includes(e)),
-  })),
+  }))],
   [router]: providerList(catalog.router, models),
   [vercel]: providerList(catalog.vercel, vercelModels),
   [direct]: [

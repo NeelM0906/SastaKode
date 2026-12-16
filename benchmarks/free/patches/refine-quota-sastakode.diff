@@ -1,0 +1,152 @@
+diff --git a/src/freeUsage.js b/src/freeUsage.js
+new file mode 100644
+index 0000000..af83c11
+--- /dev/null
++++ b/src/freeUsage.js
+@@ -0,0 +1,31 @@
++// Decode OpenRouter /api/v1/key daily free-model quota.
++// Returns only { used, limit, remaining }; errors are generic and never include payload data.
++
++const INVALID = 'Invalid free model usage response';
++
++function plainObject(value) {
++  return value !== null && typeof value === 'object' && !Array.isArray(value);
++}
++
++function quotaField(source, name) {
++  if (!Object.hasOwn(source, name)) throw new Error(INVALID);
++  const value = source[name];
++  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
++    throw new Error(INVALID);
++  }
++  return value;
++}
++
++export function quota(json) {
++  if (!plainObject(json) || !plainObject(json.data)) throw new Error(INVALID);
++  const daily = json.data.free_model_daily_requests;
++  if (!plainObject(daily)) throw new Error(INVALID);
++
++  const used = quotaField(daily, 'used');
++  const limit = quotaField(daily, 'limit');
++  const remaining = quotaField(daily, 'remaining');
++
++  if (limit === 0 || used + remaining !== limit) throw new Error(INVALID);
++
++  return { used, limit, remaining };
++}
+diff --git a/test/freeUsage.test.js b/test/freeUsage.test.js
+new file mode 100644
+index 0000000..d2c939f
+--- /dev/null
++++ b/test/freeUsage.test.js
+@@ -0,0 +1,109 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { quota } from '../src/freeUsage.js';
++
++function payload(overrides = {}) {
++  return {
++    data: {
++      label: 'private-key-label',
++      limit: 999,
++      usage: 12,
++      free_model_daily_requests: { used: 3, limit: 50, remaining: 47, ...overrides },
++    },
++  };
++}
++
++const INVALID = 'Invalid free model usage response';
++
++test('extracts the three quota numbers and nothing else', () => {
++  const result = quota(payload());
++  assert.deepEqual(result, { used: 3, limit: 50, remaining: 47 });
++  assert.deepEqual(Object.keys(result).sort(), ['limit', 'remaining', 'used']);
++});
++
++test('accepts exhausted quota', () => {
++  assert.deepEqual(quota(payload({ used: 50, limit: 50, remaining: 0 })), {
++    used: 50,
++    limit: 50,
++    remaining: 0,
++  });
++});
++
++test('accepts boundary safe integers', () => {
++  const max = Number.MAX_SAFE_INTEGER;
++  assert.deepEqual(
++    quota(payload({ used: max - 1, limit: max, remaining: 1 })),
++    { used: max - 1, limit: max, remaining: 1 },
++  );
++});
++
++test('rejects missing containers and fields with a generic error', () => {
++  const cases = [
++    undefined,
++    null,
++    42,
++    'secret-account-label',
++    [],
++    {},
++    { data: null },
++    { data: [] },
++    { data: {} },
++    { data: { free_model_daily_requests: null } },
++    { data: { free_model_daily_requests: [] } },
++    { data: { free_model_daily_requests: { used: 1, limit: 2 } } },
++    { data: { free_model_daily_requests: { used: 1, remaining: 1 } } },
++    { data: { free_model_daily_requests: { limit: 2, remaining: 1 } } },
++  ];
++  for (const input of cases) {
++    assert.throws(() => quota(input), { message: INVALID });
++  }
++});
++
++test('rejects non-safe, negative and non-integer numbers', () => {
++  const bad = [
++    -1,
++    1.5,
++    NaN,
++    Infinity,
++    -Infinity,
++    Number.MAX_SAFE_INTEGER + 1,
++    '3',
++    true,
++    null,
++    undefined,
++  ];
++  for (const value of bad) {
++    for (const key of ['used', 'limit', 'remaining']) {
++      assert.throws(() => quota(payload({ [key]: value })), { message: INVALID });
++    }
++  }
++});
++
++test('rejects limit 0 and inconsistent totals', () => {
++  const zero = { data: { free_model_daily_requests: { used: 0, limit: 0, remaining: 0 } } };
++  assert.throws(() => quota(zero), { message: INVALID });
++
++  assert.throws(() => quota(payload({ used: 4, remaining: 47 })), { message: INVALID });
++  assert.throws(() => quota(payload({ used: 3, remaining: 46 })), { message: INVALID });
++  assert.throws(() => quota(payload({ used: 51, remaining: 0 })), { message: INVALID });
++  assert.throws(() => quota(payload({ used: 50, remaining: 1 })), { message: INVALID });
++});
++
++test('generic errors do not leak keys or account metadata', () => {
++  const privateInput = {
++    data: {
++      api_key: 'sk-or-v1-supersecret',
++      label: 'private-account@example.com',
++      free_model_daily_requests: { used: 1, limit: 2, remaining: 'secret-token-value' },
++    },
++  };
++  try {
++    quota(privateInput);
++    assert.fail('expected quota to throw');
++  } catch (error) {
++    assert.equal(error.message, INVALID);
++    for (const leaked of ['sk-or-v1-supersecret', 'private-account@example.com', 'secret-token-value']) {
++      assert.equal(String(error.stack).includes(leaked), false);
++    }
++  }
++});

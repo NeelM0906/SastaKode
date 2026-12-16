@@ -89,7 +89,7 @@ export function workflow() {
     previousFailure,
     lastReminder;
   const seen = new Map();
-  return function feedback(call, message, ok, declined, step, plan, maxSteps = 24) {
+  return function feedback(call, message, ok, declined, step, plan, maxSteps = Infinity) {
     const { name, arguments: args } = call.function;
     const text = message.content;
     const key = name + args;
@@ -163,7 +163,7 @@ export function workflow() {
     const toolRounds = maxSteps - 1 - step;
     if (
       lastReminder !== step &&
-      ([16, 20, 22].includes(step) || (step === 23 && plan) || (step > 24 && toolRounds <= 4))
+      Number.isFinite(maxSteps) && toolRounds >= 0 && toolRounds <= 4
     ) {
       lastReminder = step;
       hint +=

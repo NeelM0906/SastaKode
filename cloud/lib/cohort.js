@@ -1,13 +1,14 @@
+import { freeModels } from './free.js';
 // Lightweight, database-free pilot metrics. Only fixed model/provider buckets
 // and numeric aggregates are kept on user.metrics; raw provider data is dropped.
 import { models, vercelModels, router } from './provider.js';
 
-const ALIASES = ['flash', 'qwen38', 'qwen4', 'inkling'];
+const ALIASES = ['flash', 'qwen38', 'qwen4', 'inkling', ...Object.keys(freeModels)];
 const PROVIDERS = ['OpenRouter', 'Vercel'];
 const LIMIT = Number.MAX_SAFE_INTEGER;
 
 const aliasesById = new Map();
-for (const source of [models, vercelModels]) {
+for (const source of [models, vercelModels, freeModels]) {
   for (const [alias, id] of Object.entries(source)) {
     aliasesById.set(id.toLowerCase(), alias);
   }

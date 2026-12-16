@@ -15,10 +15,11 @@ test('mixed, zero and double digit summaries are distinguished', () => {
   ])
     assert.equal(checkEvidence(cmd, 'Exit 0\n' + output), expected, cmd);
 });
-test('alternating duplicate commands stay bounded. Progress stays private', async () => {
+test('alternating duplicate commands respect an explicit limit and keep progress private', async () => {
   let n = 0;
   const state = session();
   await runTurn(state, 'check', {
+    maxSteps: 24,
     root: await realpath(process.cwd()),
     signal: AbortSignal.timeout(10000),
     approve: async () => true,

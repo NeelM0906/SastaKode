@@ -1,0 +1,28 @@
+{
+  "glm": {
+    "model": "z-ai/glm-5.3:free",
+    "status": 429,
+    "tool": false,
+    "ms": 388
+  },
+  "muse": {
+    "model": "meta/muse-ember-1.1:free",
+    "status": 200,
+    "tool": true,
+    "finish": "tool_calls",
+    "cost": 0,
+    "ms": 752
+  },
+  "gemma26": {
+    "model": "google/gemma-4-26b-a4b-it:free",
+    "status": 429,
+    "tool": false,
+    "ms": 92
+  },
+  "gemma": {
+    "model": "google/gemma-4-31b-it:free",
+    "status": 429,
+    "tool": false,
+    "ms": 120
+  }
+}

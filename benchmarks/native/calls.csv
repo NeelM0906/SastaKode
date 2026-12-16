@@ -1,0 +1,566 @@
+pair,agent,request,status,provider,max,ms,wait,firstByte,done,finish,error,input,cache,output,cost,receipt
+sympy__sympy-15678-flint,sastakode,1,200,Recursive,32000,1641,0,359,True,tool_calls,,1297,0,36,0,stream
+sympy__sympy-15678-flint,sastakode,2,200,Recursive,32000,798,0,350,True,tool_calls,,2084,1280,14,0,stream
+sympy__sympy-15678-flint,sastakode,3,200,Recursive,32000,1862,0,375,True,tool_calls,,2118,2048,42,0,stream
+sympy__sympy-15678-flint,sastakode,4,200,Recursive,32000,2841,0,261,True,tool_calls,,2921,2048,43,0,stream
+sympy__sympy-15678-flint,sastakode,5,200,Recursive,32000,42797,0,325,True,tool_calls,,3870,896,758,0,stream
+sympy__sympy-15678-flint,sastakode,6,200,Recursive,32000,3168,0,982,True,tool_calls,,4632,0,55,0,stream
+sympy__sympy-15678-flint,sastakode,7,200,Recursive,32000,1081,0,674,True,tool_calls,,4783,4608,10,0,stream
+sympy__sympy-15678-flint,sastakode,8,200,Recursive,32000,4438,0,399,True,tool_calls,,4867,4736,58,0,stream
+sympy__sympy-15678-flint,sastakode,9,200,Recursive,32000,2523,0,461,True,tool_calls,,5016,4864,53,0,stream
+sympy__sympy-15678-flint,sastakode,10,200,Recursive,32000,1448,0,431,True,tool_calls,,5209,4608,27,0,stream
+sympy__sympy-15678-flint,sastakode,11,200,Recursive,32000,4075,0,422,True,tool_calls,,5617,4992,92,0,stream
+sympy__sympy-15678-flint,sastakode,12,200,Recursive,32000,2111,0,443,True,tool_calls,,5805,5632,42,0,stream
+sympy__sympy-15678-flint,sastakode,13,200,Recursive,32000,14979,0,369,True,tool_calls,,6020,5120,331,0,stream
+sympy__sympy-15678-flint,sastakode,14,200,Recursive,32000,6419,0,493,True,tool_calls,,6411,6272,162,0,stream
+sympy__sympy-15678-flint,sastakode,15,200,Recursive,32000,14161,0,394,True,tool_calls,,6633,6528,400,0,stream
+sympy__sympy-15678-flint,sastakode,16,200,Recursive,32000,40837,0,351,True,tool_calls,,7136,6912,978,0,stream
+sympy__sympy-15678-flint,sastakode,17,200,Recursive,32000,3741,0,343,True,tool_calls,,8247,8064,117,0,stream
+sympy__sympy-15678-flint,sastakode,18,200,Recursive,32000,3981,0,387,True,tool_calls,,8886,8320,62,0,stream
+sympy__sympy-15678-flint,sastakode,19,200,Recursive,32000,50306,0,415,True,tool_calls,,9785,8832,1228,0,stream
+sympy__sympy-15678-flint,sastakode,20,200,Recursive,32000,313766,0,692,True,tool_calls,,11136,0,8273,0,stream
+sympy__sympy-15678-flint,sastakode,21,200,Recursive,32000,189476,0,874,True,tool_calls,,19455,19328,4694,0,stream
+sympy__sympy-15678-flint,sastakode,22,200,Recursive,32000,65166,0,1015,True,tool_calls,,24163,0,1309,0,stream
+sympy__sympy-15678-flint,sastakode,23,200,Recursive,32000,8397,0,740,True,tool_calls,,25502,25472,201,0,stream
+sympy__sympy-15678-flint,sastakode,24,200,Recursive,32000,8322,1,668,True,tool_calls,,25762,25600,212,0,stream
+sympy__sympy-15678-flint,sastakode,25,200,Recursive,32000,4686,0,593,True,tool_calls,,26001,25856,109,0,stream
+sympy__sympy-15678-flint,sastakode,26,200,Recursive,32000,13045,0,619,True,tool_calls,,26123,25984,266,0,stream
+sympy__sympy-15678-flint,sastakode,27,200,Recursive,32000,41596,0,596,True,tool_calls,,26408,26368,1061,0,stream
+sympy__sympy-15678-flint,sastakode,28,200,Recursive,32000,5868,0,789,True,tool_calls,,28533,27392,141,0,stream
+sympy__sympy-15678-flint,sastakode,29,200,Recursive,32000,98258,0,837,True,tool_calls,,28864,28672,2770,0,stream
+sympy__sympy-15678-flint,sastakode,30,200,Recursive,32000,67465,0,724,True,tool_calls,,32058,31616,1803,0,stream
+sympy__sympy-15678-flint,sastakode,31,200,Recursive,32000,12163,0,1512,True,tool_calls,,33870,33792,282,0,stream
+sympy__sympy-15678-flint,sastakode,32,200,Recursive,32000,14770,0,859,True,tool_calls,,34399,34048,331,0,stream
+sympy__sympy-15678-flint,sastakode,33,200,Recursive,32000,5145,0,631,True,tool_calls,,34913,34688,128,0,stream
+sympy__sympy-15678-flint,sastakode,34,200,Recursive,32000,5307,0,868,True,tool_calls,,35421,34944,135,0,stream
+sympy__sympy-15678-flint,sastakode,35,200,Recursive,32000,18279,0,1137,True,tool_calls,,35667,0,482,0,stream
+sympy__sympy-15678-flint,sastakode,36,200,Recursive,32000,34018,0,550,True,tool_calls,,36721,36096,754,0,stream
+sympy__sympy-15678-flint,sastakode,37,200,Recursive,32000,28499,0,630,True,tool_calls,,37497,37376,709,0,stream
+sympy__sympy-15678-flint,sastakode,38,200,Recursive,32000,3866,0,676,True,tool_calls,,38215,38144,95,0,stream
+sympy__sympy-15678-flint,sastakode,39,200,Recursive,32000,9683,0,878,True,tool_calls,,38937,38272,192,0,stream
+sympy__sympy-15678-flint,sastakode,40,200,Recursive,32000,38474,0,1184,True,tool_calls,,39909,39040,996,0,stream
+sympy__sympy-15678-flint,sastakode,41,200,Recursive,32000,213173,0,819,True,tool_calls,,40925,40832,4160,0,stream
+sympy__sympy-15678-flint,sastakode,42,200,Recursive,32000,72031,0,1079,True,tool_calls,,45122,45056,1843,0,stream
+sympy__sympy-15678-flint,sastakode,43,200,Recursive,32000,40933,0,890,True,tool_calls,,47314,46848,1035,0,stream
+sympy__sympy-15678-flint,sastakode,44,200,Recursive,32000,26176,0,726,True,tool_calls,,48734,48256,535,0,stream
+sympy__sympy-15678-flint,sastakode,45,200,Recursive,32000,953688,0,836,False,error,incomplete,14831,0,18056,0,stream
+sympy__sympy-15678-flint,opencode,1,200,Recursive,32000,2119,0,1237,True,tool_calls,,5924,1664,45,0,stream
+sympy__sympy-15678-flint,opencode,2,200,Recursive,32000,4477,0,2918,True,tool_calls,,6582,5888,66,0,stream
+sympy__sympy-15678-flint,opencode,3,200,Recursive,32000,41341,0,1303,True,tool_calls,,7533,6528,1200,0,stream
+sympy__sympy-15678-flint,opencode,4,200,Recursive,32000,41959,0,506,True,tool_calls,,9109,8704,1192,0,stream
+sympy__sympy-15678-flint,opencode,5,200,Recursive,32000,33896,0,424,True,tool_calls,,10323,10240,986,0,stream
+sympy__sympy-15678-flint,opencode,6,200,Recursive,32000,36004,0,943,True,tool_calls,,11508,11264,1058,0,stream
+sympy__sympy-15678-flint,opencode,7,200,Recursive,32000,2461,0,962,True,tool_calls,,12808,12544,25,0,stream
+sympy__sympy-15678-flint,opencode,8,200,Recursive,32000,1170,0,568,True,tool_calls,,12891,12800,21,0,stream
+sympy__sympy-15678-flint,opencode,9,200,Recursive,32000,12446,0,527,True,tool_calls,,13047,12800,357,0,stream
+sympy__sympy-15678-flint,opencode,10,200,Recursive,32000,2308,0,561,True,tool_calls,,13422,13312,76,0,stream
+sympy__sympy-15678-flint,opencode,11,200,Recursive,32000,17282,0,360,True,tool_calls,,13971,13440,537,0,stream
+sympy__sympy-15678-flint,opencode,12,200,Recursive,32000,7285,0,409,True,tool_calls,,14612,14464,221,0,stream
+sympy__sympy-15678-flint,opencode,13,200,Recursive,32000,5107,0,936,True,tool_calls,,15095,14720,198,0,stream
+sympy__sympy-15678-flint,opencode,14,200,Recursive,32000,5017,0,846,True,tool_calls,,15465,1792,116,0,stream
+sympy__sympy-15678-flint,opencode,15,200,Recursive,32000,13902,0,597,True,tool_calls,,15907,15488,409,0,stream
+sympy__sympy-15678-flint,opencode,16,200,Recursive,32000,14448,0,510,True,tool_calls,,16537,16256,404,0,stream
+sympy__sympy-15678-flint,opencode,17,200,Recursive,32000,2371,0,710,True,tool_calls,,16970,16896,53,0,stream
+sympy__sympy-15678-flint,opencode,18,200,Recursive,32000,3670,0,531,True,tool_calls,,17029,16896,100,0,stream
+sympy__sympy-15678-flint,opencode,19,200,Recursive,32000,8458,0,680,True,tool_calls,,17825,17024,217,0,stream
+sympy__sympy-15678-flint,opencode,20,200,Recursive,32000,3927,0,658,True,tool_calls,,18077,17920,112,0,stream
+sympy__sympy-15678-flint,opencode,21,200,Recursive,32000,23673,0,1062,True,stop,,18778,0,686,0,stream
+django__django-14733-flint,opencode,1,200,Recursive,32000,7438,0,867,True,tool_calls,,5766,1792,165,0,stream
+django__django-14733-flint,opencode,2,200,Recursive,32000,3448,0,600,True,tool_calls,,6729,5888,76,0,stream
+django__django-14733-flint,opencode,3,200,Recursive,32000,1380,0,746,True,tool_calls,,6883,6784,22,0,stream
+django__django-14733-flint,opencode,4,200,Recursive,32000,1085,0,504,True,tool_calls,,7870,6784,22,0,stream
+django__django-14733-flint,opencode,5,200,Recursive,32000,35702,0,575,True,tool_calls,,9361,7808,1110,0,stream
+django__django-14733-flint,opencode,6,200,Recursive,32000,5717,0,400,True,tool_calls,,11277,10368,215,0,stream
+django__django-14733-flint,opencode,7,200,Recursive,32000,14101,0,737,True,tool_calls,,12668,11392,394,0,stream
+django__django-14733-flint,opencode,8,200,Recursive,32000,40515,0,2809,True,tool_calls,,13300,1792,1031,0,stream
+django__django-14733-flint,opencode,9,200,Recursive,32000,3909,0,922,True,tool_calls,,14378,0,111,0,stream
+django__django-14733-flint,opencode,10,200,Recursive,32000,6062,0,467,True,tool_calls,,14584,14464,190,0,stream
+django__django-14733-flint,opencode,11,200,Recursive,32000,2974,0,510,True,tool_calls,,14801,14720,80,0,stream
+django__django-14733-flint,opencode,12,200,Recursive,32000,34185,0,553,True,tool_calls,,18497,14848,1028,0,stream
+django__django-14733-flint,opencode,13,200,Recursive,32000,3154,0,553,True,tool_calls,,19760,19456,101,0,stream
+django__django-14733-flint,opencode,14,200,Recursive,32000,28559,0,1703,True,tool_calls,,19879,19840,1025,0,stream
+django__django-14733-flint,opencode,15,200,Recursive,32000,18336,0,689,True,tool_calls,,20910,20864,663,0,stream
+django__django-14733-flint,opencode,16,200,Recursive,32000,1773,0,723,True,tool_calls,,21579,21504,43,0,stream
+django__django-14733-flint,opencode,17,200,Recursive,32000,18595,0,4363,True,tool_calls,,21629,21504,462,0,stream
+django__django-14733-flint,opencode,18,200,Recursive,32000,1905,0,680,True,tool_calls,,22501,22016,47,0,stream
+django__django-14733-flint,opencode,19,200,Recursive,32000,5455,0,723,True,tool_calls,,22574,22528,181,0,stream
+django__django-14733-flint,opencode,20,200,Recursive,32000,2312,0,638,True,tool_calls,,22884,22656,67,0,stream
+django__django-14733-flint,opencode,21,200,Recursive,32000,43858,0,617,True,tool_calls,,23028,22912,1435,0,stream
+django__django-14733-flint,opencode,22,200,Recursive,32000,13926,0,999,True,tool_calls,,24469,1792,331,0,stream
+django__django-14733-flint,opencode,23,200,Recursive,32000,99707,0,782,True,tool_calls,,25130,24704,2874,0,stream
+django__django-14733-flint,opencode,24,200,Recursive,32000,45045,0,1430,True,tool_calls,,28065,0,921,0,stream
+django__django-14733-flint,opencode,25,200,Recursive,32000,126276,0,2001,True,tool_calls,,28993,0,2567,0,stream
+django__django-14733-flint,opencode,26,200,Recursive,32000,5089,0,1359,True,tool_calls,,31610,0,91,0,stream
+django__django-14733-flint,opencode,27,200,Recursive,32000,104670,0,1097,True,tool_calls,,31707,31616,2755,0,stream
+django__django-14733-flint,opencode,28,200,Recursive,32000,4856,0,1080,True,tool_calls,,34689,34432,128,0,stream
+django__django-14733-flint,opencode,29,200,Recursive,32000,17129,0,838,True,tool_calls,,36236,34816,485,0,stream
+django__django-14733-flint,opencode,30,200,Recursive,32000,26719,0,834,True,tool_calls,,37294,36608,740,0,stream
+django__django-14733-flint,opencode,31,200,Recursive,32000,7575,0,1267,True,tool_calls,,38145,38016,43,0,stream
+django__django-14733-flint,opencode,32,200,Recursive,32000,7317,0,779,True,tool_calls,,39205,38144,180,0,stream
+django__django-14733-flint,opencode,33,200,Recursive,32000,1645,0,819,True,tool_calls,,39392,39296,24,0,stream
+django__django-14733-flint,opencode,34,200,Recursive,32000,58631,0,858,True,tool_calls,,39751,39296,1504,0,stream
+django__django-14733-flint,opencode,35,200,Recursive,32000,10043,0,1479,True,tool_calls,,41511,0,237,0,stream
+django__django-14733-flint,opencode,36,200,Recursive,32000,138045,0,1774,True,tool_calls,,41753,41728,3292,0,stream
+django__django-14733-flint,opencode,37,200,Recursive,32000,2766,0,1055,True,tool_calls,,47050,41728,51,0,stream
+django__django-14733-flint,opencode,38,200,Recursive,32000,5492,0,742,True,tool_calls,,48220,46976,124,0,stream
+django__django-14733-flint,opencode,39,200,Recursive,32000,86705,0,730,True,tool_calls,,48749,48256,1705,0,stream
+django__django-14733-flint,opencode,40,200,Recursive,32000,13054,0,992,True,tool_calls,,50581,50432,351,0,stream
+django__django-14733-flint,opencode,41,200,Recursive,32000,1449,0,956,True,tool_calls,,50937,50816,16,0,stream
+django__django-14733-flint,opencode,42,200,Recursive,32000,14048,1,810,True,tool_calls,,51420,50944,367,0,stream
+django__django-14733-flint,opencode,43,200,Recursive,32000,10885,0,881,True,tool_calls,,52176,51712,289,0,stream
+django__django-14733-flint,opencode,44,200,Recursive,32000,13270,0,959,True,tool_calls,,52526,52352,364,0,stream
+django__django-14733-flint,opencode,45,200,Recursive,32000,9924,0,811,True,tool_calls,,53007,52864,221,0,stream
+django__django-14733-flint,opencode,46,200,Recursive,32000,4568,0,1098,True,tool_calls,,54194,53120,104,0,stream
+django__django-14733-flint,opencode,47,200,Recursive,32000,57967,0,1214,True,tool_calls,,54388,54272,1373,0,stream
+django__django-14733-flint,opencode,48,200,Recursive,32000,27022,0,1158,True,tool_calls,,55827,55680,597,0,stream
+django__django-14733-flint,opencode,49,200,Recursive,32000,1635,0,937,True,tool_calls,,56445,56320,25,0,stream
+django__django-14733-flint,opencode,50,200,Recursive,32000,17673,0,851,True,tool_calls,,56732,56448,435,0,stream
+django__django-14733-flint,opencode,51,200,Recursive,32000,27472,0,4303,True,tool_calls,,58162,0,310,0,stream
+django__django-14733-flint,opencode,52,200,Recursive,32000,34109,0,2832,True,tool_calls,,58527,0,499,0,stream
+django__django-14733-flint,opencode,53,200,Recursive,32000,125284,0,1670,True,tool_calls,,59161,0,1954,0,stream
+django__django-14733-flint,opencode,54,200,Recursive,32000,24914,0,954,True,tool_calls,,61765,61056,446,0,stream
+django__django-14733-flint,opencode,55,200,Recursive,32000,14611,0,947,True,tool_calls,,62337,62208,329,0,stream
+django__django-14733-flint,opencode,56,200,Recursive,32000,8012,0,1234,True,tool_calls,,62781,62592,191,0,stream
+django__django-14733-flint,opencode,57,200,Recursive,32000,97846,0,972,True,tool_calls,,64408,62848,1824,0,stream
+django__django-14733-flint,opencode,58,200,Recursive,32000,29359,1,6578,True,tool_calls,,67000,0,571,0,stream
+django__django-14733-flint,opencode,59,200,Recursive,32000,2689,0,806,True,tool_calls,,67597,67456,57,0,stream
+django__django-14733-flint,opencode,60,200,Recursive,32000,1934,1,1083,True,tool_calls,,67675,67584,27,0,stream
+django__django-14733-flint,opencode,61,200,Recursive,32000,9369,0,1172,True,tool_calls,,67807,67584,77,0,stream
+django__django-14733-flint,opencode,62,200,Recursive,32000,20668,0,1001,True,tool_calls,,68028,67840,492,0,stream
+django__django-14733-flint,opencode,63,200,Recursive,32000,5853,0,1219,True,tool_calls,,69248,68480,102,0,stream
+django__django-14733-flint,opencode,64,200,Recursive,32000,5604,0,4814,True,tool_calls,,69362,69248,25,0,stream
+django__django-14733-flint,opencode,65,200,Recursive,32000,17035,0,2336,True,tool_calls,,69427,0,149,0,stream
+django__django-14733-flint,opencode,66,200,Recursive,32000,22746,0,2059,True,tool_calls,,69593,0,465,0,stream
+django__django-14733-flint,opencode,67,200,Recursive,32000,32824,0,4777,True,tool_calls,,70597,0,463,0,stream
+django__django-14733-flint,opencode,68,200,Recursive,32000,53917,0,1016,True,tool_calls,,71256,71040,875,0,stream
+django__django-14733-flint,opencode,69,200,Recursive,32000,44346,0,2457,True,tool_calls,,72320,0,935,0,stream
+django__django-14733-flint,opencode,70,200,Recursive,32000,9097,0,1762,True,tool_calls,,73260,73216,88,0,stream
+django__django-14733-flint,opencode,71,200,Recursive,32000,37092,0,1429,True,tool_calls,,73785,73344,669,0,stream
+django__django-14733-flint,opencode,72,200,Recursive,32000,23532,0,2500,True,tool_calls,,74495,0,344,0,stream
+django__django-14733-flint,opencode,73,200,Recursive,32000,25243,0,1138,True,tool_calls,,74937,74624,707,0,stream
+django__django-14733-flint,opencode,74,200,Recursive,32000,14166,0,1180,True,tool_calls,,75670,75520,392,0,stream
+django__django-14733-flint,opencode,75,200,Recursive,32000,7917,0,1254,True,tool_calls,,76958,76032,209,0,stream
+django__django-14733-flint,opencode,76,200,Recursive,32000,6465,0,912,True,tool_calls,,77224,77056,183,0,stream
+django__django-14733-flint,opencode,77,200,Recursive,32000,21030,0,1173,True,tool_calls,,77889,77312,290,0,stream
+django__django-14733-flint,opencode,78,200,Recursive,32000,16330,0,1173,True,tool_calls,,78424,78080,465,0,stream
+django__django-14733-flint,opencode,79,200,Recursive,32000,10244,0,791,True,tool_calls,,78945,78848,154,0,stream
+django__django-14733-flint,opencode,80,200,Recursive,32000,11411,0,1320,True,tool_calls,,79339,78976,326,0,stream
+django__django-14733-flint,opencode,81,200,Recursive,32000,18009,0,951,True,tool_calls,,79772,79616,282,0,stream
+django__django-14733-flint,opencode,82,200,Recursive,32000,6375,0,906,True,tool_calls,,80158,80000,100,0,stream
+django__django-14733-flint,opencode,83,200,Recursive,32000,32469,0,4580,True,tool_calls,,80508,80256,404,0,stream
+django__django-14733-flint,opencode,84,200,Recursive,32000,9248,0,1427,True,tool_calls,,81100,80896,143,0,stream
+django__django-14733-flint,opencode,85,200,Recursive,32000,6303,0,4009,True,tool_calls,,81265,0,85,0,stream
+django__django-14733-flint,opencode,86,200,Recursive,32000,15032,0,4067,True,tool_calls,,81579,0,207,0,stream
+django__django-14733-flint,opencode,87,200,Recursive,32000,4402,0,1567,True,tool_calls,,81863,81664,77,0,stream
+django__django-14733-flint,opencode,88,200,Recursive,32000,14357,0,3105,True,tool_calls,,82197,81920,153,0,stream
+django__django-14733-flint,opencode,89,200,Recursive,32000,52028,0,2874,True,tool_calls,,82405,0,1138,0,stream
+django__django-14733-flint,opencode,90,200,Recursive,32000,6539,0,1146,True,tool_calls,,84177,83456,171,0,stream
+django__django-14733-flint,opencode,91,200,Recursive,32000,52578,0,1245,True,tool_calls,,84448,84224,1597,0,stream
+django__django-14733-flint,opencode,92,200,Recursive,32000,3184,0,1126,True,tool_calls,,86093,86016,74,0,stream
+django__django-14733-flint,opencode,93,200,Recursive,32000,15291,0,1193,True,tool_calls,,86808,86144,470,0,stream
+django__django-14733-flint,opencode,94,200,Recursive,32000,36193,0,3448,True,tool_calls,,87359,87168,696,0,stream
+django__django-14733-flint,opencode,95,200,Recursive,32000,13015,0,1171,True,tool_calls,,89022,87936,298,0,stream
+django__django-14733-flint,opencode,96,200,Recursive,32000,25941,0,1160,True,stop,,89360,89216,424,0,stream
+django__django-14733-flint,sastakode,1,200,Recursive,32000,1408,0,404,True,tool_calls,,1154,0,39,0,stream
+django__django-14733-flint,sastakode,2,200,Recursive,32000,1340,0,656,True,tool_calls,,1241,1152,25,0,stream
+django__django-14733-flint,sastakode,3,200,Recursive,32000,776,0,489,True,tool_calls,,1324,1152,18,0,stream
+django__django-14733-flint,sastakode,4,200,Recursive,32000,762,0,309,True,tool_calls,,1390,1280,14,0,stream
+django__django-14733-flint,sastakode,5,200,Recursive,32000,679,0,336,True,tool_calls,,2326,896,14,0,stream
+django__django-14733-flint,sastakode,6,200,Recursive,32000,1185,0,433,True,tool_calls,,3098,1280,31,0,stream
+django__django-14733-flint,sastakode,7,200,Recursive,32000,1636,0,287,True,tool_calls,,3186,3072,47,0,stream
+django__django-14733-flint,sastakode,8,200,Recursive,32000,914,0,394,True,tool_calls,,4032,3200,20,0,stream
+django__django-14733-flint,sastakode,9,200,Recursive,32000,946,0,398,True,tool_calls,,4946,3968,20,0,stream
+django__django-14733-flint,sastakode,10,200,Recursive,32000,919,0,435,True,tool_calls,,5856,2304,20,0,stream
+django__django-14733-flint,sastakode,11,200,Recursive,32000,3384,0,536,True,tool_calls,,6699,4864,103,0,stream
+django__django-14733-flint,sastakode,12,200,Recursive,32000,17999,0,521,True,tool_calls,,6923,6784,588,0,stream
+django__django-14733-flint,sastakode,13,200,Recursive,32000,2162,0,460,True,tool_calls,,7941,5760,59,0,stream
+django__django-14733-flint,sastakode,14,200,Recursive,32000,2261,0,513,True,tool_calls,,8012,7936,65,0,stream
+django__django-14733-flint,sastakode,15,200,Recursive,32000,1772,0,407,True,tool_calls,,8089,8064,48,0,stream
+django__django-14733-flint,sastakode,16,200,Recursive,32000,9209,0,380,True,tool_calls,,8348,8064,362,0,stream
+django__django-14733-flint,sastakode,17,200,Recursive,32000,1379,0,438,True,tool_calls,,8771,8704,51,0,stream
+django__django-14733-flint,sastakode,18,200,Recursive,32000,8373,0,711,True,tool_calls,,8829,8704,335,0,stream
+django__django-14733-flint,sastakode,19,200,Recursive,32000,802,0,457,True,tool_calls,,9349,9088,19,0,stream
+django__django-14733-flint,sastakode,20,200,Recursive,32000,5123,0,439,True,tool_calls,,10358,9344,190,0,stream
+django__django-14733-flint,sastakode,21,200,Recursive,32000,8841,0,399,True,tool_calls,,10667,10496,392,0,stream
+django__django-14733-flint,sastakode,22,200,Recursive,32000,3591,0,373,True,tool_calls,,11128,11008,177,0,stream
+django__django-14733-flint,sastakode,23,200,Recursive,32000,6609,0,377,True,tool_calls,,12204,11264,266,0,stream
+django__django-14733-flint,sastakode,24,200,Recursive,32000,7340,0,470,True,tool_calls,,12866,12416,297,0,stream
+django__django-14733-flint,sastakode,25,200,Recursive,32000,1698,0,1683,True,tool_calls,,13748,13056,25,0,stream
+django__django-14733-flint,sastakode,26,200,Recursive,32000,7019,0,1431,True,tool_calls,,15038,13696,85,0,stream
+django__django-14733-flint,sastakode,27,200,Recursive,32000,4128,0,648,True,tool_calls,,15535,15104,72,0,stream
+django__django-14733-flint,sastakode,28,200,Recursive,32000,1593,0,955,True,tool_calls,,15804,15488,25,0,stream
+django__django-14733-flint,sastakode,29,200,Recursive,32000,36835,0,556,True,tool_calls,,17128,15744,834,0,stream
+django__django-14733-flint,sastakode,30,200,Recursive,32000,13244,0,579,True,tool_calls,,18076,17920,367,0,stream
+django__django-14733-flint,sastakode,31,200,Recursive,32000,2471,0,486,True,tool_calls,,19241,18432,65,0,stream
+django__django-14733-flint,sastakode,32,200,Recursive,32000,4032,0,511,True,tool_calls,,20207,19200,113,0,stream
+django__django-14733-flint,sastakode,33,200,Recursive,32000,2153,0,573,True,tool_calls,,20513,20224,53,0,stream
+django__django-14733-flint,sastakode,34,200,Recursive,32000,2406,0,560,True,tool_calls,,21744,20480,60,0,stream
+django__django-14733-flint,sastakode,35,200,Recursive,32000,8741,0,619,True,tool_calls,,22583,21760,225,0,stream
+django__django-14733-flint,sastakode,36,200,Recursive,32000,21400,0,549,True,tool_calls,,23404,22784,521,0,stream
+django__django-14733-flint,sastakode,37,200,Recursive,32000,1470,0,609,True,tool_calls,,24226,23808,32,0,stream
+django__django-14733-flint,sastakode,38,200,Recursive,32000,9200,0,698,True,tool_calls,,25253,24192,326,0,stream
+django__django-14733-flint,sastakode,39,200,Recursive,32000,5531,0,1319,True,tool_calls,,26621,25472,108,0,stream
+django__django-14733-flint,sastakode,40,200,Recursive,32000,2476,0,926,True,tool_calls,,26922,26624,63,0,stream
+django__django-14733-flint,sastakode,41,200,Recursive,32000,8532,0,667,True,tool_calls,,27087,26880,281,0,stream
+django__django-14733-flint,sastakode,42,200,Recursive,32000,2814,0,552,True,tool_calls,,27497,27264,86,0,stream
+django__django-14733-flint,sastakode,43,200,Recursive,32000,4725,0,898,True,tool_calls,,27701,27520,106,0,stream
+django__django-14733-flint,sastakode,44,200,Recursive,32000,18657,0,480,True,tool_calls,,28172,27776,267,0,stream
+django__django-14733-flint,sastakode,45,200,Recursive,32000,8240,0,551,True,tool_calls,,28767,28416,117,0,stream
+django__django-14733-flint,sastakode,46,200,Recursive,32000,16608,0,1251,True,tool_calls,,29149,28800,417,0,stream
+django__django-14733-flint,sastakode,47,200,Recursive,32000,18172,0,572,True,tool_calls,,29696,29440,486,0,stream
+django__django-14733-flint,sastakode,48,200,Recursive,32000,13394,0,560,True,tool_calls,,30263,30080,378,0,stream
+django__django-14733-flint,sastakode,49,200,Recursive,32000,10658,0,707,True,tool_calls,,30692,30592,255,0,stream
+django__django-14733-flint,sastakode,50,200,Recursive,32000,5184,0,494,True,tool_calls,,30977,30848,102,0,stream
+django__django-14733-flint,sastakode,51,200,Recursive,32000,8124,0,567,True,tool_calls,,31941,30976,196,0,stream
+django__django-14733-flint,sastakode,52,200,Recursive,32000,11356,0,776,True,tool_calls,,35241,32128,361,0,stream
+django__django-14733-flint,sastakode,53,200,Recursive,32000,9074,0,1355,True,tool_calls,,35713,35584,210,0,stream
+django__django-14733-flint,sastakode,54,200,Recursive,32000,3350,0,654,True,tool_calls,,36037,35840,91,0,stream
+django__django-14733-flint,sastakode,55,200,Recursive,32000,1688,0,500,True,tool_calls,,36247,36096,46,0,stream
+django__django-14733-flint,sastakode,56,200,Recursive,32000,5532,0,543,True,tool_calls,,36509,36224,64,0,stream
+django__django-14733-flint,sastakode,57,200,Recursive,32000,3250,0,505,True,tool_calls,,37371,36480,72,0,stream
+django__django-14733-flint,sastakode,58,200,Recursive,32000,1211,0,590,True,tool_calls,,37519,37376,24,0,stream
+django__django-14733-flint,sastakode,59,200,Recursive,32000,2571,0,558,True,tool_calls,,38310,37504,72,0,stream
+django__django-14733-flint,sastakode,60,200,Recursive,32000,1204,0,618,True,tool_calls,,38448,38272,24,0,stream
+django__django-14733-flint,sastakode,61,200,Recursive,32000,13340,0,692,True,tool_calls,,38804,38400,328,0,stream
+django__django-14733-flint,sastakode,62,200,Recursive,32000,11374,0,549,True,tool_calls,,39211,39040,250,0,stream
+django__django-14733-flint,sastakode,63,200,Recursive,32000,2061,0,509,True,tool_calls,,39583,39424,48,0,stream
+django__django-14733-flint,sastakode,64,200,Recursive,32000,7131,0,682,True,tool_calls,,42434,39552,219,0,stream
+django__django-14733-flint,sastakode,65,200,Recursive,32000,5254,0,928,True,tool_calls,,42737,42624,154,0,stream
+django__django-14733-flint,sastakode,66,200,Recursive,32000,12051,0,822,True,tool_calls,,43088,42880,203,0,stream
+django__django-14733-flint,sastakode,67,200,Recursive,32000,3522,0,2301,True,tool_calls,,43428,43264,42,0,stream
+django__django-14733-flint,sastakode,68,200,Recursive,32000,22136,0,738,True,tool_calls,,43592,43392,475,0,stream
+django__django-14733-flint,sastakode,69,200,Recursive,32000,1833,0,662,True,tool_calls,,44365,44032,41,0,stream
+django__django-14733-flint,sastakode,70,200,Recursive,32000,9698,0,3033,True,tool_calls,,44535,44288,187,0,stream
+django__django-14733-flint,sastakode,71,200,Recursive,32000,2882,0,718,True,tool_calls,,44919,44672,74,0,stream
+django__django-14733-flint,sastakode,72,200,Recursive,32000,21794,0,1863,True,stop,,45492,44928,554,0,stream
+sympy__sympy-15678-flash,opencode,1,200,Relace,32000,818,0,631,True,tool_calls,,6283,1536,105,0.00039548124,stream
+sympy__sympy-15678-flash,opencode,2,200,Relace,32000,2838,0,580,True,tool_calls,,7240,1536,837,0.00054374364,stream
+sympy__sympy-15678-flash,opencode,3,200,Relace,32000,2656,0,1193,True,tool_calls,,8792,6912,427,0.00023222628,stream
+sympy__sympy-15678-flash,opencode,4,200,Relace,32000,2663,0,534,True,tool_calls,,9742,8448,722,0.00022414392,stream
+sympy__sympy-15678-flash,opencode,5,200,Relace,32000,461,0,442,True,tool_calls,,11255,9472,56,0.00020302128,stream
+sympy__sympy-15678-flash,opencode,6,200,Relace,32000,1291,0,571,True,tool_calls,,11804,10752,387,0.00018549828,stream
+sympy__sympy-15678-flash,opencode,7,200,Relace,32000,1911,0,561,True,tool_calls,,12731,11520,416,0.000205524,stream
+sympy__sympy-15678-flash,opencode,8,200,Relace,32000,1402,0,544,True,tool_calls,,13877,12288,253,0.00022388652,stream
+sympy__sympy-15678-flash,opencode,9,200,Relace,32000,2803,0,1113,True,tool_calls,,15124,13568,599,0.00026313012,stream
+sympy__sympy-15678-flash,opencode,10,200,Relace,32000,2525,0,1038,True,tool_calls,,16306,14848,524,0.00025554672,stream
+sympy__sympy-15678-flash,opencode,11,200,Relace,32000,1122,0,751,True,tool_calls,,17358,15872,128,0.00022464288,stream
+sympy__sympy-15678-flash,opencode,12,200,Relace,32000,3125,0,889,True,tool_calls,,18343,16896,711,0.00028535364,stream
+sympy__sympy-15678-flash,opencode,13,200,Relace,32000,774,0,676,True,tool_calls,,20003,17920,42,0.0002755764,stream
+sympy__sympy-15678-flash,opencode,14,200,Relace,32000,1033,0,1012,True,stop,,20811,19712,93,0.00021333708,stream
+sympy__sympy-15678-flash,sastakode,1,200,Relace,32000,830,0,396,True,tool_calls,,1505,0,181,0.000137115,stream
+sympy__sympy-15678-flash,sastakode,2,200,Relace,32000,4735,0,1065,True,tool_calls,,3601,0,1107,0.0003947922,stream
+sympy__sympy-15678-flash,sastakode,3,200,Relace,32000,12822,0,838,True,tool_calls,,7197,3328,3733,0.00069576012,stream
+sympy__sympy-15678-flash,sastakode,4,200,Relace,32000,1744,0,839,True,tool_calls,,11416,6912,323,0.00042975108,stream
+sympy__sympy-15678-flash,sastakode,5,200,Relace,32000,4267,0,1009,True,tool_calls,,12209,11008,980,0.00025752672,stream
+sympy__sympy-15678-flash,sastakode,6,200,Relace,32000,2974,0,927,True,tool_calls,,15127,11776,628,0.00039752064,stream
+sympy__sympy-15678-flash,sastakode,7,200,Relace,32000,4222,0,535,True,tool_calls,,16187,14848,1142,0.00030730392,stream
+sympy__sympy-15678-flash,sastakode,8,200,Relace,32000,6543,0,961,True,tool_calls,,17897,15872,1776,0.00043048368,stream
+sympy__sympy-15678-flash,sastakode,9,200,Relace,32000,1035,0,608,True,tool_calls,,19800,17408,194,0.00031205592,stream
+sympy__sympy-15678-flash,sastakode,10,200,Relace,32000,1993,0,419,True,tool_calls,,21360,19456,485,0.00031438044,stream
+sympy__sympy-15678-flash,sastakode,11,200,Relace,32000,2047,0,646,True,tool_calls,,22340,20992,517,0.00028263708,stream
+sympy__sympy-15678-flash,sastakode,12,200,Relace,32000,1863,0,392,True,tool_calls,,23077,22016,412,0.00025559424,stream
+sympy__sympy-15678-flash,sastakode,13,200,Relace,32000,1787,0,613,True,tool_calls,,23997,22784,355,0.00026655156,stream
+sympy__sympy-15678-flash,sastakode,14,200,Relace,32000,1748,0,1022,True,tool_calls,,24801,23552,295,0.00026802468,stream
+sympy__sympy-15678-flash,sastakode,15,200,Relace,32000,1817,0,788,True,tool_calls,,25784,24320,365,0.0002965446,stream
+sympy__sympy-15678-flash,sastakode,16,200,Relace,32000,986,0,650,True,tool_calls,,26687,25344,118,0.00026859096,stream
+sympy__sympy-15678-flash,sastakode,17,200,Relace,32000,709,0,547,True,tool_calls,,27112,26368,66,0.00022208472,stream
+sympy__sympy-15678-flash,sastakode,18,200,Relace,32000,1262,0,749,True,stop,,27849,26624,202,0.00027516456,stream
+django__django-14733-flash,sastakode,1,200,Relace,32000,639,0,326,True,tool_calls,,1359,0,143,0.0001217898,stream
+django__django-14733-flash,sastakode,2,200,ModelRun,32000,1099,1,667,True,tool_calls,,1695,0,213,0.0001715175,stream
+django__django-14733-flash,sastakode,3,200,ModelRun,32000,7065,0,795,True,tool_calls,,7093,1664,1293,0.00074450178,stream
+django__django-14733-flash,sastakode,4,200,ModelRun,32000,1787,0,619,True,tool_calls,,8907,7040,301,0.00021692286,stream
+django__django-14733-flash,sastakode,5,200,ModelRun,32000,5801,0,498,True,tool_calls,,11028,8832,1151,0.00050817096,stream
+django__django-14733-flash,sastakode,6,200,ModelRun,32000,2469,0,836,True,tool_calls,,12219,11008,336,0.0001916739,stream
+django__django-14733-flash,sastakode,7,200,ModelRun,32000,3339,0,472,True,tool_calls,,13357,12160,712,0.00031107186,stream
+django__django-14733-flash,sastakode,8,200,ModelRun,32000,4427,0,843,True,tool_calls,,14102,13312,756,0.00030116988,stream
+django__django-14733-flash,sastakode,9,200,ModelRun,32000,1573,0,551,True,tool_calls,,14896,14080,205,0.00012896928,stream
+django__django-14733-flash,sastakode,10,200,ModelRun,32000,861,0,525,True,tool_calls,,15249,14848,78,6.40233e-05,stream
+django__django-14733-flash,sastakode,11,200,ModelRun,32000,1439,0,481,True,tool_calls,,15478,15232,253,0.00011032956,stream
+django__django-14733-flash,sastakode,12,200,ModelRun,32000,2098,1,501,True,tool_calls,,16873,15360,336,0.00021451914,stream
+django__django-14733-flash,sastakode,13,200,ModelRun,32000,1956,0,723,True,tool_calls,,17247,16768,240,0.00012203334,stream
+django__django-14733-flash,sastakode,14,200,ModelRun,32000,3360,0,910,True,tool_calls,,18376,17152,575,0.0002742696,stream
+django__django-14733-flash,sastakode,15,200,ModelRun,32000,1167,0,513,True,tool_calls,,18987,18304,124,9.93267e-05,stream
+django__django-14733-flash,sastakode,16,200,ModelRun,32000,1340,0,651,True,tool_calls,,19231,18944,155,8.547462e-05,stream
+django__django-14733-flash,sastakode,17,200,ModelRun,32000,1175,0,572,True,stop,,20181,19200,141,0.00012389058,stream
+django__django-14733-flash,opencode,1,200,Makora,32000,512,0,321,True,tool_calls,,6122,1792,117,0.00050349024,stream
+django__django-14733-flash,opencode,2,200,Makora,32000,535,0,369,True,tool_calls,,6700,6144,180,0.00018021168,stream
+django__django-14733-flash,opencode,3,200,Makora,32000,1915,0,1035,True,tool_calls,,12444,1792,418,0.00130816224,stream
+django__django-14733-flash,opencode,4,200,Makora,32000,707,0,392,True,tool_calls,,15415,6784,169,0.00097500348,stream
+django__django-14733-flash,opencode,5,200,Makora,32000,2389,0,756,True,tool_calls,,16417,15488,464,0.00041358636,stream
+django__django-14733-flash,opencode,6,200,Makora,32000,3142,0,703,True,tool_calls,,17408,16768,792,0.00058360896,stream
+django__django-14733-flash,opencode,7,200,Makora,32000,574,0,350,True,tool_calls,,18294,18176,107,0.00012922272,stream
+django__django-14733-flash,opencode,8,200,Makora,32000,1440,0,994,True,tool_calls,,18816,18304,91,0.00015910488,stream
+django__django-14733-flash,opencode,9,200,Makora,32000,438,0,402,True,tool_calls,,19044,18816,74,0.00012241152,stream
+django__django-14733-flash,opencode,10,200,Makora,32000,5309,0,1930,True,tool_calls,,20718,12800,1167,0.001515096,stream
+django__django-14733-flash,opencode,11,200,Makora,32000,987,0,636,True,stop,,21979,19072,160,0.00043947684,stream
+sympy__sympy-21171-flash,opencode,1,200,DeepInfra,32000,1091,0,424,True,tool_calls,,8180,1792,129,0.0006625262952,stream
+sympy__sympy-21171-flash,opencode,2,200,DeepInfra,32000,2024,0,442,True,tool_calls,,8515,8192,309,0.0001451186352,stream
+sympy__sympy-21171-flash,opencode,3,200,DeepInfra,32000,2831,0,476,True,tool_calls,,10647,8704,461,0.0003480223824,stream
+sympy__sympy-21171-flash,opencode,4,200,DeepInfra,32000,2421,0,497,True,tool_calls,,15691,11008,257,0.0005611869648,stream
+sympy__sympy-21171-flash,opencode,5,200,DeepInfra,32000,3421,0,413,True,tool_calls,,17153,15872,608,0.0003474441432,stream
+sympy__sympy-21171-flash,opencode,6,200,DeepInfra,32000,2278,0,561,True,tool_calls,,17775,17536,281,0.0001560159216,stream
+sympy__sympy-21171-flash,opencode,7,200,DeepInfra,32000,1756,0,597,True,tool_calls,,18999,18048,270,0.0002233827288,stream
+sympy__sympy-21171-flash,opencode,8,200,DeepInfra,32000,777,0,774,True,tool_calls,,19283,19200,80,8.722098e-05,stream
+sympy__sympy-21171-flash,opencode,9,200,DeepInfra,32000,1181,0,691,True,stop,,19997,19328,75,0.0001429919568,stream
+sympy__sympy-21171-flash,sastakode,1,200,Relace,32000,1107,0,490,True,tool_calls,,3381,0,275,0.0002950002,stream
+sympy__sympy-21171-flash,sastakode,2,200,Relace,32000,838,0,343,True,tool_calls,,8842,3072,243,0.00049928868,stream
+sympy__sympy-21171-flash,sastakode,3,200,Relace,32000,1589,0,650,True,tool_calls,,12356,8448,413,0.00040058172,stream
+sympy__sympy-21171-flash,sastakode,4,200,Relace,32000,2833,0,764,False,,transport,,,,0.00043179,generation
+django__django-15433-flash,sastakode,1,200,Relace,32000,1148,0,725,True,tool_calls,,1602,0,171,0.0001438074,stream
+django__django-15433-flash,sastakode,2,200,Inferact vLLM,32000,1113,0,440,True,tool_calls,,3472,0,318,0.00024279552,stream
+django__django-15433-flash,sastakode,3,200,Inferact vLLM,32000,1462,0,493,True,tool_calls,,6539,3456,374,0.00027582786,stream
+django__django-15433-flash,sastakode,4,200,Inferact vLLM,32000,1182,0,633,True,tool_calls,,8919,6528,253,0.0002259081,stream
+django__django-15433-flash,sastakode,5,200,Inferact vLLM,32000,1239,0,586,True,tool_calls,,11220,8832,270,0.00024850584,stream
+django__django-15433-flash,sastakode,6,200,Inferact vLLM,32000,2486,0,555,True,tool_calls,,15160,11136,612,0.00045497232,stream
+django__django-15433-flash,sastakode,7,200,Inferact vLLM,32000,2853,0,649,True,tool_calls,,17981,15104,619,0.00044663454,stream
+django__django-15433-flash,sastakode,8,200,Inferact vLLM,32000,1349,0,615,True,tool_calls,,19339,17920,301,0.00029114514,stream
+django__django-15433-flash,sastakode,9,200,Inferact vLLM,32000,2142,0,491,True,tool_calls,,22166,19328,467,0.00041440212,stream
+django__django-15433-flash,sastakode,10,200,Inferact vLLM,32000,897,0,564,True,tool_calls,,22888,22144,156,0.00024027696,stream
+django__django-15433-flash,sastakode,11,200,Inferact vLLM,32000,3781,0,481,True,tool_calls,,23201,22784,959,0.00055169334,stream
+django__django-15433-flash,sastakode,12,200,Inferact vLLM,32000,1254,0,683,True,tool_calls,,24903,23168,212,0.00030290634,stream
+django__django-15433-flash,sastakode,13,200,Inferact vLLM,32000,1057,0,704,True,tool_calls,,26351,24832,157,0.0002853873,stream
+django__django-15433-flash,sastakode,14,200,Inferact vLLM,32000,5529,0,557,True,tool_calls,,28014,26240,1495,0.00083357604,stream
+django__django-15433-flash,sastakode,15,200,Inferact vLLM,32000,3010,0,562,True,tool_calls,,30069,27904,678,0.00053473662,stream
+django__django-15433-flash,sastakode,16,200,Inferact vLLM,32000,2397,0,564,True,tool_calls,,30986,29952,527,0.0004510638,stream
+django__django-15433-flash,sastakode,17,200,Inferact vLLM,32000,1091,0,742,True,tool_calls,,31591,30976,148,0.00029397258,stream
+django__django-15433-flash,sastakode,18,200,Inferact vLLM,32000,11021,0,515,True,tool_calls,,31838,31488,3186,0.00149164884,stream
+django__django-15433-flash,sastakode,19,200,Inferact vLLM,32000,1548,0,745,True,tool_calls,,35900,31744,249,0.00045848088,stream
+django__django-15433-flash,sastakode,20,200,Inferact vLLM,32000,2696,0,675,True,tool_calls,,37635,35840,601,0.0005467869,stream
+django__django-15433-flash,sastakode,21,200,Inferact vLLM,32000,2381,0,563,True,tool_calls,,40040,37632,508,0.00054301104,stream
+django__django-15433-flash,sastakode,22,200,Inferact vLLM,32000,743,0,561,True,tool_calls,,41107,39936,87,0.00035062434,stream
+django__django-15433-flash,sastakode,23,200,Inferact vLLM,32000,6320,0,582,True,tool_calls,,41491,41088,2474,0.00127800882,stream
+django__django-15433-flash,sastakode,24,200,Inferact vLLM,32000,2747,0,534,True,tool_calls,,44031,41472,739,0.0006661809,stream
+django__django-15433-flash,sastakode,25,200,Inferact vLLM,32000,1070,0,781,True,tool_calls,,44805,43904,127,0.00038487438,stream
+django__django-15433-flash,sastakode,26,200,Inferact vLLM,32000,2756,0,589,True,tool_calls,,45326,44800,643,0.00058279716,stream
+django__django-15433-flash,sastakode,27,200,Inferact vLLM,32000,928,0,839,True,tool_calls,,46004,45312,70,0.00036502488,stream
+django__django-15433-flash,sastakode,28,200,Inferact vLLM,32000,1401,0,445,True,tool_calls,,46565,45952,343,0.00047490894,stream
+django__django-15433-flash,sastakode,29,200,Inferact vLLM,32000,1055,0,645,True,tool_calls,,46943,46464,70,0.00036583866,stream
+django__django-15433-flash,sastakode,30,200,Inferact vLLM,32000,4618,0,880,True,tool_calls,,47550,46848,1304,0.00086466996,stream
+django__django-15433-flash,sastakode,31,200,Inferact vLLM,32000,835,0,506,True,tool_calls,,48889,47488,144,0.0004332735,stream
+django__django-15433-flash,sastakode,32,200,Inferact vLLM,32000,2418,1,549,True,tool_calls,,49459,48768,630,0.0006107013,stream
+django__django-15433-flash,sastakode,33,200,Inferact vLLM,32000,856,0,682,True,tool_calls,,50124,49408,127,0.00041679,stream
+django__django-15433-flash,sastakode,34,200,Inferact vLLM,32000,1043,0,637,True,tool_calls,,50393,50048,84,0.00039170934,stream
+django__django-15433-flash,sastakode,35,200,Inferact vLLM,32000,1685,0,694,True,tool_calls,,50644,50304,279,0.00047053512,stream
+django__django-15433-flash,sastakode,36,200,Inferact vLLM,32000,771,0,622,True,tool_calls,,51080,50560,70,0.000395604,stream
+django__django-15433-flash,sastakode,37,200,Inferact vLLM,32000,1859,0,713,True,stop,,52076,51072,376,0.0005366196,stream
+django__django-15433-flash,opencode,1,200,InferenceNet,32000,670,0,286,True,tool_calls,,6340,1792,116,0.00038501496,stream
+django__django-15433-flash,opencode,2,200,InferenceNet,32000,1045,0,261,True,tool_calls,,8534,6272,191,0.00029476656,stream
+django__django-15433-flash,opencode,3,200,InferenceNet,32000,680,0,544,True,tool_calls,,9644,8448,94,0.00018795744,stream
+django__django-15433-flash,opencode,4,200,InferenceNet,32000,4031,0,3481,True,tool_calls,,10972,9600,186,0.0002536776,stream
+django__django-15433-flash,opencode,5,200,InferenceNet,32000,1305,0,638,True,tool_calls,,11993,10880,167,0.0002351943,stream
+django__django-15433-flash,opencode,6,200,InferenceNet,32000,1540,0,1364,True,tool_calls,,13191,11904,96,0.00021920382,stream
+django__django-15433-flash,opencode,7,200,InferenceNet,32000,2346,0,522,True,tool_calls,,16165,13184,417,0.00050436342,stream
+django__django-15433-flash,opencode,8,200,InferenceNet,32000,1135,0,573,True,tool_calls,,17975,16128,148,0.00031302414,stream
+django__django-15433-flash,opencode,9,200,InferenceNet,32000,3250,0,620,True,tool_calls,,19297,17920,618,0.0005255217,stream
+django__django-15433-flash,opencode,10,200,InferenceNet,32000,615,0,345,True,tool_calls,,20990,19840,77,0.0002553012,stream
+django__django-15433-flash,opencode,11,200,InferenceNet,32000,2370,0,246,True,tool_calls,,21367,20992,464,0.00040114206,stream
+django__django-15433-flash,opencode,12,200,InferenceNet,32000,1004,0,346,True,tool_calls,,22886,21760,171,0.0003134736,stream
+django__django-15433-flash,opencode,13,200,InferenceNet,32000,1891,0,360,True,tool_calls,,24308,23040,323,0.0004074246,stream
+django__django-15433-flash,opencode,14,200,InferenceNet,32000,1006,0,395,True,tool_calls,,25483,24576,149,0.00030692178,stream
+django__django-15433-flash,opencode,15,200,InferenceNet,32000,2330,0,606,True,tool_calls,,26109,25600,330,0.0003760317,stream
+django__django-15433-flash,opencode,16,200,InferenceNet,32000,1296,0,282,True,tool_calls,,27534,26368,223,0.00037391904,stream
+django__django-15433-flash,opencode,17,200,InferenceNet,32000,660,0,536,True,tool_calls,,28687,27648,56,0.00029132334,stream
+django__django-15433-flash,opencode,18,200,InferenceNet,32000,2706,0,573,True,tool_calls,,29067,28672,514,0.00048050046,stream
+django__django-15433-flash,opencode,19,200,InferenceNet,32000,678,0,292,True,tool_calls,,29868,29568,95,0.00027272124,stream
+django__django-15433-flash,opencode,20,200,InferenceNet,32000,1854,0,458,True,tool_calls,,29976,29952,449,0.00043148556,stream
+django__django-15433-flash,opencode,21,200,InferenceNet,32000,2071,0,905,True,tool_calls,,30582,30336,346,0.00039854628,stream
+django__django-15433-flash,opencode,22,200,InferenceNet,32000,3292,0,900,True,tool_calls,,31085,30848,520,0.00048760074,stream
+django__django-15433-flash,opencode,23,200,InferenceNet,32000,1594,0,703,True,tool_calls,,31865,31488,147,0.00031710294,stream
+django__django-15433-flash,opencode,24,200,InferenceNet,32000,3777,0,325,True,tool_calls,,32217,32000,816,0.0006407181,stream
+django__django-15433-flash,opencode,25,200,InferenceNet,32000,3869,0,483,True,tool_calls,,33903,33024,726,0.00064914102,stream
+django__django-15433-flash,opencode,26,200,InferenceNet,32000,1873,0,388,True,tool_calls,,38655,34560,287,0.0006653493,stream
+django__django-15433-flash,opencode,27,200,InferenceNet,32000,1908,0,350,True,tool_calls,,39169,38912,482,0.00052606026,stream
+django__django-15433-flash,opencode,28,200,InferenceNet,32000,4734,0,3456,True,tool_calls,,39931,39168,496,0.00056983014,stream
+django__django-15433-flash,opencode,29,200,InferenceNet,32000,4272,0,3561,True,tool_calls,,40491,39808,172,0.00040834134,stream
+django__django-15433-flash,opencode,30,200,InferenceNet,32000,6211,0,4388,True,tool_calls,,40848,40448,508,0.00055948464,stream
+django__django-15433-flash,opencode,31,200,InferenceNet,32000,1797,0,567,True,tool_calls,,43589,40832,325,0.00063490086,stream
+django__django-15433-flash,opencode,32,200,InferenceNet,32000,5474,0,3427,True,tool_calls,,44141,43520,730,0.0007059789,stream
+django__django-15433-flash,opencode,33,200,InferenceNet,32000,2101,0,464,True,tool_calls,,45151,44032,473,0.00061682346,stream
+django__django-15433-flash,opencode,34,200,InferenceNet,32000,1034,0,423,True,tool_calls,,46667,45056,220,0.00053278038,stream
+django__django-15433-flash,opencode,35,200,InferenceNet,32000,9473,0,3622,True,tool_calls,,47215,46592,1517,0.00111697146,stream
+django__django-15433-flash,opencode,36,200,InferenceNet,32000,3982,0,3934,True,tool_calls,,50646,47104,104,0.00062337132,stream
+django__django-15433-flash,opencode,37,200,InferenceNet,32000,7119,0,596,True,tool_calls,,52059,50560,1787,0.0013388265,stream
+django__django-15433-flash,opencode,38,200,InferenceNet,32000,8697,0,702,True,tool_calls,,53936,51968,1697,0.00133653564,stream
+django__django-15433-flash,opencode,39,200,InferenceNet,32000,3912,0,3555,True,tool_calls,,55777,53888,98,0.00055286154,stream
+django__django-15433-flash,opencode,40,200,InferenceNet,32000,1497,0,682,True,stop,,56106,55680,238,0.0005331942,stream
+sympy__sympy-22840-flash,opencode,1,200,Relace,32000,830,0,688,True,tool_calls,,7785,1536,108,0.00051473664,stream
+sympy__sympy-22840-flash,opencode,2,200,Relace,32000,1046,0,1034,True,tool_calls,,8107,1536,131,0.00054251604,stream
+sympy__sympy-22840-flash,opencode,3,200,Relace,32000,832,0,832,True,tool_calls,,10580,7680,108,0.0002859912,stream
+sympy__sympy-22840-flash,opencode,4,200,Relace,32000,1918,0,859,True,tool_calls,,14980,10240,349,0.0004707846,stream
+sympy__sympy-22840-flash,opencode,5,200,Relace,32000,1888,0,934,True,tool_calls,,16308,14592,380,0.00026020368,stream
+sympy__sympy-22840-flash,opencode,6,200,Relace,32000,1937,0,357,True,tool_calls,,17980,15872,530,0.00031370328,stream
+sympy__sympy-22840-flash,opencode,7,200,Relace,32000,8888,0,681,True,tool_calls,,20763,17664,2264,0.00057450096,stream
+sympy__sympy-22840-flash,opencode,8,200,Relace,32000,2667,0,677,True,tool_calls,,23416,20480,655,0.0004190274,stream
+sympy__sympy-22840-flash,opencode,9,200,Relace,32000,2427,0,713,True,tool_calls,,24915,23040,636,0.0003483216,stream
+sympy__sympy-22840-flash,opencode,10,200,Relace,32000,2562,0,720,True,tool_calls,,25595,24576,542,0.00028034424,stream
+sympy__sympy-22840-flash,opencode,11,200,Relace,32000,2453,0,558,True,tool_calls,,26218,25088,523,0.00029029572,stream
+sympy__sympy-22840-flash,opencode,12,200,Relace,32000,2264,0,502,True,tool_calls,,26783,25856,526,0.00027907704,stream
+sympy__sympy-22840-flash,opencode,13,200,Relace,32000,3654,0,499,True,tool_calls,,27414,26368,865,0.00032510412,stream
+sympy__sympy-22840-flash,opencode,14,200,Relace,32000,2478,0,1324,True,tool_calls,,28324,27136,379,0.00029279844,stream
+sympy__sympy-22840-flash,opencode,15,200,Relace,32000,1218,0,527,True,tool_calls,,29938,27904,394,0.00036584856,stream
+sympy__sympy-22840-flash,opencode,16,200,Relace,32000,2741,0,509,True,tool_calls,,30534,29440,867,0.0003473514,stream
+sympy__sympy-22840-flash,opencode,17,200,Relace,32000,954,0,536,True,tool_calls,,31438,30208,138,0.00029051352,stream
+sympy__sympy-22840-flash,opencode,18,200,Relace,32000,1856,0,626,True,tool_calls,,31608,30976,404,0.00027404784,stream
+sympy__sympy-22840-flash,opencode,19,200,Relace,32000,1858,0,656,True,tool_calls,,32071,31232,294,0.00028107288,stream
+sympy__sympy-22840-flash,opencode,20,200,Relace,32000,2005,0,581,True,tool_calls,,32943,31744,515,0.00033450516,stream
+sympy__sympy-22840-flash,opencode,21,200,Relace,32000,1099,0,480,True,tool_calls,,33516,32512,224,0.00029481408,stream
+sympy__sympy-22840-flash,opencode,22,200,Relace,32000,1399,0,421,True,tool_calls,,34497,33024,379,0.00035034516,stream
+sympy__sympy-22840-flash,opencode,23,200,Relace,32000,1188,0,1168,True,stop,,34913,34048,86,0.00027926712,stream
+sympy__sympy-22840-flash,sastakode,1,200,River,32000,1110,0,715,True,tool_calls,,3006,0,62,0.0003865752,stream
+sympy__sympy-22840-flash,sastakode,2,200,Relace,32000,702,0,281,True,tool_calls,,3195,768,170,0.00021361032,stream
+sympy__sympy-22840-flash,sastakode,3,200,Relace,32000,829,0,676,True,tool_calls,,3968,2816,216,0.00012934944,stream
+sympy__sympy-22840-flash,sastakode,4,200,Relace,32000,765,0,524,True,tool_calls,,7424,3584,96,0.00033492096,stream
+sympy__sympy-22840-flash,sastakode,5,200,Relace,32000,2581,0,2565,True,tool_calls,,9513,7168,78,0.00023602392,stream
+sympy__sympy-22840-flash,sastakode,6,200,Relace,32000,490,0,287,True,tool_calls,,11779,9216,92,0.00026684064,stream
+sympy__sympy-22840-flash,sastakode,7,200,Relace,32000,2940,0,390,True,tool_calls,,12896,11520,710,0.000247698,stream
+sympy__sympy-22840-flash,sastakode,8,200,Relace,32000,1423,0,499,True,tool_calls,,13710,12544,342,0.00020071656,stream
+sympy__sympy-22840-flash,sastakode,9,200,Relace,32000,2789,0,712,True,tool_calls,,14496,13312,559,0.00022818708,stream
+sympy__sympy-22840-flash,sastakode,10,200,Relace,32000,1807,0,695,True,tool_calls,,15149,14080,271,0.000195129,stream
+sympy__sympy-22840-flash,sastakode,11,200,Relace,32000,6894,0,577,True,tool_calls,,15452,14848,1770,0.00031126392,stream
+sympy__sympy-22840-flash,sastakode,12,200,Relace,32000,4427,0,590,True,tool_calls,,17304,15104,1109,0.00037374876,stream
+sympy__sympy-22840-flash,sastakode,13,200,Relace,32000,4976,0,936,True,tool_calls,,18481,16896,1150,0.00033974424,stream
+sympy__sympy-22840-flash,sastakode,14,200,Relace,32000,2887,0,509,True,tool_calls,,19698,18176,782,0.00030592584,stream
+sympy__sympy-22840-flash,sastakode,15,200,Relace,32000,3043,0,2983,True,tool_calls,,22009,19200,68,0.0003432528,stream
+sympy__sympy-22840-flash,sastakode,16,200,Relace,32000,896,0,895,True,tool_calls,,22111,21504,82,0.00018392616,stream
+sympy__sympy-22840-flash,sastakode,17,200,Relace,32000,6095,0,732,True,tool_calls,,22791,21760,1600,0.0003693096,stream
+sympy__sympy-22840-flash,sastakode,18,200,Relace,32000,1309,0,464,True,tool_calls,,24426,22528,371,0.00032086692,stream
+sympy__sympy-22840-flash,sastakode,19,200,Relace,32000,1958,0,392,True,tool_calls,,24999,24064,601,0.00027649116,stream
+sympy__sympy-22840-flash,sastakode,20,200,Relace,32000,2877,0,738,True,tool_calls,,25716,24576,827,0.00031814244,stream
+sympy__sympy-22840-flash,sastakode,21,200,Relace,32000,1079,0,722,True,tool_calls,,26580,25344,117,0.00026001756,stream
+sympy__sympy-22840-flash,sastakode,22,200,Relace,32000,1836,0,503,True,stop,,26761,26112,384,0.00024452208,stream
+django__django-13484-flash,sastakode,1,200,Relace,32000,1066,0,637,True,tool_calls,,1982,0,126,0.0001694484,stream
+django__django-13484-flash,sastakode,2,200,Inferact vLLM,32000,1090,0,728,True,tool_calls,,2256,256,216,0.00015463008,stream
+django__django-13484-flash,sastakode,3,200,Inferact vLLM,32000,1127,0,458,True,tool_calls,,4760,2176,309,0.00022442112,stream
+django__django-13484-flash,sastakode,4,200,Inferact vLLM,32000,1047,0,465,True,tool_calls,,11159,4736,256,0.00035039466,stream
+django__django-13484-flash,sastakode,5,200,Inferact vLLM,32000,862,0,528,True,tool_calls,,13415,11136,150,0.00021328362,stream
+django__django-13484-flash,sastakode,6,200,Inferact vLLM,32000,1821,0,529,True,tool_calls,,18583,13312,423,0.00043718202,stream
+django__django-13484-flash,sastakode,7,200,Inferact vLLM,32000,1447,0,546,True,tool_calls,,22246,18560,328,0.00038257956,stream
+django__django-13484-flash,sastakode,8,200,Inferact vLLM,32000,3454,0,542,True,tool_calls,,24295,22144,940,0.00059810058,stream
+django__django-13484-flash,sastakode,9,200,Inferact vLLM,32000,2834,0,1221,True,tool_calls,,26809,24192,672,0.00052185078,stream
+django__django-13484-flash,sastakode,10,200,Inferact vLLM,32000,2439,0,1012,True,tool_calls,,29146,26752,461,0.0004485294,stream
+django__django-13484-flash,sastakode,11,200,Inferact vLLM,32000,902,0,607,True,tool_calls,,30494,29056,128,0.00030044916,stream
+django__django-13484-flash,sastakode,12,200,Inferact vLLM,32000,886,0,708,True,tool_calls,,33137,30464,94,0.0003383127,stream
+django__django-13484-flash,sastakode,13,200,Inferact vLLM,32000,1392,0,524,True,tool_calls,,34585,33024,269,0.00038792358,stream
+django__django-13484-flash,sastakode,14,200,Inferact vLLM,32000,2087,0,563,True,tool_calls,,35615,34560,491,0.0004694481,stream
+django__django-13484-flash,sastakode,15,200,Inferact vLLM,32000,2491,0,570,True,tool_calls,,38285,35584,719,0.00062223678,stream
+django__django-13484-flash,sastakode,16,200,Inferact vLLM,32000,5134,0,770,True,tool_calls,,39157,38272,1370,0.00083753406,stream
+django__django-13484-flash,sastakode,17,200,Inferact vLLM,32000,5458,0,514,True,tool_calls,,42392,39040,1414,0.00094331952,stream
+django__django-13484-flash,sastakode,18,200,Inferact vLLM,32000,1314,0,736,True,tool_calls,,44025,42368,242,0.00044521686,stream
+django__django-13484-flash,sastakode,19,200,Inferact vLLM,32000,880,0,645,True,tool_calls,,44622,43904,151,0.0003882186,stream
+django__django-13484-flash,sastakode,20,200,Inferact vLLM,32000,4024,0,575,True,tool_calls,,47248,44544,1121,0.00084362256,stream
+django__django-13484-flash,sastakode,21,200,Inferact vLLM,32000,879,0,784,True,tool_calls,,50365,47232,89,0.00046801854,stream
+django__django-13484-flash,sastakode,22,200,Inferact vLLM,32000,1113,0,770,True,tool_calls,,51062,50304,121,0.000422037,stream
+django__django-13484-flash,sastakode,23,200,Inferact vLLM,32000,2259,0,501,True,tool_calls,,51560,50944,480,0.00056385648,stream
+django__django-13484-flash,sastakode,24,200,Inferact vLLM,32000,3670,0,990,True,tool_calls,,52055,51456,784,0.00068721642,stream
+django__django-13484-flash,sastakode,25,200,Inferact vLLM,32000,1668,0,1068,True,tool_calls,,53437,51968,275,0.00051848478,stream
+django__django-13484-flash,sastakode,26,200,Inferact vLLM,32000,929,0,700,True,tool_calls,,56223,53376,92,0.0005021577,stream
+django__django-13484-flash,sastakode,27,200,Inferact vLLM,32000,4297,0,1428,True,tool_calls,,56833,56192,914,0.00077293062,stream
+django__django-13484-flash,sastakode,28,200,Inferact vLLM,32000,1743,0,1299,True,tool_calls,,58700,56832,153,0.00051731064,stream
+django__django-13484-flash,sastakode,29,200,Inferact vLLM,32000,5473,0,580,True,tool_calls,,59066,58624,1386,0.00096999804,stream
+django__django-13484-flash,sastakode,30,200,Inferact vLLM,32000,5767,0,615,True,tool_calls,,60467,59008,1545,0.00106985538,stream
+django__django-13484-flash,sastakode,31,200,Inferact vLLM,32000,4808,0,573,True,tool_calls,,62980,60416,1247,0.00099879912,stream
+django__django-13484-flash,sastakode,32,200,Inferact vLLM,32000,2040,0,623,True,tool_calls,,64523,62976,688,0.0007609437,stream
+django__django-13484-flash,sastakode,33,200,Inferact vLLM,32000,2815,0,771,True,tool_calls,,65312,64512,743,0.00076822416,stream
+django__django-13484-flash,sastakode,34,200,Inferact vLLM,32000,1083,0,709,True,tool_calls,,66122,65280,156,0.00054250812,stream
+django__django-13484-flash,sastakode,35,200,Inferact vLLM,32000,4783,0,784,True,tool_calls,,66809,66048,1183,0.0009517959,stream
+django__django-13484-flash,sastakode,36,200,Inferact vLLM,32000,959,0,701,True,tool_calls,,68027,66688,154,0.00056820258,stream
+django__django-13484-flash,sastakode,37,200,Inferact vLLM,32000,3451,0,805,True,tool_calls,,68614,67968,763,0.0007949106,stream
+django__django-13484-flash,sastakode,38,200,Inferact vLLM,32000,1313,0,638,True,tool_calls,,69550,68608,196,0.00058477716,stream
+django__django-13484-flash,sastakode,39,200,Inferact vLLM,32000,1181,0,714,True,tool_calls,,69936,69504,173,0.00056471184,stream
+django__django-13484-flash,sastakode,40,200,Inferact vLLM,32000,1364,0,543,True,stop,,70811,69888,287,0.00062904402,stream
+django__django-13484-flash,opencode,1,200,Inferact vLLM,32000,772,0,562,True,tool_calls,,6753,1792,100,0.00021900582,stream
+django__django-13484-flash,opencode,2,200,Inferact vLLM,32000,1124,0,468,True,tool_calls,,8964,6656,199,0.00020261736,stream
+django__django-13484-flash,opencode,3,200,Inferact vLLM,32000,2047,0,1741,True,tool_calls,,9714,8960,160,0.00015083244,stream
+django__django-13484-flash,opencode,4,200,Inferact vLLM,32000,1022,0,511,True,tool_calls,,16315,9600,180,0.0003638349,stream
+django__django-13484-flash,opencode,5,200,Inferact vLLM,32000,2314,0,1090,True,tool_calls,,18892,16256,362,0.00034473384,stream
+django__django-13484-flash,opencode,6,200,Inferact vLLM,32000,2787,0,1840,True,tool_calls,,22240,18816,296,0.00036286272,stream
+django__django-13484-flash,opencode,7,200,Inferact vLLM,32000,2836,0,662,True,tool_calls,,24134,22144,726,0.00050793732,stream
+django__django-13484-flash,opencode,8,200,Inferact vLLM,32000,1586,0,514,True,tool_calls,,24930,24064,438,0.00036936108,stream
+django__django-13484-flash,opencode,9,200,Inferact vLLM,32000,3444,0,683,True,tool_calls,,25911,24832,955,0.0005865849,stream
+django__django-13484-flash,opencode,10,200,Inferact vLLM,32000,2141,0,512,True,tool_calls,,27551,25856,512,0.00043898778,stream
+django__django-13484-flash,opencode,11,200,Inferact vLLM,32000,1525,0,565,True,tool_calls,,31474,27520,300,0.00044260524,stream
+django__django-13484-flash,opencode,12,200,Inferact vLLM,32000,4543,0,1125,True,tool_calls,,34064,31360,1070,0.00073206144,stream
+django__django-13484-flash,opencode,13,200,Inferact vLLM,32000,2470,0,625,True,tool_calls,,35711,34048,719,0.00057665322,stream
+django__django-13484-flash,opencode,14,200,Inferact vLLM,32000,2601,0,677,True,tool_calls,,36744,35584,710,0.00056680272,stream
+django__django-13484-flash,opencode,15,200,Inferact vLLM,32000,956,0,578,True,tool_calls,,38447,36736,163,0.00037672074,stream
+django__django-13484-flash,opencode,16,200,Inferact vLLM,32000,950,0,508,True,tool_calls,,39626,38400,191,0.00038301516,stream
+django__django-13484-flash,opencode,17,200,Inferact vLLM,32000,2475,0,488,True,tool_calls,,40542,39552,597,0.00054383076,stream
+django__django-13484-flash,opencode,18,200,Inferact vLLM,32000,1210,0,539,True,tool_calls,,41921,40448,248,0.00042809382,stream
+django__django-13484-flash,opencode,19,200,Inferact vLLM,32000,2665,0,557,True,tool_calls,,44489,41856,660,0.00064004886,stream
+django__django-13484-flash,opencode,20,200,Inferact vLLM,32000,3527,0,596,True,tool_calls,,46678,44416,917,0.0007470738,stream
+django__django-13484-flash,opencode,21,200,Inferact vLLM,32000,1011,0,595,True,tool_calls,,49134,46592,104,0.00044963028,stream
+django__django-13484-flash,opencode,22,200,Inferact vLLM,32000,3192,0,590,True,tool_calls,,50967,49024,714,0.0006878817,stream
+django__django-13484-flash,opencode,23,200,Inferact vLLM,32000,2926,0,519,True,tool_calls,,51745,50944,813,0.00070195158,stream
+django__django-13484-flash,opencode,24,200,Inferact vLLM,32000,3381,0,486,True,tool_calls,,53039,51712,874,0.00074913498,stream
+django__django-13484-flash,opencode,25,200,Inferact vLLM,32000,932,0,684,True,tool_calls,,53927,52992,87,0.00043315866,stream
+django__django-13484-flash,opencode,26,200,Inferact vLLM,32000,1983,0,543,True,tool_calls,,54560,53888,416,0.00056079936,stream
+django__django-13484-flash,opencode,27,200,Inferact vLLM,32000,3298,0,607,True,tool_calls,,55769,54528,920,0.0007839711,stream
+django__django-13484-flash,opencode,28,200,Inferact vLLM,32000,1079,0,827,True,tool_calls,,56802,55680,110,0.00046718892,stream
+django__django-13484-flash,opencode,29,200,Inferact vLLM,32000,832,0,820,True,tool_calls,,57076,56704,43,0.00042250824,stream
+django__django-13484-flash,opencode,30,200,Inferact vLLM,32000,1166,0,783,True,stop,,57690,56960,122,0.0004676166,stream
+sympy__sympy-22706-flash,opencode,1,200,ModelRun,32000,1018,0,549,True,tool_calls,,6083,1792,122,0.00030380526,stream
+sympy__sympy-22706-flash,opencode,2,200,ModelRun,32000,1513,0,1056,True,tool_calls,,7411,6016,221,0.00016159374,stream
+sympy__sympy-22706-flash,opencode,3,200,ModelRun,32000,1558,0,480,True,tool_calls,,9054,7296,229,0.00018767628,stream
+sympy__sympy-22706-flash,opencode,4,200,ModelRun,32000,3776,0,704,True,tool_calls,,9824,8960,554,0.00023740992,stream
+sympy__sympy-22706-flash,opencode,5,200,ModelRun,32000,4217,0,602,True,tool_calls,,11456,9728,714,0.00034189056,stream
+sympy__sympy-22706-flash,opencode,6,200,ModelRun,32000,1276,0,611,True,tool_calls,,12184,11392,162,0.00011121264,stream
+sympy__sympy-22706-flash,opencode,7,200,ModelRun,32000,1110,0,485,True,tool_calls,,12542,12160,147,8.205516e-05,stream
+sympy__sympy-22706-flash,opencode,8,200,ModelRun,32000,1368,0,1367,True,tool_calls,,13057,12416,232,0.00012513402,stream
+sympy__sympy-22706-flash,opencode,9,200,ModelRun,32000,710,0,494,True,tool_calls,,13303,13056,75,5.18463e-05,stream
+sympy__sympy-22706-flash,opencode,10,200,ModelRun,32000,929,0,665,True,stop,,13566,13184,52,5.297292e-05,stream
+sympy__sympy-22706-flash,sastakode,1,200,River,32000,1010,0,626,True,tool_calls,,1313,0,99,0.0002030292,stream
+sympy__sympy-22706-flash,sastakode,2,200,Relace,32000,578,0,575,True,tool_calls,,2016,0,76,0.0001671912,stream
+sympy__sympy-22706-flash,sastakode,3,200,Relace,32000,765,0,518,True,tool_calls,,3095,1536,93,0.00014180364,stream
+sympy__sympy-22706-flash,sastakode,4,200,Relace,32000,999,0,280,True,tool_calls,,3715,2816,253,0.00011297484,stream
+sympy__sympy-22706-flash,sastakode,5,200,Relace,32000,998,0,793,True,tool_calls,,6256,3328,87,0.00026027892,stream
+sympy__sympy-22706-flash,sastakode,6,200,Relace,32000,5529,0,506,True,tool_calls,,8580,5888,1564,0.00040301712,stream
+sympy__sympy-22706-flash,sastakode,7,200,Relace,32000,617,0,399,True,tool_calls,,10198,8192,120,0.00021941568,stream
+sympy__sympy-22706-flash,sastakode,8,200,Relace,32000,710,0,367,True,tool_calls,,11343,9728,118,0.00019737432,stream
+sympy__sympy-22706-flash,sastakode,9,200,Relace,32000,2990,0,460,True,tool_calls,,11979,11008,801,0.00022158972,stream
+sympy__sympy-22706-flash,sastakode,10,200,Relace,32000,4041,0,924,True,tool_calls,,12848,11520,947,0.0002673594,stream
+sympy__sympy-22706-flash,sastakode,11,200,Relace,32000,3361,0,386,True,tool_calls,,13875,12544,1029,0.00028179756,stream
+sympy__sympy-22706-flash,sastakode,12,200,Relace,32000,939,0,503,True,tool_calls,,14987,13568,194,0.00021218472,stream
+sympy__sympy-22706-flash,sastakode,13,200,Relace,32000,1334,0,717,True,tool_calls,,15214,14592,276,0.00016326288,stream
+sympy__sympy-22706-flash,sastakode,14,200,Relace,32000,1932,0,540,True,tool_calls,,15840,14848,471,0.00021339252,stream
+sympy__sympy-22706-flash,sastakode,15,200,Relace,32000,923,0,899,True,tool_calls,,16604,15360,199,0.0002094642,stream
+sympy__sympy-22706-flash,sastakode,16,200,Relace,32000,706,0,306,True,tool_calls,,16838,16128,125,0.00016440732,stream
+sympy__sympy-22706-flash,sastakode,17,200,Relace,32000,1366,0,647,True,tool_calls,,17178,16384,212,0.00018119376,stream
+sympy__sympy-22706-flash,sastakode,18,200,Relace,32000,2983,0,2499,True,stop,,17771,16896,281,0.00019748124,stream
+django__django-14751-flash,sastakode,1,200,Inferact vLLM,32000,1021,0,519,True,tool_calls,,1467,1152,186,9.224226e-05,stream
+django__django-14751-flash,sastakode,2,200,Inferact vLLM,32000,1432,0,973,True,tool_calls,,2664,1408,204,0.0001328184,stream
+django__django-14751-flash,sastakode,3,200,Inferact vLLM,32000,934,0,490,True,tool_calls,,7116,2560,215,0.00025623576,stream
+django__django-14751-flash,sastakode,4,200,Inferact vLLM,32000,5928,0,885,True,tool_calls,,11244,7040,1547,0.00080290584,stream
+django__django-14751-flash,sastakode,5,200,Inferact vLLM,32000,1896,0,820,True,tool_calls,,14279,11136,405,0.00034334586,stream
+django__django-14751-flash,sastakode,6,200,Inferact vLLM,32000,1188,0,698,True,tool_calls,,17251,14208,211,0.00028444482,stream
+django__django-14751-flash,sastakode,7,200,Inferact vLLM,32000,670,0,555,True,tool_calls,,19921,17152,86,0.0002461239,stream
+django__django-14751-flash,sastakode,8,200,Inferact vLLM,32000,2422,0,602,True,tool_calls,,22589,19840,606,0.00046999854,stream
+django__django-14751-flash,sastakode,9,200,Inferact vLLM,32000,8803,0,772,True,tool_calls,,23434,22528,2571,0.001204731,stream
+django__django-14751-flash,sastakode,10,200,Inferact vLLM,32000,2590,0,750,True,tool_calls,,27432,23424,634,0.0005483016,stream
+django__django-14751-flash,sastakode,11,200,Inferact vLLM,32000,744,0,529,True,tool_calls,,28924,27392,97,0.00027980568,stream
+django__django-14751-flash,sastakode,12,200,Inferact vLLM,32000,5424,0,915,True,tool_calls,,29345,28800,1455,0.0007941087,stream
+django__django-14751-flash,sastakode,13,200,Inferact vLLM,32000,4731,0,591,True,tool_calls,,31412,29312,1454,0.00084960216,stream
+django__django-14751-flash,sastakode,14,200,Inferact vLLM,32000,1759,0,663,True,tool_calls,,32903,31360,427,0.00043835418,stream
+django__django-14751-flash,sastakode,15,200,Inferact vLLM,32000,1235,0,636,True,tool_calls,,33797,32896,198,0.00033670494,stream
+django__django-14751-flash,sastakode,16,200,Inferact vLLM,32000,3354,0,514,True,tool_calls,,34511,33792,1024,0.0006638841,stream
+django__django-14751-flash,sastakode,17,200,Inferact vLLM,32000,1522,0,1238,True,tool_calls,,35568,34432,128,0.00032753952,stream
+django__django-14751-flash,sastakode,18,200,Inferact vLLM,32000,799,0,650,True,tool_calls,,35851,35456,82,0.00029147778,stream
+django__django-14751-flash,sastakode,19,200,Inferact vLLM,32000,3999,0,549,True,tool_calls,,36089,35840,917,0.00061988454,stream
+django__django-14751-flash,sastakode,20,200,Inferact vLLM,32000,1481,0,690,True,stop,,37948,35968,227,0.00040579704,stream
+django__django-14751-flash,opencode,1,200,Morph,32000,2582,0,490,True,tool_calls,,6230,1536,203,0.00054965592,stream
+django__django-14751-flash,opencode,2,200,Morph,32000,1240,0,340,True,tool_calls,,8769,6144,186,0.00035177868,stream
+django__django-14751-flash,opencode,3,200,Morph,32000,1566,0,440,True,tool_calls,,13124,8704,226,0.00055292688,stream
+django__django-14751-flash,opencode,4,200,Morph,32000,10891,0,428,True,tool_calls,,18807,12800,1859,0.001368873,stream
+django__django-14751-flash,opencode,5,200,Morph,32000,6310,0,473,True,tool_calls,,23798,18432,938,0.00095742504,stream
+django__django-14751-flash,opencode,6,200,Morph,32000,10439,0,555,True,tool_calls,,26564,23552,1676,0.00103183344,stream
+django__django-14751-flash,opencode,7,200,Morph,32000,24841,0,476,True,tool_calls,,28433,26112,4135,0.00194479164,stream
+django__django-14751-flash,opencode,8,200,Morph,32000,13546,0,472,True,tool_calls,,34881,28160,2386,0.0016938702,stream
+django__django-14751-flash,opencode,9,200,Morph,32000,816,0,534,True,tool_calls,,38545,34816,71,0.00050069052,stream
+django__django-14751-flash,opencode,10,200,Morph,32000,4881,0,552,True,tool_calls,,41137,38400,632,0.000635283,stream
+django__django-14751-flash,opencode,11,200,Morph,32000,10518,0,548,True,tool_calls,,43007,40960,1750,0.0010173042,stream
+django__django-14751-flash,opencode,12,200,Morph,32000,988,0,540,True,tool_calls,,45585,42496,122,0.00048033612,stream
+django__django-14751-flash,opencode,13,200,Morph,32000,59173,0,477,True,tool_calls,,45769,45568,8446,0.00349985196,stream
+django__django-14751-flash,opencode,14,200,Morph,32000,2296,0,590,True,tool_calls,,54607,45568,341,0.00116523396,stream
+django__django-14751-flash,opencode,15,200,Morph,32000,832,0,502,True,tool_calls,,55682,54272,66,0.00032691384,stream
+django__django-14751-flash,opencode,16,200,Morph,32000,1045,0,615,True,tool_calls,,55808,55296,157,0.00027708912,stream
+django__django-14751-flash,opencode,17,200,Morph,32000,6706,0,471,True,tool_calls,,56839,55296,909,0.00067695012,stream
+django__django-14751-flash,opencode,18,200,Morph,32000,9485,0,567,True,stop,,59112,56832,1189,0.00086535504,stream

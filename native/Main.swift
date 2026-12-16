@@ -144,7 +144,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScript
               let type = body["type"] as? String else { return }
         switch type {
         case "drag": window.dragTitle()
-        case "pilotDownload": NSWorkspace.shared.open(URL(string: "https://sastakode-pilot.vercel.app/")!)
+        case "pilotDownload": NSWorkspace.shared.open(URL(string: "https://sastakode-pilot.vercel.app/download.html")!)
         case "pickFolder": pickFolder()
         case "reveal":
             guard let path = body["root"] as? String, path.hasPrefix("/") else { return }

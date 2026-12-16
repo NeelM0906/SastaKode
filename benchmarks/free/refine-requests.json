@@ -1,0 +1,6 @@
+{
+  "quota": {
+    "alias": "flash",
+    "prompt": "Build Sastakode's OpenRouter daily quota decoder in standalone src/freeUsage.js and test/freeUsage.test.js. Export function quota(json) extracting json.data.free_model_daily_requests.{used,limit,remaining} from /api/v1/key, reject missing, inconsistent or non-safe/nonnegative integers or limit 0 with generic errors. Return only these 3 numbers without leaking private keys or account metadata. Write and run node --test tests."
+  }
+}

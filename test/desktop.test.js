@@ -77,7 +77,8 @@ test('offline demo awaits each decision, edits, runs tests, and reports non-Git 
   await send('approve', { token: shell.token, allow: true });
   await done;
   assert.equal(events.at(-1).busy, false);
-  assert.equal(events.at(-1).usage.calls, 4);
+  assert.equal(data.agent.calls, 4);
+  assert.ok(events.every((e) => !('usage' in e) && e.type !== 'usage'));
   assert.ok(data.items.find((item) => item.name === 'shell' && item.text.startsWith('Exit 0')));
   assert.match(data.items.at(-1).text, /passed/);
   await send('changes');
@@ -145,7 +146,9 @@ test('key stays out of SQLite and web view, project and prior tool context survi
   assert.equal(h.app.settings.theme, 'dark');
   assert.equal(events.at(-1).base, base);
   assert.equal(events.at(-1).title, 'Review');
-  assert.equal(events.at(-1).usage.calls, 2);
+  assert.equal(h.app.get(id).agent.calls, 2);
+  assert.equal(h.app.get(id).agent.cost, 0.02);
+  assert.ok(events.every((e) => !('usage' in e) && !('budget' in (e.settings ?? {}))));
   await send('send', { text: 'Follow up', plan: true });
   await h.app.runs.get(id).done;
   assert.equal(requests[2].messages.at(-2).content, 'Done.');
@@ -359,8 +362,9 @@ test('multi-provider keys survive restart, stay isolated and support per-request
     assert.deepEqual(call.reasoning, { effort: 'xhigh' });
     assert.equal(call.messages.length, 2);
   }
-  assert.equal(events.at(-1).usage.context.tokens, 45);
-  assert.equal(events.at(-1).usage.input, 80);
+  assert.equal(h.app.get(h.app.activeId).agent.context.tokens, 45);
+  assert.equal(h.app.get(h.app.activeId).agent.input, 80);
+  assert.ok(events.every((e) => !('usage' in e)));
   assert.equal(events.at(-1).effort, 'xhigh');
   await assert.rejects(
     send('send', { text: 'x', base: vercel, model: 'qwen38', effort: 'high' }),
@@ -430,7 +434,7 @@ for (const permission of ['read', 'edits', 'full', 'plan']) {
     );
     assert.ok(requests.every((req) => req.reasoning?.effort === 'high'));
     assert.equal(events.filter((e) => e.type === 'approval').length, approval ? 1 : 0);
-    assert.equal(events.at(-1).usage.context.tokens, null);
+    assert.equal(app.get(app.activeId).agent.context.tokens, null);
     if (readOnly) await assert.rejects(readFile(join(root, 'new.txt')), /ENOENT/);
     else assert.equal(await readFile(join(root, 'new.txt'), 'utf8'), 'hello');
     if (permission === 'full') assert.equal(await readFile(join(root, 'command.txt'), 'utf8'), 'done');
@@ -438,3 +442,64 @@ for (const permission of ['read', 'edits', 'full', 'plan']) {
     if (permission === 'full') assert.equal(app.get(app.activeId).permission, 'ask');
   });
 }
+
+test('pilot status and feedback omit legacy balances and usage from the desktop bridge', async (t) => {
+  const { send, events } = await setup(t);
+  const base = 'https://sastakode-pilot.vercel.app/v1';
+  const status = { id: 'sample', end: 1770000000000, paused: false };
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url === base + '/redeem') return Response.json({ id: status.id, token: 'a'.repeat(64) });
+    if (url === base + '/models') return Response.json({data:[]});
+    if (url === base + '/usage') return Response.json({ ...status, spent: 500, held: 40, limit: 900 });
+    assert.equal(url, base + '/feedback');
+    assert.deepEqual(JSON.parse(options.body), { rating: 'helpful' });
+    return Response.json({ ok: true });
+  });
+  await send('settings', { base, key: 'b'.repeat(64) });
+  await send('pilotStatus');
+  assert.deepEqual(events.at(-1), { type: 'pilotStatus', status });
+  await send('pilotFeedback', { rating: 'helpful' });
+  assert.deepEqual(events.at(-1), { type: 'pilotFeedback' });
+  await assert.rejects(send('pilotUsage'), /Unknown desktop request/);
+});
+
+test('provider errors cannot display usage or balances in a session', async (t) => {
+  const { app, send, events, root } = await setup(t);
+  await send('settings', { base: 'https://fixture.invalid/v1', key: 'test' });
+  await send('new', { root });
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ error: { message: 'Request used 18743 tokens. Balance $12.54.' } }, { status: 402 }),
+  );
+  await send('send', { text: 'Test', plan: true });
+  await app.runs.get(app.activeId).done;
+  assert.match(events.at(-1).items.at(-1).text, /Provider HTTP 402/);
+  assert.doesNotMatch(JSON.stringify(events), /18743|12\.54/);
+});
+
+test('pilot choices reflect authenticated routes and never trust unknown models', async t=>{
+  const {send,events,restart}=await setup(t);
+  const base='https://sastakode-pilot.vercel.app/v1';
+  const flint='recursive/flint-v1.1:free';
+  const token='a'.repeat(64);
+  const choices=()=>events.findLast(e=>e.type==='catalog').lists[base].map(m=>m.id);
+  let ids=[flint,'unlisted:free'];
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    calls.push([url,options.headers.authorization]);
+    if(url===base+'/redeem')return Response.json({id:'member',token});
+    return Response.json({data:ids.map(id=>({id}))});
+  });
+  await send('catalog');
+  assert.deepEqual(choices(),[flint]);
+  assert.equal(calls.length,0);
+  await send('settings',{base,model:flint,key:'b'.repeat(64)});
+  assert.deepEqual(calls.at(-1),[base+'/models','Bearer '+token]);
+  assert.deepEqual(choices(),[flint]);
+  ids=['qwen/qwen4-35b-a3b'];
+  await restart();
+  await send('catalog');
+  assert.deepEqual(choices(),ids);
+  await send('settings',{base:router,keyChanges:[{base,key:''}]});
+  assert.deepEqual(choices(),[flint]);
+  assert(!JSON.stringify(events).includes(token));
+});

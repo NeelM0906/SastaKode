@@ -1,0 +1,202 @@
+[
+  {
+    "task": "sympy__sympy-15678",
+    "commit": "31c68eef3ffef39e2e792b0ec92cd92b7010eb2a",
+    "modelId": "recursive/flint-v1.1:free",
+    "alias": "flint",
+    "context": 262144,
+    "agent": "sastakode",
+    "pair": "sympy__sympy-15678-flint",
+    "promptSha256": "39047f939d8e066246da82aa1c0111cbda39633d5d6a9b77a686d1afff30b1d1"
+  },
+  {
+    "task": "sympy__sympy-15678",
+    "commit": "31c68eef3ffef39e2e792b0ec92cd92b7010eb2a",
+    "modelId": "recursive/flint-v1.1:free",
+    "alias": "flint",
+    "context": 262144,
+    "agent": "opencode",
+    "pair": "sympy__sympy-15678-flint",
+    "promptSha256": "39047f939d8e066246da82aa1c0111cbda39633d5d6a9b77a686d1afff30b1d1"
+  },
+  {
+    "task": "django__django-14733",
+    "commit": "ae89daf46f83a7b39d599d289624c3377bfa4ab1",
+    "modelId": "recursive/flint-v1.1:free",
+    "alias": "flint",
+    "context": 262144,
+    "agent": "opencode",
+    "pair": "django__django-14733-flint",
+    "promptSha256": "3bdf6eaba380db5177c7435284a628d745b78438c0fb772e04b38857cc85e8d4"
+  },
+  {
+    "task": "django__django-14733",
+    "commit": "ae89daf46f83a7b39d599d289624c3377bfa4ab1",
+    "modelId": "recursive/flint-v1.1:free",
+    "alias": "flint",
+    "context": 262144,
+    "agent": "sastakode",
+    "pair": "django__django-14733-flint",
+    "promptSha256": "3bdf6eaba380db5177c7435284a628d745b78438c0fb772e04b38857cc85e8d4"
+  },
+  {
+    "task": "sympy__sympy-15678",
+    "commit": "31c68eef3ffef39e2e792b0ec92cd92b7010eb2a",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "opencode",
+    "pair": "sympy__sympy-15678-flash",
+    "promptSha256": "39047f939d8e066246da82aa1c0111cbda39633d5d6a9b77a686d1afff30b1d1"
+  },
+  {
+    "task": "sympy__sympy-15678",
+    "commit": "31c68eef3ffef39e2e792b0ec92cd92b7010eb2a",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "sastakode",
+    "pair": "sympy__sympy-15678-flash",
+    "promptSha256": "39047f939d8e066246da82aa1c0111cbda39633d5d6a9b77a686d1afff30b1d1"
+  },
+  {
+    "task": "django__django-14733",
+    "commit": "ae89daf46f83a7b39d599d289624c3377bfa4ab1",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "sastakode",
+    "pair": "django__django-14733-flash",
+    "promptSha256": "3bdf6eaba380db5177c7435284a628d745b78438c0fb772e04b38857cc85e8d4"
+  },
+  {
+    "task": "django__django-14733",
+    "commit": "ae89daf46f83a7b39d599d289624c3377bfa4ab1",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "opencode",
+    "pair": "django__django-14733-flash",
+    "promptSha256": "3bdf6eaba380db5177c7435284a628d745b78438c0fb772e04b38857cc85e8d4"
+  },
+  {
+    "task": "sympy__sympy-21171",
+    "commit": "aa22709cb7df2d7503803d4b2c0baa7aa21440b6",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "opencode",
+    "pair": "sympy__sympy-21171-flash",
+    "promptSha256": "0a3e8580ecbade123759ca2a03e2a9afa0941ce9daab3cf705d8fc5ffbed0e97"
+  },
+  {
+    "task": "sympy__sympy-21171",
+    "commit": "aa22709cb7df2d7503803d4b2c0baa7aa21440b6",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "sastakode",
+    "pair": "sympy__sympy-21171-flash",
+    "promptSha256": "0a3e8580ecbade123759ca2a03e2a9afa0941ce9daab3cf705d8fc5ffbed0e97"
+  },
+  {
+    "task": "django__django-15433",
+    "commit": "1d071ec1aa8fa414bb96b41f7be8a1bd01079815",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "sastakode",
+    "pair": "django__django-15433-flash",
+    "promptSha256": "0f6b6f0430359e8c06a6bf6147869e53449db25aae35279f9c06a7e6efd436d9"
+  },
+  {
+    "task": "django__django-15433",
+    "commit": "1d071ec1aa8fa414bb96b41f7be8a1bd01079815",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "opencode",
+    "pair": "django__django-15433-flash",
+    "promptSha256": "0f6b6f0430359e8c06a6bf6147869e53449db25aae35279f9c06a7e6efd436d9"
+  },
+  {
+    "task": "sympy__sympy-22840",
+    "commit": "d822fcba181155b85ff2b29fe525adbafb22b448",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "opencode",
+    "pair": "sympy__sympy-22840-flash",
+    "promptSha256": "93ee8fe15c3008799a4762ed18a75d5215fa4ac353369001a47893894282a5ed"
+  },
+  {
+    "task": "sympy__sympy-22840",
+    "commit": "d822fcba181155b85ff2b29fe525adbafb22b448",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "sastakode",
+    "pair": "sympy__sympy-22840-flash",
+    "promptSha256": "93ee8fe15c3008799a4762ed18a75d5215fa4ac353369001a47893894282a5ed"
+  },
+  {
+    "task": "django__django-13484",
+    "commit": "292b3be698ef58aff9c215d62a444f66ead578c3",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "sastakode",
+    "pair": "django__django-13484-flash",
+    "promptSha256": "6ead2f3729b486651fd40dc84aa1375e675ea8b483337e48d8a3eed25b1f5ad9"
+  },
+  {
+    "task": "django__django-13484",
+    "commit": "292b3be698ef58aff9c215d62a444f66ead578c3",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "opencode",
+    "pair": "django__django-13484-flash",
+    "promptSha256": "6ead2f3729b486651fd40dc84aa1375e675ea8b483337e48d8a3eed25b1f5ad9"
+  },
+  {
+    "task": "sympy__sympy-22706",
+    "commit": "d5f5ed31adf36c8f98459acb87ba97d62ee135b6",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "opencode",
+    "pair": "sympy__sympy-22706-flash",
+    "promptSha256": "17e9bef2236317fcff53dfb6f78fc0cc2dd21d893713ee839b2874ef88534203"
+  },
+  {
+    "task": "sympy__sympy-22706",
+    "commit": "d5f5ed31adf36c8f98459acb87ba97d62ee135b6",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "sastakode",
+    "pair": "sympy__sympy-22706-flash",
+    "promptSha256": "17e9bef2236317fcff53dfb6f78fc0cc2dd21d893713ee839b2874ef88534203"
+  },
+  {
+    "task": "django__django-14751",
+    "commit": "274771df9133542df048cc104c19e7756f9d3715",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "sastakode",
+    "pair": "django__django-14751-flash",
+    "promptSha256": "b9cae4ca98b1ed70a6d2084b86314dc3d8e0ed6b8da584f3ab044c821b190e9b"
+  },
+  {
+    "task": "django__django-14751",
+    "commit": "274771df9133542df048cc104c19e7756f9d3715",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "alias": "flash",
+    "context": 1000000,
+    "agent": "opencode",
+    "pair": "django__django-14751-flash",
+    "promptSha256": "b9cae4ca98b1ed70a6d2084b86314dc3d8e0ed6b8da584f3ab044c821b190e9b"
+  }
+]

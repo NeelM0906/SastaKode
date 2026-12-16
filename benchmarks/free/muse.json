@@ -1,0 +1,62 @@
+[
+  {
+    "task": "sympy__sympy-18744",
+    "rank": 89,
+    "repo": "sympy/sympy",
+    "sha": "2ad6b40353bf11270ccb21d07162ecbb064f898a",
+    "version": "1.6",
+    "stage": "muse",
+    "agent": "sastakode",
+    "provider": "OpenRouter",
+    "modelId": "meta/muse-ember-1.1:free",
+    "alias": "muse",
+    "pair": "sympy__sympy-18744-muse",
+    "repeat": 1,
+    "promptSha256": "34a5553f9fec3d5714990d578488ab14cc36d77f95cc11207536b28dbef07e7f"
+  },
+  {
+    "task": "sympy__sympy-18744",
+    "rank": 89,
+    "repo": "sympy/sympy",
+    "sha": "2ad6b40353bf11270ccb21d07162ecbb064f898a",
+    "version": "1.6",
+    "stage": "muse",
+    "agent": "opencode",
+    "provider": "OpenRouter",
+    "modelId": "meta/muse-ember-1.1:free",
+    "alias": "muse",
+    "pair": "sympy__sympy-18744-muse",
+    "repeat": 1,
+    "promptSha256": "34a5553f9fec3d5714990d578488ab14cc36d77f95cc11207536b28dbef07e7f"
+  },
+  {
+    "task": "django__django-16072",
+    "rank": 91,
+    "repo": "django/django",
+    "sha": "9b0c9821ed4dd9920cc7c5e7b657720d91a89bdc",
+    "version": "4.2",
+    "stage": "muse",
+    "agent": "opencode",
+    "provider": "OpenRouter",
+    "modelId": "meta/muse-ember-1.1:free",
+    "alias": "muse",
+    "pair": "django__django-16072-muse",
+    "repeat": 1,
+    "promptSha256": "a500d880520507a3a20ff121f7519938ba933b69209afa217afecf21882155b0"
+  },
+  {
+    "task": "django__django-16072",
+    "rank": 91,
+    "repo": "django/django",
+    "sha": "9b0c9821ed4dd9920cc7c5e7b657720d91a89bdc",
+    "version": "4.2",
+    "stage": "muse",
+    "agent": "sastakode",
+    "provider": "OpenRouter",
+    "modelId": "meta/muse-ember-1.1:free",
+    "alias": "muse",
+    "pair": "django__django-16072-muse",
+    "repeat": 1,
+    "promptSha256": "a500d880520507a3a20ff121f7519938ba933b69209afa217afecf21882155b0"
+  }
+]

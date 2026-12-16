@@ -26,15 +26,15 @@ try{
  type('#key-pilot','${invites[0].invite}');
  await click('#saveSettings');
  await check('pilot settings',()=> !find('#modal').open && text('#connection').includes('Sastakode Pilot'));
- await click('#pilotUsage');
- await check('pilot balance',()=>text('#modal').includes('Account ${invites[0].id.slice(0,10)}'));
+ await click('#pilotStatus');
+ await check('pilot status',()=>text('#modal').includes('Account ${invites[0].id.slice(0,10)}'));
  await click('[data-act=pilotFeedback][data-value=helpful]');
  await check('pilot feedback',()=>!find('#modal').open);
  await click('#model');
  assert(document.querySelectorAll('#modelList .modelLabel').length===4,'pilot models');
- return 'PASS: desktop activation, balance, rating, pilot models';`,{mode:0o600});
+ return 'PASS: desktop activation, status, rating, pilot models';`,{mode:0o600});
  const output=execFileSync('.build/Smoke.app/Contents/MacOS/Sastakode',['--script',file],{encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:65000});
- assert(output.includes('PASS'));console.log('Native pilot activation, usage, feedback and models passed.');
+ assert(output.includes('PASS'));console.log('Native pilot activation, status, feedback and models passed.');
 }finally{unlinkSync(file);rmdirSync(path)}
 const accounts=[{id,token}];
 for(let i=1;i<invites.length;i+=4){
@@ -47,7 +47,7 @@ for(let i=1;i<invites.length;i+=4){
 const start=Date.now();
 const responses=await Promise.allSettled(accounts.map(async user=>{
  const data=await pilotRequest('usage',user.token);
- assert(data.id===user.id&&data.limit===5000000);return data.id;
+ assert(data.id===user.id&&!('limit' in data)&&!('spent' in data));return data.id;
 }));
 const end=await admin('status');
 console.log({active:end.active,concurrentReads:responses.length,distinct:new Set(responses.map(r=>r.value).filter(Boolean)).size,ms:Date.now()-start,rejections:responses.filter(r=>r.status==='rejected').length,feedback:end.outcomes.helpful});

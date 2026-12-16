@@ -1,0 +1,14 @@
+[
+  {
+    "agent": "sastakode",
+    "modelId": "deepseek/deepseek-v4.1-flash-1214",
+    "provider": "OpenRouter",
+    "stage": "refine",
+    "task": "engine",
+    "alias": "flash",
+    "repo": "local/sastakode",
+    "pair": "refine-quota",
+    "repeat": 1,
+    "promptSha256": "2ef9ef9d1f64bbd74db7ce3d451bdc1711b35bf4e1b047f59a61de7072b2e59b"
+  }
+]

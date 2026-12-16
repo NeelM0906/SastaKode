@@ -1,3 +1,4 @@
+import {poolInfo} from './pool.js';
 import { randomBytes,createHash,timingSafeEqual } from 'node:crypto';
 import { issue,redeem,revoke,authenticate } from './accounts.js';
 import { reserve,settle } from './limits.js';
@@ -15,7 +16,7 @@ const held=(state,id)=>state.pending.reduce((s,r)=>s+(!id||r.id===id?r.hold:0),0
 const spent=s=>s.users.reduce((n,u)=>n+u.spent,0);
 export function status(s){
  const now=Date.now();
- return {release:s.release?.version,sha256:s.release?.sha256,seats:s.seats,revision:s.revision,paused:s.paused,start:s.start,end:s.end,
+ return {free:poolInfo(s,now),release:s.release?.version,sha256:s.release?.sha256,seats:s.seats,revision:s.revision,paused:s.paused,start:s.start,end:s.end,
   limit:s.limit,spent:spent(s),held:held(s),active:s.users.filter(u=>active(u)&&u.joined).length,
   outcomes:totals(s.users),models:report(s.users),audit:s.audit,
   pending:s.pending.map(({ticket,id,provider,model,started,hold,generation})=>({ticket,id,provider,model,started,hold,canLookup:!!generation})),
@@ -27,7 +28,7 @@ export function log(s,action,id,amount){
  s.audit.unshift({action,at:Date.now(),id,amount});
  s.audit.length=Math.min(s.audit.length,60);
 }
-export function admin(s,action,b,now,available){
+export function admin(s,action,b,now,available,freeAvailable=false){
  let result={ok:true};
  const u=s.users.find(u=>u.id===b.id);
  switch(action){
@@ -35,9 +36,14 @@ export function admin(s,action,b,now,available){
  case 'configure':
   ensure([10,30,100].includes(b.seats)&&b.seats>=s.users.filter(active).length,'Invalid wave size.');
   ensure(Number.isSafeInteger(b.limit)&&b.limit>=spent(s)+held(s)&&b.limit<=500000000,'Invalid total budget.');
+  if(b.freeEnabled!==undefined){
+   ensure(typeof b.freeEnabled==='boolean'&&(!b.freeEnabled||freeAvailable),'Free pool key unavailable.');
+   s.freeEnabled=b.freeEnabled;
+  }
+  ensure(!s.freeEnabled||b.seats===10,'Free pool requires the ten-seat wave.');
   s.limit=b.limit;s.seats=b.seats;break;
  case 'resume':
-  ensure(b.confirmed===true&&available&&s.limit>spent(s)+held(s),'Check provider, spending limit and confirmation.');
+  ensure(b.confirmed===true&&((available&&s.limit>spent(s)+held(s))||(s.freeEnabled&&freeAvailable&&s.seats===10)),'Check provider, spending limit and confirmation.');
   if(!s.start){s.start=now;s.end=now+30*DAY}
   ensure(now<s.end,'Cohort ended.');
   s.paused=false;break;
@@ -90,6 +96,8 @@ export function feedback(s,key,rating,now){
 }
 export function begin(s,key,alias,provider,hold,now){
  const u=authenticate(s,key,now);
+ if(s.free?.active?.[u.id]?.until>now||s.free?.waiting?.some(w=>w.id===u.id&&w.until>now)||s.pending.length+poolInfo(s,now).running>=8)
+  throw problem(429,'Please wait before trying again.');
  return reserve(s,u.id,alias,provider,hold,now);
 }
 export function finish(s,ticket,usage,ok,now){

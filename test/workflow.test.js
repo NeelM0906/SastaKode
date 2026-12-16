@@ -56,6 +56,7 @@ test('last round reserves an honest text response, preserves all paired tool ids
   let step = 0;
   await runTurn(state, 'inspect', {
     root,
+    maxSteps: 24,
     plan: true,
     signal: AbortSignal.timeout(5000),
     async generate(_, p) {

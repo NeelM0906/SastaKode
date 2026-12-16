@@ -3,7 +3,8 @@ export const pilot = 'https://sastakode-pilot.vercel.app/v1';
 const TIMEOUT = 20000;
 const TOKEN = /^[0-9a-f]{64}$/;
 const ratings = new Set(['helpful', 'partial', 'missed']);
-const usageKeys = ['id', 'spent', 'held', 'limit', 'end', 'paused'];
+const statusKeys = ['id', 'end', 'paused'];
+const legacyKeys = [...statusKeys, 'spent', 'held', 'limit'];
 const fail = (message) => Error(message);
 const isSafeAmount = (n) => Number.isSafeInteger(n) && n >= 0;
 
@@ -84,24 +85,32 @@ function checkUsage(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data))
     throw fail('Pilot returned invalid usage.');
   const keys = Object.keys(data);
-  if (keys.length !== usageKeys.length || keys.some((key) => !usageKeys.includes(key)))
+  // Accept the previous gateway during rollout, but never forward its amounts.
+  const fields = keys.length === statusKeys.length ? statusKeys : legacyKeys;
+  if (keys.length !== fields.length || keys.some((key) => !fields.includes(key)))
     throw fail('Pilot returned invalid usage.');
   if (typeof data.id !== 'string' || data.id.length === 0 || data.id.length > 128)
     throw fail('Pilot returned invalid usage.');
-  for (const field of ['spent', 'held', 'limit', 'end']) {
+  for (const field of fields === statusKeys ? ['end'] : ['spent', 'held', 'limit', 'end']) {
     if (!isSafeAmount(data[field])) throw fail('Pilot returned invalid usage.');
   }
   if (typeof data.paused !== 'boolean') throw fail('Pilot returned invalid usage.');
-  return { id: data.id, spent: data.spent, held: data.held, limit: data.limit, end: data.end, paused: data.paused };
+  return { id: data.id, end: data.end, paused: data.paused };
 }
 
 export async function pilotRequest(action, value, fetcher = fetch) {
   const request =
     action === 'redeem' ? redeem(value)
+    : action === 'models' ? { ...usage(value), path: '/models' }
     : action === 'usage' ? usage(value)
     : action === 'feedback' ? feedback(value)
     : (() => { throw fail('Unknown pilot action.'); })();
   const response = await send(fetcher, request.path, request.options);
+  if (action === 'models') {
+    const result=await readJson(response);
+    if(!Array.isArray(result?.data))throw fail('Pilot returned an invalid model list.');
+    return result.data.map(row=>row?.id).filter(id=>typeof id==='string');
+  }
   if (action === 'feedback') return { ok: true };
   return action === 'redeem' ? checkRedeem(await readJson(response)) : checkUsage(await readJson(response));
 }

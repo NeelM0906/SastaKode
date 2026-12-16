@@ -1,0 +1,135 @@
+{
+  "unstarted": [],
+  "flint": {
+    "sastakode": {
+      "n": 2,
+      "passed": 2,
+      "clean": 1,
+      "normal": 1,
+      "stops": {
+        "incomplete": 1,
+        "normal": 1
+      },
+      "incident_free": 1,
+      "incidents": 1,
+      "requests": 117,
+      "completed": 116,
+      "tools": 122,
+      "tool_errors": 8,
+      "input": 2588122,
+      "cached": 2434816,
+      "output": 67484,
+      "median_s": 1558.3455,
+      "wait_s": 0.001,
+      "reported_usd": 0,
+      "unpriced": 0,
+      "usd_per_clean": 0.0
+    },
+    "opencode": {
+      "n": 2,
+      "passed": 2,
+      "clean": 2,
+      "normal": 2,
+      "stops": {
+        "normal": 2
+      },
+      "incident_free": 2,
+      "incidents": 0,
+      "requests": 117,
+      "completed": 117,
+      "tools": 128,
+      "tool_errors": 3,
+      "input": 5300564,
+      "cached": 4192384,
+      "output": 58678,
+      "median_s": 1547.2495000000001,
+      "wait_s": 0.003,
+      "reported_usd": 0,
+      "unpriced": 0,
+      "usd_per_clean": 0.0
+    },
+    "pairs": 2,
+    "paired": {
+      "passed": {
+        "both": 2,
+        "sastakode_only": 0,
+        "opencode_only": 0,
+        "neither": 0,
+        "exact_p": 1
+      },
+      "clean": {
+        "both": 1,
+        "sastakode_only": 0,
+        "opencode_only": 1,
+        "neither": 0,
+        "exact_p": 1
+      }
+    }
+  },
+  "flash": {
+    "sastakode": {
+      "n": 8,
+      "passed": 6,
+      "clean": 6,
+      "normal": 7,
+      "stops": {
+        "normal": 7,
+        "transport": 1
+      },
+      "incident_free": 7,
+      "incidents": 1,
+      "requests": 176,
+      "completed": 175,
+      "tools": 285,
+      "tool_errors": 18,
+      "input": 4616626,
+      "cached": 4315520,
+      "output": 93035,
+      "median_s": 60.747,
+      "wait_s": 0.003,
+      "reported_usd": 0.07111817,
+      "unpriced": 0,
+      "usd_per_clean": 0.01185303
+    },
+    "opencode": {
+      "n": 8,
+      "passed": 5,
+      "clean": 5,
+      "normal": 8,
+      "stops": {
+        "normal": 8
+      },
+      "incident_free": 8,
+      "incidents": 0,
+      "requests": 155,
+      "completed": 155,
+      "tools": 189,
+      "tool_errors": 3,
+      "input": 4205297,
+      "cached": 3892480,
+      "output": 80885,
+      "median_s": 68.4005,
+      "wait_s": 0.0,
+      "reported_usd": 0.07505222,
+      "unpriced": 0,
+      "usd_per_clean": 0.01501044
+    },
+    "pairs": 8,
+    "paired": {
+      "passed": {
+        "both": 5,
+        "sastakode_only": 1,
+        "opencode_only": 0,
+        "neither": 2,
+        "exact_p": 1
+      },
+      "clean": {
+        "both": 5,
+        "sastakode_only": 1,
+        "opencode_only": 0,
+        "neither": 2,
+        "exact_p": 1
+      }
+    }
+  }
+}

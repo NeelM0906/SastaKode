@@ -1,0 +1,311 @@
+--- a/src/agent.js
++++ b/src/agent.js
+@@ -10,17 +10,6 @@
+ 
+ export function session() {
+   return { turns: [], calls: 0, input: 0, cached: 0, output: 0, cost: 0, unknown: 0 };
+-}
+-
+-export function meter(state) {
+-  const dollars =
+-    '$' + state.cost.toFixed(5) + (state.unknown ? ' + ' + state.unknown + ' unpriced' : '');
+-  return [
+-    state.calls + ' calls',
+-    state.input + ' in (' + state.cached + ' cached)',
+-    state.output + ' out',
+-    dollars,
+-  ].join(' · ');
+ }
+ 
+ async function guidance(root) {
+@@ -182,7 +171,7 @@
+   for (let step = 1; step <= maxSteps; step++) {
+     signal.throwIfAborted();
+     if (budget && (state.cost >= budget || state.unknown))
+-      throw Error('Budget stop. Session limit reached or usage unavailable.');
++      throw Error('Session limit reached or unavailable.');
+     // Evict entire prior turns so that a tool result always retains its call.
+     let currentSize = JSON.stringify(current).length;
+     // If this task alone fills the context, keep call IDs, instructions, edits
+@@ -283,7 +272,7 @@
+       return;
+     }
+     if (step === maxSteps || (budget && (state.cost >= budget || state.unknown)))
+-      throw Error('Stopped before tools at step or spending limit.');
++      throw Error('Stopped before running tools because the session reached a limit.');
+     // Keep edits ordered. Only parallelize adjacent side-effect-free file reads.
+     const pending = [...reply.tool_calls];
+     while (pending.length) {
+--- a/src/cli.js
++++ b/src/cli.js
+@@ -4,16 +4,15 @@
+ import { createInterface } from 'node:readline/promises';
+ import { stdin, stdout, stderr } from 'node:process';
+ import { modelsAt, connection, vercel, router } from './provider.js';
+-import { session, runTurn, meter } from './agent.js';
++import { session, runTurn } from './agent.js';
+ import { clean } from './tools.js';
+ 
+ const tty = Boolean(stdin.isTTY && stderr.isTTY);
+ const log = (s) => stderr.write(clean(s) + '\n');
+-const help = `sastakode [--model flash|qwen4|qwen38|inkling|ID] [--plan] [--budget USD] [task]
++const help = `sastakode [--model flash|qwen4|qwen38|inkling|ID] [--plan] [task]
+   --provider    vercel (AI_GATEWAY_API_KEY) or openrouter (OPENROUTER_API_KEY)
+   No task       Interactive session in this directory
+   --plan        Read-only, no commands or edits (automatic without a TTY)
+-  --budget      Stop before the next call once reported session spend reaches USD
+   demo          Scripted offline repair inside a new temporary project
+   models        Show model IDs
+   gateway       Local key management and metered Chat Completions API
+@@ -104,18 +103,18 @@
+       generate: demoKit?.scripted,
+     };
+     if (cmd) return await runTurn(state, positionals.join(' '), opts);
+-    log('/usage   /clear   /plan   /build   /model NAME   /quit');
++    log('/clear   /plan   /build   /model NAME   /quit');
+     while (!controller.signal.aborted) {
+       const prompt = (await ask(opts.plan ? 'plan › ' : '› ')).trim();
+       if (!prompt) continue;
+       if (prompt === '/quit' || prompt === '/exit') break;
+       if (prompt === '/usage') {
+-        log(meter(state));
++        log('Session usage details are unavailable.');
+         continue;
+       }
+       if (prompt === '/clear') {
+         state.turns = [];
+-        log('Context cleared. Usage retained.');
++        log('Context cleared.');
+         continue;
+       }
+       if (prompt === '/plan' || prompt === '/build') {
+@@ -139,10 +138,8 @@
+       } catch (e) {
+         if (!controller.signal.aborted) log(e.message);
+       }
+-      log(meter(state));
+     }
+   } finally {
+-    if (cmd) log(meter(state));
+     rl?.close();
+   }
+ }
+--- a/src/desktop.js
++++ b/src/desktop.js
+@@ -16,7 +16,6 @@
+   defaultPermissions,
+   sessionPermissions,
+   reasoning,
+-  capacities,
+ } from './choices.js';
+ import { execute } from './tools.js';
+ 
+@@ -48,10 +47,6 @@
+       throw Error('Connect a provider in Settings or start the offline demo.');
+     throw e;
+   }
+-}
+-function usage(data) {
+-  const { calls, input, output, cached, cost, unknown } = data.agent;
+-  return { calls, input, output, cached, cost, unknown, context: data.agent.context ?? null };
+ }
+ function interrupt(data, text) {
+   for (const item of data.items) {
+@@ -116,7 +111,8 @@
+     }
+   }
+   settingsView() {
+-    return { ...this.settings, hasKey: Boolean(this.key), saved: [...this.saved] };
++    const { budget, ...visible } = this.settings;
++    return { ...visible, hasKey: Boolean(this.key), saved: [...this.saved] };
+   }
+   state() {
+     const projects = new Map();
+@@ -150,7 +146,6 @@
+       effort: data.effort ?? 'auto',
+       permission: run?.permission ?? data.permission ?? this.settings.permission,
+       items,
+-      usage: usage(data),
+       busy: !!run,
+       approval: run?.approval ?? null,
+     });
+@@ -261,12 +256,12 @@
+         if (!this.db.prepare('SELECT 1 FROM chats WHERE id=?').get(this.activeId)) this.activeId = null;
+         return this.select(this.activeId);
+       }
+-      case 'pilotUsage':
++      case 'pilotStatus':
+       case 'pilotFeedback': {
+         const token = this.settings.base === pilot ? this.key : await this.credential(pilot, 'get');
+         if (!token) throw Error('Activate your invitation in Settings first.');
+-        if (type === 'pilotUsage') {
+-          this.emit({ type, usage: await pilotRequest('usage', token) });
++        if (type === 'pilotStatus') {
++          this.emit({ type, status: await pilotRequest('usage', token) });
+         } else {
+           await pilotRequest('feedback', { token, rating: input.rating });
+           this.emit({ type });
+@@ -274,7 +269,7 @@
+         return;
+       }
+       case 'catalog':
+-        this.emit({ type: 'catalog', lists, capacities });
++        this.emit({ type: 'catalog', lists });
+         await this.discover();
+         this.state();
+         return;
+@@ -440,10 +435,7 @@
+       timer ??= setTimeout(flush, 32);
+     };
+     const onEvent = (e) => {
+-      if (e.type === 'usage') {
+-        this.emit({ type: 'usage', id, usage: usage(data) });
+-        return;
+-      }
++      if (e.type === 'usage') return;
+       flush();
+       if (e.type === 'toolStart') {
+         const { name, args } = e;
+@@ -514,7 +506,8 @@
+         plan: plan || run.permission === 'read',
+         reasoning: run.options,
+         config,
+-        budget: demo ? 0 : budget,
++        // Pilot limits are enforced by the gateway, which keeps receipts private.
++        budget: demo || data.base === pilot ? 0 : budget,
+         write,
+         onEvent,
+         approve,
+--- a/src/gateway.js
++++ b/src/gateway.js
+@@ -102,7 +102,7 @@
+       if (u.disabled) throw fail(401, 'Revoked key.');
+       if (u.pending) throw fail(429, 'A call is running or needs reconciliation.');
+       if (u.provider_usd >= u.provider_limit || u.models[model].reference_usd >= plans[model].cap)
+-        throw fail(429, 'Monthly spending limit reached.');
++        throw fail(429, 'Monthly limit reached.');
+       const result = this.db
+         .prepare('INSERT INTO calls(account,period,model,started) VALUES(?,?,?,?)')
+         .run(id, u.period, model, Date.now());
+@@ -157,7 +157,7 @@
+   if (!alias) throw fail(400, 'Unsupported model.');
+   const max = body.max_tokens ?? body.max_completion_tokens ?? 8192;
+   if (!Number.isSafeInteger(max) || max < 1 || max > 16384)
+-    throw fail(400, 'Output must be 1–16384 tokens.');
++    throw fail(400, 'Invalid output limit.');
+   const data = {
+     model: models[alias],
+     messages: body.messages,
+@@ -181,6 +181,11 @@
+   return { alias, data };
+ }
+ 
++// Provider receipts and billing metadata belong to the operator ledger only.
++function participantResponse({ id, object, created, model, choices }) {
++  return { id, object, created, model, choices };
++}
++
+ export function server(ledger, upstream) {
+   return createServer(async (req, res) => {
+     let ticket;
+@@ -192,7 +197,6 @@
+           object: 'list',
+           data: Object.values(models).map((id) => ({ id, object: 'model', owned_by: 'sastakode' })),
+         });
+-      if (req.method === 'GET' && req.url === '/v1/usage') return json(res, 200, ledger.usage(id));
+       if (req.method !== 'POST' || req.url !== '/v1/chat/completions')
+         throw fail(404, 'Unknown API route.');
+       const { alias, data } = await payload(req);
+@@ -210,7 +214,7 @@
+       if (!data.stream) {
+         const result = await response.json();
+         ledger.settle(ticket, result.usage, result.id);
+-        return json(res, 200, result);
++        return json(res, 200, participantResponse(result));
+       }
+       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
+       let receipt,
+@@ -222,7 +226,8 @@
+         if (event.usage) receipt = event.usage;
+         if (event.id) generation = event.id;
+         if (event.choices?.[0]?.finish_reason) finished = true;
+-        if (!res.destroyed && !res.write('data: ' + JSON.stringify(event) + '\n\n')) {
++        if (!event.choices?.length) continue;
++        if (!res.destroyed && !res.write('data: ' + JSON.stringify(participantResponse(event)) + '\n\n')) {
+           await once(res, 'drain', {
+             signal: AbortSignal.any([timeout, AbortSignal.timeout(5000)]),
+           }).catch(() => res.destroy());
+@@ -234,7 +239,7 @@
+     } catch (e) {
+       const body = {
+         error: {
+-          message: e.status ? e.message : 'Request failed. Check gateway usage for a pending call.',
++          message: e.status ? e.message : 'Request failed. Please try again later.',
+         },
+       };
+       if (!res.headersSent) json(res, e.status || 502, body);
+--- a/src/pilot.js
++++ b/src/pilot.js
+@@ -3,7 +3,8 @@
+ const TIMEOUT = 20000;
+ const TOKEN = /^[0-9a-f]{64}$/;
+ const ratings = new Set(['helpful', 'partial', 'missed']);
+-const usageKeys = ['id', 'spent', 'held', 'limit', 'end', 'paused'];
++const statusKeys = ['id', 'end', 'paused'];
++const legacyKeys = [...statusKeys, 'spent', 'held', 'limit'];
+ const fail = (message) => Error(message);
+ const isSafeAmount = (n) => Number.isSafeInteger(n) && n >= 0;
+ 
+@@ -84,15 +85,17 @@
+   if (!data || typeof data !== 'object' || Array.isArray(data))
+     throw fail('Pilot returned invalid usage.');
+   const keys = Object.keys(data);
+-  if (keys.length !== usageKeys.length || keys.some((key) => !usageKeys.includes(key)))
++  // Accept the previous gateway during rollout, but never forward its amounts.
++  const fields = keys.length === statusKeys.length ? statusKeys : legacyKeys;
++  if (keys.length !== fields.length || keys.some((key) => !fields.includes(key)))
+     throw fail('Pilot returned invalid usage.');
+   if (typeof data.id !== 'string' || data.id.length === 0 || data.id.length > 128)
+     throw fail('Pilot returned invalid usage.');
+-  for (const field of ['spent', 'held', 'limit', 'end']) {
++  for (const field of fields === statusKeys ? ['end'] : ['spent', 'held', 'limit', 'end']) {
+     if (!isSafeAmount(data[field])) throw fail('Pilot returned invalid usage.');
+   }
+   if (typeof data.paused !== 'boolean') throw fail('Pilot returned invalid usage.');
+-  return { id: data.id, spent: data.spent, held: data.held, limit: data.limit, end: data.end, paused: data.paused };
++  return { id: data.id, end: data.end, paused: data.paused };
+ }
+ 
+ export async function pilotRequest(action, value, fetcher = fetch) {
+--- a/src/profiles.js
++++ b/src/profiles.js
+@@ -3,6 +3,10 @@
+ 
+ // These profiles only describe how to use the local tools. They do not
+ // select a different backend model, alter sampling or load weights.
++const freeInstructions = {
++  'recursive/flint-v1.1:free':
++    'Use short cycles. Start by searching for a distinctive symbol from the request. Batch related reads, then act on the evidence. Use exact replacements with the surrounding whitespace from a fresh read. For a failing check, inspect the first meaningful failure and adjust the implementation. Do not repeat an identical command without a change. Keep the final answer concise.',
++};
+ const profiles = {
+   flash:
+     'Batch independent reads and act in short cycles and avoid rereading unchanged code. Reproduce the reported behavior where feasible, make small exact edits, then verify the public behavior, callers and regressions. Keep reports short.',
+@@ -31,5 +35,5 @@
+     : family
+       ? 800000
+       : capacities.chars;
+-  return { instruction: profiles[family] || '', chars, limit };
++  return { instruction: freeInstructions[model] || profiles[family] || '', chars, limit };
+ }
+--- a/src/provider.js
++++ b/src/provider.js
+@@ -25,6 +25,9 @@
+ 
+ function providerMessage(reason, key) {
+   if (typeof reason !== 'string') return '';
++  // Some upstream errors include account balances or exact request sizes.
++  if (/\d/.test(reason) && /tokens?\b|\$|\b(usd|credits?|cost|balance|spend)\b/i.test(reason))
++    return 'The provider declined the request. Check your account or try a shorter prompt.';
+   return (key ? reason.replaceAll(key, '[redacted]') : reason).slice(0, 350);
+ }
+ 

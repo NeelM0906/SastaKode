@@ -1,0 +1,128 @@
+{
+  "starts": 20,
+  "peak_agents": 1,
+  "peak_inflight": 1,
+  "peak_free_starts_per_minute": 17,
+  "checks": [
+    {
+      "pair": "sympy__sympy-15678-flint",
+      "agent": "sastakode",
+      "reference_ids": 5,
+      "verified_pass": true
+    },
+    {
+      "pair": "sympy__sympy-15678-flint",
+      "agent": "opencode",
+      "reference_ids": 5,
+      "verified_pass": true
+    },
+    {
+      "pair": "django__django-14733-flint",
+      "agent": "opencode",
+      "reference_ids": 74,
+      "verified_pass": true
+    },
+    {
+      "pair": "django__django-14733-flint",
+      "agent": "sastakode",
+      "reference_ids": 74,
+      "verified_pass": true
+    },
+    {
+      "pair": "sympy__sympy-15678-flash",
+      "agent": "opencode",
+      "reference_ids": 5,
+      "verified_pass": true
+    },
+    {
+      "pair": "sympy__sympy-15678-flash",
+      "agent": "sastakode",
+      "reference_ids": 5,
+      "verified_pass": true
+    },
+    {
+      "pair": "django__django-14733-flash",
+      "agent": "sastakode",
+      "reference_ids": 74,
+      "verified_pass": true
+    },
+    {
+      "pair": "django__django-14733-flash",
+      "agent": "opencode",
+      "reference_ids": 74,
+      "verified_pass": true
+    },
+    {
+      "pair": "sympy__sympy-21171-flash",
+      "agent": "opencode",
+      "reference_ids": 154,
+      "verified_pass": false
+    },
+    {
+      "pair": "sympy__sympy-21171-flash",
+      "agent": "sastakode",
+      "reference_ids": 154,
+      "verified_pass": false
+    },
+    {
+      "pair": "django__django-15433-flash",
+      "agent": "sastakode",
+      "reference_ids": 177,
+      "verified_pass": true
+    },
+    {
+      "pair": "django__django-15433-flash",
+      "agent": "opencode",
+      "reference_ids": 177,
+      "verified_pass": true
+    },
+    {
+      "pair": "sympy__sympy-22840-flash",
+      "agent": "opencode",
+      "reference_ids": 99,
+      "verified_pass": false
+    },
+    {
+      "pair": "sympy__sympy-22840-flash",
+      "agent": "sastakode",
+      "reference_ids": 99,
+      "verified_pass": false
+    },
+    {
+      "pair": "django__django-13484-flash",
+      "agent": "sastakode",
+      "reference_ids": 37,
+      "verified_pass": true
+    },
+    {
+      "pair": "django__django-13484-flash",
+      "agent": "opencode",
+      "reference_ids": 37,
+      "verified_pass": true
+    },
+    {
+      "pair": "sympy__sympy-22706-flash",
+      "agent": "opencode",
+      "reference_ids": 108,
+      "verified_pass": true
+    },
+    {
+      "pair": "sympy__sympy-22706-flash",
+      "agent": "sastakode",
+      "reference_ids": 108,
+      "verified_pass": true
+    },
+    {
+      "pair": "django__django-14751-flash",
+      "agent": "sastakode",
+      "reference_ids": 115,
+      "verified_pass": true
+    },
+    {
+      "pair": "django__django-14751-flash",
+      "agent": "opencode",
+      "reference_ids": 115,
+      "verified_pass": false
+    }
+  ]
+}

@@ -12,12 +12,13 @@ async function folder(t) {
 }
 const call = (name, args) => ({ id: 'x', function: { name, arguments: JSON.stringify(args) } });
 
-test('build mode extends once to 40 with recent progress and reserves final call', async (t) => {
+test('explicit step limit reserves a final call even after successful edits', async (t) => {
   const root = await folder(t),
     state = session();
   let step = 0;
   const toolsAt = {};
   await runTurn(state, 'build', {
+    maxSteps: 40,
     root,
     signal: AbortSignal.timeout(10000),
     approve: async () => true,
@@ -38,11 +39,12 @@ test('build mode extends once to 40 with recent progress and reserves final call
   assert.equal(toolsAt[40], undefined);
 });
 
-test('build mode stays at 24 without recent progress', async (t) => {
+test('build mode respects an explicit 24-step limit without recent progress', async (t) => {
   const root = await folder(t),
     state = session();
   let step = 0;
   await runTurn(state, 'inspect', {
+    maxSteps: 24,
     root,
     signal: AbortSignal.timeout(10000),
     async generate(_, p) {
@@ -65,6 +67,7 @@ test('repeated identical shell commands do not extend', async (t) => {
     state = session();
   let step = 0;
   await runTurn(state, 'check', {
+    maxSteps: 24,
     root,
     signal: AbortSignal.timeout(10000),
     approve: async () => true,
@@ -88,6 +91,7 @@ test('denial alone does not extend', async (t) => {
     state = session();
   let step = 0;
   await runTurn(state, 'check', {
+    maxSteps: 24,
     root,
     signal: AbortSignal.timeout(10000),
     approve: async () => false,
@@ -106,11 +110,12 @@ test('denial alone does not extend', async (t) => {
   assert.equal(step, 24);
 });
 
-test('plan mode stays at 24 even with recent progress', async (t) => {
+test('plan mode respects an explicit 24-step limit even with recent progress', async (t) => {
   const root = await folder(t),
     state = session();
   let step = 0;
   await runTurn(state, 'plan', {
+    maxSteps: 24,
     root,
     plan: true,
     signal: AbortSignal.timeout(10000),
@@ -131,3 +136,22 @@ test('plan mode stays at 24 even with recent progress', async (t) => {
   });
   assert.equal(step, 24);
 });
+
+for (const plan of [true, false]) {
+  test('default ' + (plan ? 'plan' : 'build') + ' keeps tools past 80 steps until the model stops', async t => {
+    const root = await folder(t);
+    const state = session();
+    let steps = 0;
+    await runTurn(state, 'inspect', {
+      root, plan, signal: AbortSignal.timeout(10000),
+      async generate(_, p) {
+        assert.equal(p.tools.length, plan ? 3 : 7);
+        assert.doesNotMatch(p.messages.at(-1).content, /tool rounds left|Final response now/);
+        if (++steps === 83) return {role:'assistant',content:'Done.'};
+        return {role:'assistant',tool_calls:[{...call('list',{path:'.'}),id:'call'+steps}]};
+      },
+    });
+    assert.equal(steps,83);
+    assert.equal(state.turns[0].at(-2).tool_call_id,'call82');
+  });
+}

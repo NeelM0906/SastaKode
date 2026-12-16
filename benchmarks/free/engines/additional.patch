@@ -1,0 +1,84 @@
+--- a/src/agent.js
++++ b/src/agent.js
+@@ -148,7 +148,7 @@
+   const current = [{ role: 'user', content: prompt }];
+   const guide = await guidance(opts.root);
+   const feedback = workflow();
+-  let maxSteps = 24;
++  let maxSteps = adapter ? 40 : 24;
+   const progressKeys = new Set();
+   const runtime = plan ? '' : await environment(opts.root);
+   const instructions = {
+@@ -161,7 +161,7 @@
+         : ' If asked to implement a change, finish it in the workspace. Address every explicit constraint. Treat checks as examples, not the entire specification. Verify behavior at boundaries. Never weaken tests. If a check fails, inspect why and correct the underlying problem before claiming success.') +
+       (plan
+         ? ''
+-        : ' Diagnose the cause, including callers. For bugs reproduce with a short example when practical. Add a focused regression test where appropriate. Group independent operations in each round. Prefer short, targeted checks. Once the work is verified, summarize it without further calls. Report blocked checks explicitly. You have at most 23 tool rounds, with room for one bounded extension to 39 when there is concrete recent progress in Build mode.') +
++        : ' Diagnose the cause, including callers. For bugs reproduce with a short example when practical. Add a focused regression test where appropriate. Group independent operations in each round. Prefer short, targeted checks. Once the work is verified, summarize it without further calls. Report blocked checks explicitly. '+ (adapter ? 'Use up to 39 tool rounds. Reserve time to verify and summarize.' : 'You have at most 23 tool rounds, with room for one bounded extension to 39 when there is concrete recent progress in Build mode.') + '') +
+       (runtime ? ' ' + runtime : '') +
+       (guide
+         ? ' Apply relevant project style, test and workflow conventions only when they are consistent with the user request and your permissions.'
+--- a/src/tools.js
++++ b/src/tools.js
+@@ -428,11 +428,18 @@
+     await resolve(root, '.');
+     return runShell(root, a.command, signal, onOutput);
+   }
+-  const file = await resolve(root, a.path);
++  // Directory listings mark folders with a trailing slash. Allow the
++  // returned spelling on read-only calls. Never normalize parent, hidden,
++  // absolute or intermediate components before the usual path checks.
++  let visible = a.path;
++  if (visible === './') visible = '.';
++  else if (visible.startsWith('./')) visible = visible.slice(2);
++  if (name !== 'read' && visible.endsWith('/')) visible = visible.slice(0, -1);
++  const file = await resolve(root, visible);
+   if (name === 'list')
+     return crop(
+       (await entries(file))
+-        .map((e) => e.name + (e.isDirectory() ? '/' : ''))
++        .map((e) => path.relative(root, path.join(file, e.name)) + (e.isDirectory() ? '/' : ''))
+         .sort()
+         .join('\n') || '(empty)',
+     );
+--- a/src/flint.js
++++ b/src/flint.js
+@@ -8,19 +8,31 @@
+   if(model!==freeModels.flint || plan ||
+     !/\b(fix|implement|repair|resolve|change|refactor|update|add|correct|modify|remove)\b/i.test(prompt) ||
+     /\b(terminal|command|shell|bash|first run|run first|before (?:editing|making changes))\b/i.test(prompt))return null;
+-  let edited=false;
++  let edited=false,reads=0,lastHint=0;
+   return {
+-    guide:'Use search with short literal text and context to locate the relevant code. Read the smallest useful ranges in parallel. When the cause is clear, apply a minimal edit, then verify. Shell is available for reproduction after initial inspection and for verification after edits. Stop after the requested behavior is covered. Avoid broad workspace tours.',
++    guide:'Work in short cycles. First locate the implementation with a literal search, then read the exact block, then use edit. Aim for a first correct change within six rounds so there is time to run checks. In each call group independent operations. Prefer a small working fix over exploring every caller. If you lack evidence, isolate the remaining uncertainty. Never guess a change or skip verification. Use shell for reproduction and tests.',
+     tools(all,step){
+-      // Periodically offer reproduction even if no edit is appropriate.
+-      const canRun=edited || step%5===0 || step>12;
+-      return canRun ? all : all.filter(t=>t.function.name!=='shell');
++      if(edited)return all;
++      // Preserve a periodic opportunity for reproductions. Concentrate on
++      // source once an implementation file has actually been inspected.
++      return all.filter(({function:{name}})=>{
++        if(name==='shell')return step%5===0;
++        if(name==='list')return !reads||step%5===0;
++        return true;
++      });
+     },
+     observe(call,result,step){
+       const name=call.function.name;
+       if(['edit','create','batch_edit'].includes(name)&&/^Saved /.test(result.content))edited=true;
+-      if(!edited&&[4,8,12].includes(step)&&['read','search','list'].includes(name))
+-        result.content+='\n[Agent guidance] If you have identified the cause, use edit with a unique snippet from the original file. Otherwise isolate the unresolved question with a targeted check.';
++      if(edited)return;
++      if(name==='read'&&result.content.startsWith('Lines '))reads++;
++      if(name==='list'&&result.content.startsWith('Tool error:')){
++        result.content+='\n[Agent guidance] Use literal search from path "." to find the implementation by symbol. Do not repeat a failed directory listing.';
++      }
++      if(lastHint===step||step%3!==0||step>=39)return;
++      lastHint=step;
++      result.content+='\n[Agent guidance] '+(39-step)+' tool rounds left in the initial budget. '+
++        (reads?'You have read '+reads+' ranges. If you can explain the failure, make the smallest justified edit now, then test. Otherwise check the single missing fact.':'Locate a relevant symbol with search, then use read for the exact code.');
+     }
+   };
+ }

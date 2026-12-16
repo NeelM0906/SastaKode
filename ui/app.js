@@ -1,5 +1,6 @@
 'use strict';
 const pilot = 'https://sastakode-pilot.vercel.app/v1';
+const personal = 'https://openrouter.ai/api/v1/free';
 const endpoint = 'https://openrouter.ai/api/v1';
 const vercel = 'https://ai-gateway.vercel.sh/coding-agent/v1';
 const deepseek = 'https://api.deepseek.com';
@@ -9,8 +10,8 @@ const models = {
   qwen38: 'Qwen3.8 27B',
   inkling: 'Inkling 2 Mini',
 };
-const modelName = (k) => (Object.hasOwn(models, k) ? models[k] : k);
-let settings = { base: endpoint, model: 'flash', budget: 0, hasKey: false };
+const modelName = (k) => (Object.hasOwn(models, k) ? models[k] : catalog[route]?.find(m=>m.id===k)?.name || k);
+let settings = { base: endpoint, model: 'flash', hasKey: false };
 let projects = [],
   activeId = null,
   session = null,
@@ -112,7 +113,7 @@ function sidebar() {
       })
       .join('') + row('pick', 'folder-open', 'Open project', '', '', 'openProject');
   node.scrollTop = scroll;
-  $('#pilotUsage').hidden = !saved(pilot);
+  $('#pilotStatus').hidden = !saved(pilot);
   $('#practice').hidden = !connected();
   $('#connection').innerHTML =
     icon(connected() ? 'plug' : 'key-round') +
@@ -131,8 +132,7 @@ function header() {
       btn('sessionMenu', 'ellipsis', 'Session options', session.id)
     : logo + '<strong>Sastakode</strong>';
   $('#actions').innerHTML = session
-    ? btn('usage', 'gauge', 'Session usage') +
-      btn('terminal', 'square-terminal', 'Commands  ⌃\u0060', '', $('#terminal').hidden ? '' : 'on') +
+    ? btn('terminal', 'square-terminal', 'Commands  ⌃\u0060', '', $('#terminal').hidden ? '' : 'on') +
       btn('changes', 'git-compare-arrows', 'Review changes', '', panel === 'changes' ? 'on' : '') +
       btn('files', 'panel-right', 'Browse files', '', panel === 'files' ? 'on' : '')
     : btn('shortcuts', 'keyboard', 'Keyboard shortcuts');
@@ -179,20 +179,13 @@ function controls() {
     '<span class="grow"></span>' +
     (empty
       ? row('demo', 'circle-play', 'Try offline demo', '', '', 'try')
-      : row('usage', 'gauge', usageLabel(session.usage)));
+      : '');
   promptEl.placeholder = session?.busy
     ? 'Write your next message…'
     : empty
       ? 'Ask Sastakode to build, fix, or explore…'
       : 'Ask a follow-up…';
   fit();
-}
-function usageLabel(u) {
-  if (!u) return 'Usage';
-  const n = (u.input || 0) + (u.output || 0);
-  return (
-    (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : n) + ' tokens' + (u.unknown ? '' : ' · ' + money(u.cost))
-  );
 }
 function renderApproval() {
   const el = $('#approval'),
@@ -337,14 +330,14 @@ function showSession(s) {
     if (!carry) {
       mode = s?.plan ? 'plan' : 'build';
       route =
-        s?.base && [endpoint, pilot, vercel, deepseek, settings.customBase].includes(s.base)
+        s?.base && [endpoint, personal, pilot, vercel, deepseek, settings.customBase].includes(s.base)
           ? s.base
           : settings.base;
       model = s?.base === route ? s.model : settings.model;
       effort = s?.base === route ? s.effort || 'auto' : 'auto';
       permission = s?.permission === 'full' ? 'ask' : s?.permission || settings.permission || 'ask';
       const pending = draft().choices;
-      if (pending && [endpoint, pilot, vercel, deepseek, settings.customBase].includes(pending.route)) {
+      if (pending && [endpoint, personal, pilot, vercel, deepseek, settings.customBase].includes(pending.route)) {
         ({ mode, route, model, effort, permission } = pending);
       }
     }
@@ -417,8 +410,9 @@ window.receive = (msg) => {
   switch (msg.type) {
     case 'catalog':
       catalog = msg.lists;
+      if(page==='settings' && $('input[name=provider][value=pilot]:checked'))
+        defaultChoices($('#defaultModel').value);
       if (menu === 'model' && !pop.hidden) modelResults();
-      bounds = msg.capacities;
       controls();
       break;
     case 'state':
@@ -467,8 +461,22 @@ window.receive = (msg) => {
     case 'toggleSidebar':
       if (!modal.open) action(msg.type);
       break;
-    case 'pilotUsage':
-      if (!modal.open || page === 'pilot') showPilot(msg.usage);
+    case 'freeLink':
+      freePending=!!msg.pending;
+      if(msg.settings){settings=msg.settings;sidebar();controls();}
+      if(page==='settings' && $('#personalAccount')){
+        $('#personalAccount').innerHTML=freeButton();
+        if(msg.connected){
+          $('input[value=personal][name=provider]').checked=true;
+          defaultChoices('');
+        }
+        $('#formError').textContent=msg.message||'';
+      }
+      if(msg.connected){sidebar();controls();toast('OpenRouter linked. Select Free or save as default.')}
+      else if(msg.message)toast(msg.message);
+      break;
+    case 'pilotStatus':
+      if (!modal.open || page === 'pilot') showPilot(msg.status);
       break;
     case 'pilotFeedback':
       if (page === 'pilot') hideModal();
@@ -534,10 +542,6 @@ window.receive = (msg) => {
           session.items.push(msg.item);
           timeline();
         }
-      }
-      if (msg.type === 'usage') {
-        session.usage = msg.usage;
-        controls();
       }
       if (msg.type === 'delta') stream(msg.text);
       if (msg.type === 'approval') {

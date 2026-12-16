@@ -28,9 +28,9 @@ try{
   assert(source.length>100&&source.length<50000);
   let text='',usage;
   await complete({base:'http://127.0.0.1:'+server.address().port+'/v1',key:token},{model,max_tokens:8192,reasoning_effort:"low",messages:[{role:'user',content:'Review this public npm dependency. Suggest one concrete reliability regression test in under 100 words.\n'+source}]},AbortSignal.timeout(160000),t=>text+=t,u=>usage=u);
-  assert(text.length&&usage?.cost>=0);
+  assert(text.length&&usage===undefined&&!status(state).held);
   writeFileSync('.build/founding/or-'+alias+'.txt',text);
-  console.log(alias,usage.cost);
+  console.log(alias,status(state).spent);
   }catch(e){console.log(alias,e.name,e.status||'');process.exitCode=1;}
  }
 }finally{

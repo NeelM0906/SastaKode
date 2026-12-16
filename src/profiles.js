@@ -3,6 +3,10 @@ import { lists, capacities } from './choices.js';
 
 // These profiles only describe how to use the local tools. They do not
 // select a different backend model, alter sampling or load weights.
+const freeInstructions = {
+  'recursive/flint-v1.1:free':
+    'Use short cycles. Start by searching for a distinctive symbol from the request. Batch related reads, then act on the evidence. Use exact replacements with the surrounding whitespace from a fresh read. For a failing check, inspect the first meaningful failure and adjust the implementation. Do not repeat an identical command without a change. Keep the final answer concise.',
+};
 const profiles = {
   flash:
     'Batch independent reads and act in short cycles and avoid rereading unchanged code. Reproduce the reported behavior where feasible, make small exact edits, then verify the public behavior, callers and regressions. Keep reports short.',
@@ -31,5 +35,5 @@ export function modelProfile(model, base) {
     : family
       ? 800000
       : capacities.chars;
-  return { instruction: profiles[family] || '', chars, limit };
+  return { instruction: freeInstructions[model] || profiles[family] || '', chars, limit };
 }

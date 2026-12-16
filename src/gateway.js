@@ -102,7 +102,7 @@ export class Ledger {
       if (u.disabled) throw fail(401, 'Revoked key.');
       if (u.pending) throw fail(429, 'A call is running or needs reconciliation.');
       if (u.provider_usd >= u.provider_limit || u.models[model].reference_usd >= plans[model].cap)
-        throw fail(429, 'Monthly spending limit reached.');
+        throw fail(429, 'Monthly limit reached.');
       const result = this.db
         .prepare('INSERT INTO calls(account,period,model,started) VALUES(?,?,?,?)')
         .run(id, u.period, model, Date.now());
@@ -157,7 +157,7 @@ async function payload(req) {
   if (!alias) throw fail(400, 'Unsupported model.');
   const max = body.max_tokens ?? body.max_completion_tokens ?? 8192;
   if (!Number.isSafeInteger(max) || max < 1 || max > 16384)
-    throw fail(400, 'Output must be 1–16384 tokens.');
+    throw fail(400, 'Invalid output limit.');
   const data = {
     model: models[alias],
     messages: body.messages,
@@ -181,6 +181,11 @@ async function payload(req) {
   return { alias, data };
 }
 
+// Provider receipts and billing metadata belong to the operator ledger only.
+function participantResponse({ id, object, created, model, choices }) {
+  return { id, object, created, model, choices };
+}
+
 export function server(ledger, upstream) {
   return createServer(async (req, res) => {
     let ticket;
@@ -192,7 +197,6 @@ export function server(ledger, upstream) {
           object: 'list',
           data: Object.values(models).map((id) => ({ id, object: 'model', owned_by: 'sastakode' })),
         });
-      if (req.method === 'GET' && req.url === '/v1/usage') return json(res, 200, ledger.usage(id));
       if (req.method !== 'POST' || req.url !== '/v1/chat/completions')
         throw fail(404, 'Unknown API route.');
       const { alias, data } = await payload(req);
@@ -210,7 +214,7 @@ export function server(ledger, upstream) {
       if (!data.stream) {
         const result = await response.json();
         ledger.settle(ticket, result.usage, result.id);
-        return json(res, 200, result);
+        return json(res, 200, participantResponse(result));
       }
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
       let receipt,
@@ -222,7 +226,8 @@ export function server(ledger, upstream) {
         if (event.usage) receipt = event.usage;
         if (event.id) generation = event.id;
         if (event.choices?.[0]?.finish_reason) finished = true;
-        if (!res.destroyed && !res.write('data: ' + JSON.stringify(event) + '\n\n')) {
+        if (!event.choices?.length) continue;
+        if (!res.destroyed && !res.write('data: ' + JSON.stringify(participantResponse(event)) + '\n\n')) {
           await once(res, 'drain', {
             signal: AbortSignal.any([timeout, AbortSignal.timeout(5000)]),
           }).catch(() => res.destroy());
@@ -234,7 +239,7 @@ export function server(ledger, upstream) {
     } catch (e) {
       const body = {
         error: {
-          message: e.status ? e.message : 'Request failed. Check gateway usage for a pending call.',
+          message: e.status ? e.message : 'Request failed. Please try again later.',
         },
       };
       if (!res.headersSent) json(res, e.status || 502, body);

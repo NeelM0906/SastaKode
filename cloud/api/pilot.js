@@ -1,3 +1,5 @@
+import {freeModels} from '../lib/free.js';
+import {availability} from '../lib/pool.js';
 import {distribute,download} from '../lib/dist.js';
 import { getVercelOidcToken } from '@vercel/oidc';
 import { blobStore, problem, testing } from '../lib/store.js';
@@ -43,15 +45,17 @@ export function handler(store,env,fetcher=fetch){
  }
  const post=req.method==='POST';
  if(!post&&req.method!=='GET')throw problem(405,'Method not allowed.');
- if(!post&&path==='health')return send({service:'sastakode',version:'0.3.0'});
+ if(!post&&path==='health')return send({service:'sastakode',version:'0.4.0'});
  if(post&&path.startsWith('admin/')){
   operator(env.PILOT_ADMIN_SHA256,bearer);
   const op=path.slice(6),b=await read(req,op==='upload'?3100000:4096);
   if(op==='upload'||op==='publish')return send(await distribute(store,op,b));
   if(op==='initialize')await store.initialize();
-  if(['initialize','status'].includes(op))return send({testing,...status(await store.read()),providers:Object.keys(providers),provider:env.PILOT_PROVIDER||Object.keys(providers)[0]||null});
+  if(['initialize','status'].includes(op))return send({testing,freeQuota:await availability(env.OPENROUTER_FREE_API_KEY,fetcher),...status(await store.read()),providers:Object.keys(providers),provider:env.PILOT_PROVIDER||Object.keys(providers)[0]||null});
   if(op==='reconcile')return send(await reconcile(store,providers,fetcher));
-  return send(await store.change(s=>admin(s,op,b,Date.now(),env.PILOT_PROVIDER?Object.hasOwn(providers,env.PILOT_PROVIDER):Object.keys(providers).length>0)));
+  const freeOK=(op==='resume'||(op==='configure'&&b.freeEnabled))&&
+    (await availability(env.OPENROUTER_FREE_API_KEY,fetcher))?.limit>=1000;
+  return send(await store.change(s=>admin(s,op,b,Date.now(),env.PILOT_PROVIDER?Object.hasOwn(providers,env.PILOT_PROVIDER):Object.keys(providers).length>0,freeOK)));
  }
  if(post&&path==='redeem'){
   const {invite}=await read(req,512);
@@ -65,10 +69,15 @@ export function handler(store,env,fetcher=fetch){
   res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'private, no-store'});
   return res.end(bytes);
  }
- if(!post&&path==='usage')return send(usage(await store.read(),bearer,Date.now()));
+ if(!post&&path==='usage'){
+  const {id,end,paused}=usage(await store.read(),bearer,Date.now());
+  return send({id,end,paused});
+ }
  if(!post&&path==='models'){
-  usage(await store.read(),bearer,Date.now());
-  return send({object:'list',data:Object.values(models).map(id=>({id,object:'model'}))});
+  const state=await store.read();
+  usage(state,bearer,Date.now());
+  const allowed=[...(state.limit>0?Object.values(models):[]),...(state.freeEnabled&&env.OPENROUTER_FREE_API_KEY?Object.values(freeModels):[])];
+  return send({object:'list',data:allowed.map(id=>({id,object:'model'}))});
  }
  if(post&&path==='feedback'){
   const {rating}=await read(req,256);
@@ -80,12 +89,12 @@ export function handler(store,env,fetcher=fetch){
    const user=usage(s,bearer,Date.now());
    if(user.held&&s.pending.some(r=>r.id===user.id&&r.generation&&Date.now()-r.started>=240000))
     await reconcile(store,providers,fetcher);
-   return await completion(store,bearer,await read(req,1500000),res,providers,env.PILOT_PROVIDER,fetcher);
+   return await completion(store,bearer,await read(req,1500000),res,providers,env.PILOT_PROVIDER,fetcher,env.OPENROUTER_FREE_API_KEY);
  }
  throw problem(404,'Unknown operation.');
  }catch(e){
   const code=Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:503;
-  const message=e.public?e.message:({400:'Unsupported request.',401:'Invalid or expired access.',402:'Pilot allowance reached.',403:'Access disabled or expired.',409:'Invitation already used or wave full.',429:'Usage limit or outstanding request. Check your allowance.'})[code]||'Gateway unavailable. Check status before retrying.';
+  const message=e.public?e.message:({400:'Unsupported request.',401:'Invalid or expired access.',402:'Pilot limit reached.',403:'Access disabled or expired.',409:'Invitation already used or wave full.',429:'Please wait before trying again.'})[code]||'Gateway unavailable. Check status before retrying.';
   reply(code,{error:{message}});
  }
  };

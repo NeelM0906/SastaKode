@@ -321,3 +321,40 @@ test('resume after a failed follow-up retains committed tool results without orp
   });
   assert.equal(state.turns.length, 2);
 });
+
+test('OpenRouter accepts large valid batches and retains reasoning without duplicate fields', async t => {
+  const { router } = await import('../src/provider.js');
+  const tools = Array.from({ length: 83 }, (_, i) => call('list', { path: '.' }, 'read-' + i));
+  const controller = new AbortController();
+  t.mock.method(globalThis, 'fetch', async (_, request) => {
+    assert.equal(request.signal, controller.signal);
+    return response({ reasoning: 'state', tool_calls: tools }, { cost: 0 });
+  });
+  const result = await complete({ base: router }, { model: models.flash },
+    controller.signal, () => {}, () => {});
+  assert.deepEqual(result.tool_calls, tools);
+  assert.equal(result.reasoning_content, 'state');
+  tools[82].id = tools[0].id;
+  await assert.rejects(complete({ base: router }, { model: models.flash },
+    controller.signal, () => {}, () => {}), /Invalid tool call batch/);
+});
+
+test('an invalid explicit step budget fails before any inference', async t => {
+  const root = await project(t);
+  for (const maxSteps of [0, -1, NaN, 2.5, '3']) {
+    await assert.rejects(runTurn(session(), 'inspect', {
+      root, maxSteps, signal: new AbortController().signal,
+      generate: async () => assert.fail('unexpected inference'),
+    }), /maxSteps/);
+  }
+});
+
+test('only verified OpenRouter model paths opt in to larger output', async () => {
+  const { outputLimit, router, vercel } = await import('../src/provider.js');
+  const { freeModels, personal } = await import('../src/free.js');
+  assert.equal(outputLimit(router, models.flash), 32000);
+  assert.equal(outputLimit(router, freeModels.flint), 32000);
+  assert.equal(outputLimit(personal, freeModels.flint), 32000);
+  assert.equal(outputLimit(router, 'custom/small'), 8192);
+  assert.equal(outputLimit(vercel, models.flash), 8192);
+});

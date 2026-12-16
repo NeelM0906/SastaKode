@@ -1,0 +1,82 @@
+--- a/src/desktop.js
++++ b/src/desktop.js
+@@ -58,8 +58,7 @@
+ }
+ 
+ export class Desktop {
+-  constructor(file, emit, credential, authorizeFree = authorize) {
+-    this.authorizeFree = authorizeFree;
++  constructor(file, emit, credential) {
+     this.emit = emit;
+     this.credential = credential;
+     this.runs = new Map();
+@@ -182,18 +181,6 @@
+     return data;
+   }
+ 
+-  // Show only free models until an activated account advertises other options.
+-  async pilotCatalog(token) {
+-    const version=this.catalogVersion=(this.catalogVersion||0)+1;
+-    let available=lists[personal];
+-    if(token){
+-      try {
+-        const ids=await pilotRequest('models',token);
+-        available=lists[pilot].filter(m=>ids.includes(m.id));
+-      } catch { /* Offline. Keep the free-only default, never assume paid access. */ }
+-    }
+-    if(version===this.catalogVersion)this.emit({type:'catalog',lists:{...lists,[pilot]:available}});
+-  }
+   async configure(input) {
+     const base = endpoint(input.base?.trim() || this.settings.base, 'placeholder').base;
+     const budget = Number(input.budget ?? this.settings.budget);
+@@ -244,7 +231,6 @@
+     this.meta('settings', this.settings);
+     this.state();
+     this.emit({ type: 'settingsSaved', settings: this.settingsView() });
+-    if(changes.has(pilot)) await this.pilotCatalog(changes.get(pilot));
+   }
+   remove({ type, id, root }) {
+     const forget = type === 'forget';
+@@ -279,7 +265,7 @@
+         const controller = new AbortController();
+         this.linking = controller;
+         this.emit({type:'freeLink',pending:true});
+-        this.authorization=this.authorizeFree({signal:controller.signal}).then(async key=>{
++        this.authorization=authorize({signal:controller.signal}).then(async key=>{
+           if(controller.signal.aborted)return;
+           await this.credential(personal,'save',key);
+           this.saved.add(personal);
+@@ -312,13 +298,9 @@
+         return;
+       }
+       case 'catalog':
+-        await this.pilotCatalog();
++        this.emit({ type: 'catalog', lists });
+         await this.discover();
+         this.state();
+-        if (this.saved.has(pilot)) {
+-          const token=this.settings.base===pilot?this.key:await this.credential(pilot,'get');
+-          await this.pilotCatalog(token);
+-        }
+         return;
+       case 'settings':
+         return this.configure(input);
+--- a/src/pilot.js
++++ b/src/pilot.js
+@@ -101,16 +101,10 @@
+ export async function pilotRequest(action, value, fetcher = fetch) {
+   const request =
+     action === 'redeem' ? redeem(value)
+-    : action === 'models' ? { ...usage(value), path: '/models' }
+     : action === 'usage' ? usage(value)
+     : action === 'feedback' ? feedback(value)
+     : (() => { throw fail('Unknown pilot action.'); })();
+   const response = await send(fetcher, request.path, request.options);
+-  if (action === 'models') {
+-    const result=await readJson(response);
+-    if(!Array.isArray(result?.data))throw fail('Pilot returned an invalid model list.');
+-    return result.data.map(row=>row?.id).filter(id=>typeof id==='string');
+-  }
+   if (action === 'feedback') return { ok: true };
+   return action === 'redeem' ? checkRedeem(await readJson(response)) : checkUsage(await readJson(response));
+ }

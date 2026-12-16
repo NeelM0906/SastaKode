@@ -1,0 +1,82 @@
+[
+  {
+    "agent": "opencode",
+    "tools": [
+      "bash",
+      "edit",
+      "glob",
+      "grep",
+      "read",
+      "todowrite",
+      "write"
+    ],
+    "requestFields": [
+      "model",
+      "max_tokens",
+      "messages",
+      "usage",
+      "tools",
+      "tool_choice",
+      "stream"
+    ],
+    "max": 32000,
+    "sdk": "opencode/1.19.6 ai-sdk/provider-utils/4.0.23 runtime/bun/1.4.4",
+    "toolResultReceived": true,
+    "assistantKeys": [
+      "role",
+      "content",
+      "tool_calls",
+      "reasoning",
+      "reasoning_details"
+    ],
+    "returnedState": [
+      "reasoning",
+      "reasoning_details"
+    ],
+    "calls": 2,
+    "exit": 0,
+    "operations": [
+      "read"
+    ],
+    "errors": 0
+  },
+  {
+    "agent": "sastakode",
+    "tools": [
+      "list",
+      "read",
+      "search",
+      "edit",
+      "create",
+      "batch_edit"
+    ],
+    "requestFields": [
+      "model",
+      "messages",
+      "tools",
+      "max_tokens",
+      "stream",
+      "stream_options"
+    ],
+    "max": 32000,
+    "sdk": "node",
+    "toolResultReceived": true,
+    "assistantKeys": [
+      "role",
+      "content",
+      "reasoning_content",
+      "reasoning_details",
+      "tool_calls"
+    ],
+    "returnedState": [
+      "reasoning_content",
+      "reasoning_details"
+    ],
+    "calls": 2,
+    "exit": 0,
+    "operations": [
+      "read"
+    ],
+    "errors": 0
+  }
+]

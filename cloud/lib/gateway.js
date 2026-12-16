@@ -1,3 +1,4 @@
+import {validateFree,admit,closeFree,availability} from './pool.js';
 import { router, vercel, models, vercelModels, events } from './provider.js';
 import { begin,finish,log } from './policy.js';
 import { problem } from './store.js';
@@ -46,19 +47,30 @@ export async function reconcile(store,providers,fetcher=fetch){
  }
  return {resolved};
 }
-export async function completion(store,key,input,res,providers,preferred,fetcher=fetch){
- const {alias,body}=envelope(input);
+export async function completion(store,key,input,res,providers,preferred,fetcher=fetch,freeSecret){
+ const free=typeof input.model==='string'&&input.model.endsWith(':free');
+ const {alias,body}=free?validateFree(input):envelope(input);
  const provider=preferred|| (providers.OpenRouter?'OpenRouter':'Vercel');
- const route=Object.hasOwn(providers,provider)&&providers[provider];
- if(!route)throw problem(503,'No gateway configured.');
- body.model=route.models[alias];
- if(provider==='OpenRouter')body.provider={max_price:{prompt:0.6,completion:3,request:0}};
- const hold=estimate(body);
- const ticket=await store.change(s=>begin(s,key,alias,provider,hold,Date.now()));
+ const route=free?(freeSecret&&{base:router,key:freeSecret}):Object.hasOwn(providers,provider)&&providers[provider];
+ if(!route)throw problem(503,'This route is unavailable.');
+ let admission,ticket;
+ if(free){
+   if(!(await store.read()).freeEnabled)throw problem(403,'The shared pool is disabled.');
+   const q=await availability(freeSecret,fetcher);
+   if(!q||q.limit<1000||!q.remaining)throw problem(429,'Shared quota unavailable. Try your own free account.');
+   admission=await admit(store,key,body,res);
+ }else{
+   body.model=route.models[alias];
+   if(provider==='OpenRouter')body.provider={max_price:{prompt:0.6,completion:3,request:0}};
+   const hold=estimate(body);
+   ticket=await store.change(s=>begin(s,key,alias,provider,hold,Date.now()));
+ }
+ // Indexes come from the stream. Keep sparse indexes out of array allocation.
+ const ids=new Map();
  let generation,priced,usage,cost,finished=false,completed=false;
  const send=data=>{if(!res.destroyed&&!res.writableEnded)res.write('data: '+JSON.stringify(data)+'\n\n')};
  try {
-  const upstream=await fetcher(route.base+'/chat/completions',{method:'POST',headers:auth(route.key),body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(175000)});
+  const upstream=await fetcher(route.base+'/chat/completions',{method:'POST',headers:auth(route.key),body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(free?125000:175000)});
   if(!upstream.ok){
    if([400,401,402,403,404,413,422,429].includes(upstream.status)){
     priced={cost:0,prompt_tokens:0,completion_tokens:0};
@@ -74,12 +86,21 @@ export async function completion(store,key,input,res,providers,preferred,fetcher
    usage=event.usage??usage;
    cost=event.providerMetadata?.gateway?.cost??event.provider_metadata?.gateway?.cost??cost;
    if(event.choices?.[0]?.finish_reason)finished=true;
+   if(free)for(const call of event.choices?.[0]?.delta?.tool_calls||[]){
+    if(typeof call.id==='string'&&call.id&&Number.isSafeInteger(call.index)&&call.index>=0)
+      ids.set(call.index,call.id);
+   }
    if(event.choices?.length)send({choices:event.choices});
   }
   completed=finished;
  }finally{
-   priced??=receipt(usage,cost)??await lookup(route,generation,fetcher);
+   priced??=receipt(usage,cost)??(free?null:await lookup(route,generation,fetcher));
    await store.change(s=>{
+    if(free){
+      const ordered=Array.from({length:ids.size},(_,index)=>ids.get(index));
+      return closeFree(s,admission,alias,priced,completed&&priced?.cost===0,
+        ordered.every(Boolean)?ordered:[],Date.now());
+    }
     if(priced)finish(s,ticket,priced,completed,Date.now());
     else{
       const r=s.pending.find(r=>r.ticket===ticket);
@@ -87,7 +108,7 @@ export async function completion(store,key,input,res,providers,preferred,fetcher
     }
    });
  }
- if(!priced||!completed)throw problem(502,priced?'Incomplete generation.':'Receipt pending. Spending paused for your account.');
- send({choices:[],usage:priced});
+ if(free&&priced?.cost!==0)throw problem(502,'Free model pricing could not be verified.');
+ if(!priced||!completed)throw problem(502,priced?'Incomplete generation.':'Request pending. Please try again later.');
  if(!res.destroyed)res.end('data: [DONE]\n\n');
 }

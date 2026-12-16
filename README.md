@@ -1,6 +1,6 @@
 # Sastakode
 
-A macOS coding workspace, a companion CLI, and an optional local inference gateway. Version 0.3.0 adds a [private pilot](PILOT.md) with a hosted model gateway, invitation access and per-person allowances.
+A macOS coding workspace, a companion CLI, and an optional local inference gateway. Version 0.4.1 adds shared and personal free inference to the [private pilot](PILOT.md). The pilot is experimental. Read the [model screening and coding results](benchmarks/free/RESULTS.md) before inviting anyone.
 
 ## Desktop quick start
 
@@ -16,20 +16,25 @@ Open **Sastakode** in Applications. The signed Apple silicon release includes it
 | Open folder / new session | ⌘O / ⌘N |
 | Search session titles or folders | ⌘K |
 | Toggle sidebar / commands | ⌘B / Control + backtick |
-| Provider, appearance and session limit | ⌘, |
+| Providers, permissions and appearance | ⌘, |
 | Send / insert line break | Return / Shift + Return |
 | Stop active task | Esc |
 
 Sessions, tool results, prior file content for change previews and model context persist locally in `~/Library/Application Support/Sastakode/sessions.sqlite`. File contents may be sensitive. Removing a project removes local chat history and leaves project files alone. Drafts are held in memory during the current launch. Changing models or endpoints clears model context while keeping the visible transcript. One task runs per project at a time. Sessions can run concurrently across projects.
+
+### Free models
+
+- **Shared Free** uses the ten-seat pilot. In Settings select **Sastakode Pilot**, paste an invitation and save. Select the model labeled **Free**. Multiple calls may be needed for one coding task. An exhausted allowance stops the run. You can choose another account explicitly.
+- **Personal Free** connects directly to OpenRouter. Choose **Sign in with OpenRouter**, approve in the browser and save your choice. Each user has a separate Keychain entry and uses their own account quota. **Disconnect** removes the local copy. Revoke the grant in [OpenRouter](https://openrouter.ai/settings/keys) to invalidate it.
+- Both routes restrict inference to the same allowlist and request zero pricing, with provider fallback disabled. OpenRouter keys can themselves authorize spending. Review the limit during sign-in. The ordinary OpenRouter and Vercel rows remain separate and can incur charges.
 
 ### Composer controls
 
 - **Model** switches providers and searches by model name or ID. Arrow keys and Return select a result. The four presets appear first on OpenRouter and Vercel. The picker uses a bundled snapshot of public tool-capable models. Run `node scripts/catalog.mjs` before building to refresh it. Account access and availability may vary.
 - **Thinking effort** starts on Auto to use the provider default. Choices follow the selected provider and model. Custom endpoints must support the requested `reasoning_effort` value.
 - **Permissions** defaults to Ask first for edits and commands. Read only blocks both. Auto edits asks only for commands. Full access requires confirmation in an open session and lets the agent run commands as your Mac user outside the project. Leaving the session revokes further automatic command approvals. Plan always stays read only. The command panel for commands you type yourself works independently.
-- **Context** shows the latest reported prompt and reply tokens against the selected model window, including cached tokens once. Click the ring for details and the separate history limit. Missing counts or limits are marked unknown.
 
-The gauge shows provider-reported input, cached input, output and cost. Leave the session limit empty on providers without cost reporting. A nonzero budget stops further requests if a receipt omits cost. A request already in flight may exceed the limit. The optional subscription meter below only applies when routing through that gateway.
+The pilot displays account status and optional feedback. Participant sessions do not show cost or token counts. The gateway enforces limits internally. Existing session limits for direct providers still apply.
 
 ## Build and test the desktop app
 
@@ -42,7 +47,7 @@ npm test
 open .build/Sastakode.app
 ```
 
-The build uses local ad-hoc signing. These GUI tests use an isolated profile, in-memory fake credentials and no paid requests. The last one starts a loopback provider simulator and checks the normal chat path, streaming, file edits, approvals, command output, dollar accounting and diff.
+The build uses local ad-hoc signing. These GUI tests use an isolated profile, in-memory fake credentials and no paid requests. The last one starts a loopback provider simulator and checks the normal chat path, streaming, file edits, approvals, command output, usage privacy and diff.
 
 ```sh
 ./build.sh --smoke
@@ -55,7 +60,7 @@ node native/provider-smoke.mjs
 
 Choose **Settings → Providers → Vercel AI Gateway**, enter an [AI Gateway key](https://vercel.com/docs/ai-gateway/authentication-and-byok/api-keys), and save. Use **Test model** to prepare a fresh task. Sending it uses the configured account. All four presets are available. The two Qwen presets use the `alibaba/` namespace on Vercel. Search the composer picker for other models or use **Custom model ID** with an exact ID from the [Vercel catalog](https://ai-gateway.vercel.sh/v1/models).
 
-The terminal supports `sastakode --provider vercel models` and `sastakode --provider vercel -m qwen4`. Set `AI_GATEWAY_API_KEY` through your shell’s secret manager. This provider uses [Vercel’s coding agent endpoint](https://vercel.com/docs/ai-gateway/coding-agents) directly. The separate local subscription gateway still uses OpenRouter. If a response lacks cost data, Sastakode flags the call as unpriced and a session budget blocks the next call.
+The terminal supports `sastakode --provider vercel models` and `sastakode --provider vercel -m qwen4`. Set `AI_GATEWAY_API_KEY` through your shell’s secret manager. This provider uses [Vercel’s coding agent endpoint](https://vercel.com/docs/ai-gateway/coding-agents) directly. The separate local subscription gateway still uses OpenRouter.
 
 ## Terminal quick start
 
@@ -73,8 +78,8 @@ The offline demo creates a temporary project, repairs a broken addition function
 Set `OPENROUTER_API_KEY` in your shell through your normal secret manager. From a trusted project, try the read-only mode first. Requests to a paid model incur charges.
 
 ```sh
-sastakode --plan --budget 0.25 "Where are the main entry points? Cite file paths."
-sastakode --model qwen4 --budget 1
+sastakode --plan "Where are the main entry points? Cite file paths."
+sastakode --model qwen4
 ```
 
 The second command starts an interactive session. Ask for a change. Review the unified diff and type `y` to accept it. Every command also needs approval. Without an interactive terminal, real sessions are read-only. Answers go to stdout and activity goes to stderr.
@@ -83,8 +88,7 @@ The second command starts an interactive session. Ask for a change. Review the u
 | --- | --- |
 | `/plan` or `/build` | Switch between read-only and approval-based editing |
 | `/model flash`, `/model qwen4`, `/model qwen38`, `/model inkling` | Select a model and clear its context |
-| `/usage` | Show session tokens, cached input and reported provider spend |
-| `/clear` | Clear conversation history and retain spend |
+| `/clear` | Clear conversation history |
 | `/quit` | End the session |
 
 DeepSeek Flash 1214 is the default. Use `SASTAKODE_MODEL` or `--model` for another alias or an exact model ID. The CLI speaks streaming Chat Completions with function calls and requests usage in the final stream event. To use a compatible local server, change the example URL and ID to match the server.
@@ -93,7 +97,7 @@ DeepSeek Flash 1214 is the default. Use `SASTAKODE_MODEL` or `--model` for anoth
 SASTAKODE_BASE_URL=http://127.0.0.1:8080/v1 sastakode --model your-local-model
 ```
 
-Custom endpoints use `SASTAKODE_API_KEY` and require HTTPS away from loopback. The CLI only uses `OPENROUTER_API_KEY` at the default OpenRouter endpoint. The budget is a session stop checked between requests. An individual request can overshoot. With a budget set, missing cost data prevents further calls.
+Custom endpoints use `SASTAKODE_API_KEY` and require HTTPS away from loopback. The CLI only uses `OPENROUTER_API_KEY` at the default OpenRouter endpoint. Existing scripts using `--budget` with direct providers still stop between requests if a limit is reached or a receipt is missing. The gateways keep receipts private and enforce their own limits.
 
 ## Optional gateway
 
@@ -111,7 +115,7 @@ export SASTAKODE_BASE_URL=http://127.0.0.1:7341/v1
 sastakode --plan "Summarize the project structure"
 ```
 
-Bearer-authenticated routes are `GET /v1/models`, `GET /v1/usage` and `POST /v1/chat/completions`. Other clients can use this subset of Chat Completions with streaming or JSON. The gateway limits the model list and sorts upstream providers by price. It does not guarantee any particular supplier, latency or discount. The direct CLI bypasses gateway accounting.
+Bearer-authenticated routes are `GET /v1/models` and `POST /v1/chat/completions`. Only operators can inspect the ledger. Other clients can use this subset of Chat Completions with streaming or JSON. The gateway limits the model list and sorts upstream providers by price. It does not guarantee any particular supplier, latency or discount. The direct CLI bypasses gateway accounting.
 
 ### What gets metered
 
@@ -141,7 +145,7 @@ The gateway is a local prototype. Public deployment needs tenant isolation, hard
 
 The CLI uses an original small loop with [eventsource-parser](https://github.com/rexxars/eventsource-parser) for streaming and [jsdiff](https://github.com/kpdecker/jsdiff) for patch previews. Design references include [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), [Codex](https://github.com/openai/codex), [OpenCode](https://github.com/anomalyco/opencode), [Kimi Code](https://github.com/MoonshotAI/kimi-code) and [Claude Code](https://github.com/anthropics/claude-code). No third-party agent source was vendored.
 
-The agent streams text, keeps tool definitions stable during tool rounds, batches up to four adjacent reads, orders edits and commands, and drops complete old turns to bound context. Plan and Build start with up to 23 tool rounds and a final handoff. In Build, a new successful save or a distinct approved command with successful nonempty output in rounds 20–23 can extend this once to 39 tool rounds plus a handoff. An output-limit failure before visible text or tool execution can use one recovery request within the same limits when usage is known. The budget and permission checks still apply. Failed commands receive recovery guidance. The agent identifies common local tooling from fixed project markers and executable names without running project scripts. History retains at most 12 completed turns and uses a model-specific budget of up to 1,100,000 serialized characters. An unknown model defaults to 360,000 characters. Character counts approximate token usage, so the provider may reject a request before this limit. The four presets include tool guidance for the model family. Reads default to 100 lines and accept an inclusive end line up to 250 lines per call. Literal search prioritizes implementation folders, accepts a filename suffix and optionally includes up to five adjacent lines per match. Long, recognizable test results are shortened for the model with omission markers. Test guidance is heuristic. Repeated reads run again, and the model gets a short reference if the same result is still in the current context. Shell commands time out after 60 seconds. The desktop app can resume completed turns. Interrupted work is marked for review. Multi-file edits are written individually and automatic rollback is unavailable.
+The agent streams text, keeps tool definitions stable during tool rounds, batches up to four adjacent reads, orders edits and commands, and drops complete old turns to bound context. Plan and Build continue until the model finishes, you cancel, or a real session, provider or budget limit applies. A single model response can request multiple tools. Embedders can set a positive integer `maxSteps` to reserve the last model call for a text response. Direct OpenRouter sessions allow a live stream to continue until completion or cancellation. Flash and Flint request up to 32,000 output tokens there, including Flint on Personal Free. Other models and hosted routes retain the 8,192-token default. See the [native comparison](benchmarks/native/RESULTS.md) for performance and pilot limitations. An output-limit failure before visible text or tool execution can use one recovery request within the same limits when usage is known. The budget and permission checks still apply. Failed commands receive recovery guidance. The agent identifies common local tooling from fixed project markers and executable names without running project scripts. History retains at most 12 completed turns and uses a model-specific budget of up to 1,100,000 serialized characters. An unknown model defaults to 360,000 characters. Character counts approximate token usage, so the provider may reject a request before this limit. The four presets include tool guidance for the model family. Reads default to 100 lines and accept an inclusive end line up to 250 lines per call. Literal search prioritizes implementation folders, accepts a filename suffix and optionally includes up to five adjacent lines per match. Long, recognizable test results are shortened for the model with omission markers. Test guidance is heuristic. Repeated reads run again, and the model gets a short reference if the same result is still in the current context. Shell commands time out after 60 seconds. The desktop app can resume completed turns. Interrupted work is marked for review. Multi-file edits are written individually and automatic rollback is unavailable.
 
 Run `npm test` for the offline suite. It starts temporary loopback servers for a simulated provider, exercises streamed tool calls and verifies accounting. Run `node --test test/local.test.js` for the subset that requires no listener. Real provider quality, throughput, cache hit rate and billing still require live checks.
 

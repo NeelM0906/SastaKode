@@ -1,11 +1,11 @@
 'use strict';
 let catalog = {},
-  bounds = { chars: 360000, turns: 12 },
   route = endpoint,
   effort = 'auto',
   permission = 'ask';
 const providers = {
   pilot: ['Sastakode Pilot', pilot],
+  personal: ['Personal Free', personal],
   router: ['OpenRouter', endpoint],
   vercel: ['Vercel AI Gateway', vercel],
   deep: ['DeepSeek API', deepseek],
@@ -45,7 +45,14 @@ function options(items, v) {
     )
     .join('');
 }
+let freePending=false;
+function freeButton(){
+  if(freePending)return '<button data-act="cancelFree">Waiting for browser · Cancel</button>';
+  if(saved(personal))return '<span>Linked in Keychain</span><button data-act="unlinkFree">Disconnect</button>';
+  return '<button data-act="linkFree">Sign in with OpenRouter ↗</button>';
+}
 function providerLine(id) {
+  if(id==='personal')return '<div class="providerline" data-host="personal"><label><input type="radio" name="provider" value="personal" '+(settings.base===personal?'checked':'')+'>Personal Free</label><div id="personalAccount">'+freeButton()+'</div></div>';
   const [label, base] = providers[id],
     other = id === 'other',
     stored = saved(other ? settings.customBase : base);
@@ -83,7 +90,7 @@ function showSettings() {
     'Settings',
     '<div id="accounts"><div class="prefhead"><strong>Providers</strong><small>Choose the default with the radio button</small></div>' +
       Object.keys(providers).map(providerLine).join('') +
-      '<small>Keys stay in macOS Keychain. Leave saved fields blank to keep them.</small></div>' +
+      '<small>Shared Free uses the pilot invite. Personal Free uses your own OpenRouter quota. Neither falls back to paid models. Keys stay in Keychain.</small></div>' +
       '<div class="form"><div class="pair"><label>Default model<select id="defaultModel"></select></label>' +
       '<label>Agent permissions<select id="defaultPermission">' +
       options({ ask: 'Ask first', read: 'Read only', edits: 'Auto edits' }, settings.permission) +
@@ -91,13 +98,9 @@ function showSettings() {
       '<label id="customName">Model ID<input id="custom" spellcheck="false" value="' +
       esc(Object.hasOwn(models, settings.model) ? '' : settings.model) +
       '" placeholder="Provider model ID"></label>' +
-      '<div class="pair"><label>Session limit (USD)<input type="number" id="budget" min="0" step="0.01" placeholder="No limit" value="' +
-      (settings.budget || '') +
-      '"></label>' +
       '<label>Appearance<select id="theme">' +
       options({ system: 'System', light: 'Light', dark: 'Dark' }, theme) +
-      '</select></label></div>' +
-      '<small>Budgets use reported cost between calls. A single request can exceed the limit.</small>' +
+      '</select></label>' +
       '<p class="warning">The selected provider receives project instructions, prompts, file reads and tool results. Switching providers or models starts fresh model context.</p></div>' +
       '<p id="formError"></p><div class="dialogfoot">' +
       row('shortcuts', 'keyboard', 'Shortcuts') +
@@ -111,6 +114,12 @@ function showSettings() {
 function defaultChoices(current) {
   const host = $('input[name=provider]:checked').value;
   const presets = host === 'deep' ? { flash: models.flash } : models;
+  if(host==='personal'||host==='pilot'){
+    const choices=(catalog[providerBase(host)]||[]).map(m=>[m.alias||m.id,m.alias?models[m.alias]:m.name]);
+    $('#defaultModel').innerHTML=options(Object.fromEntries(choices),current);
+    $('#customName').hidden=true;
+    return;
+  }
   const entries = (catalog[providerBase(host)] || [])
     .filter((m) => !m.alias)
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -138,13 +147,15 @@ function saveSettings() {
   const choice = $('#defaultModel').value,
     model = choice === 'custom' ? $('#custom').value.trim() : choice;
   const err = (message) => ($('#formError').textContent = message);
-  if (!base || $('#budget').validity.badInput || Number($('#budget').value) < 0)
-    return err('Check the endpoint URL and session limit.');
+  if (!base) return err('Check the endpoint URL.');
   if (base === vercel && choice === 'custom' && !/^[^/\s]+\/[^/\s]+/.test(model))
     return err('Enter a Vercel AI Gateway ID in provider/model format.');
   if (!model) return err('Enter the model ID.');
   const keyChanges = [];
+  if(freePending)return err('Finish or cancel OpenRouter sign-in first.');
+  if(base===personal&&!saved(personal))return err('Sign in with OpenRouter first.');
   for (const id of Object.keys(providers)) {
+    if(id==='personal')continue;
     const input = $('#key-' + id);
     if (!input.disabled && !input.value.trim()) continue;
     const target = providerBase(id);
@@ -160,7 +171,6 @@ function saveSettings() {
     keyChanges,
     permission: $('#defaultPermission').value,
     theme: $('#theme').value,
-    budget: Number($('#budget').value),
   });
 }
 function infoFor(base, key) {
@@ -191,7 +201,7 @@ function chooseModel(anchor) {
           row(
             'browse',
             null,
-            { pilot: 'Pilot', router: 'OpenRouter', vercel: 'Vercel', deep: 'DeepSeek', other: 'Custom' }[k],
+            { pilot: 'Pilot', personal: 'Free', router: 'OpenRouter', vercel: 'Vercel', deep: 'DeepSeek', other: 'Custom' }[k],
             k,
           ),
         )
@@ -220,9 +230,9 @@ function modelResults() {
     settings.base === browsing ? settings.model : null,
     route === browsing ? model : null,
   ]) {
-    if (id && !entries.some((m) => m.id === id || m.alias === id)) entries.unshift({ id, name: id });
+    if (browsing!==pilot && browsing!==personal && id && !entries.some((m) => m.id === id || m.alias === id)) entries.unshift({ id, name: id });
   }
-  const rank = (m) => (m.alias ? Object.keys(models).indexOf(m.alias) : 10);
+  const rank = (m) => (browsing===pilot&&m.id.endsWith(':free')?-1:m.alias ? Object.keys(models).indexOf(m.alias) : 10);
   entries = entries
     .filter((m) =>
       query
@@ -239,7 +249,7 @@ function modelResults() {
     );
   const list = $('#modelList');
   list.innerHTML =
-    (!available(browsing) ? (browsing === pilot ? '<small class="hint">Activate your invitation in Settings.</small>' : '<small class="hint">Add a key in Settings before sending.</small>') : '') +
+    (browsing===personal ? '<small class="hint">'+(saved(personal)?'Personal OpenRouter quota · Free only':'Sign in with OpenRouter in Settings.')+'</small>' : browsing===pilot&&saved(pilot)?'<small class="hint">Free models use the shared pool. Only enabled models are shown.</small>' : !available(browsing) ? (browsing === pilot ? '<small class="hint">Activate your invitation in Settings.</small>' : '<small class="hint">Add a key in Settings before sending.</small>') : '') +
     (entries
       .map((m) => {
         const selected = browsing === route && (model === m.id || model === m.alias);
@@ -299,33 +309,11 @@ function setPermission(value) {
   controls();
   promptEl.focus();
 }
-function contextDetails() {
-  const usage = session?.usage,
-    ctx = usage?.context;
-  const limit = infoFor(route, model)?.limit;
-  const changed = session && (session.base !== route || session.model !== model);
-  const tokens = changed || !usage?.calls ? 0 : ctx?.tokens;
-  const fraction = limit && tokens != null ? Math.min(1, tokens / limit) : null;
-  const label =
-    tokens == null
-      ? 'No token count reported'
-      : tokens.toLocaleString() + ' tokens' + (limit ? ' of ' + limit.toLocaleString() : '');
-  return {
-    label,
-    used: tokens,
-    limit,
-    fraction,
-    chars: changed ? 0 : ctx?.chars,
-    turns: changed ? 0 : ctx?.turns,
-    changed,
-  };
-}
 function drawChoices() {
   // A restored session can arrive before the model metadata on startup.
   if (catalog[endpoint] && effort !== 'auto' && !availableEfforts().includes(effort)) effort = 'auto';
   const think = $('#effort'),
-    access = $('#permissions'),
-    ring = $('#context');
+    access = $('#permissions');
   think.disabled = !!session?.busy || !availableEfforts().length;
   think.title = availableEfforts().length
     ? 'Thinking effort · ' + levels[effort]
@@ -339,42 +327,4 @@ function drawChoices() {
   access.classList.toggle('negative', permission === 'full' && mode !== 'plan');
   access.title = 'Permissions · ' + label;
   access.setAttribute('aria-label', access.title);
-  const { label: desc, fraction } = contextDetails();
-  ring.title = 'Context · ' + desc;
-  ring.setAttribute('aria-label', ring.title);
-  const fill = fraction === null ? 0 : fraction ? Math.max(3, fraction * 100) : 0;
-  ring.innerHTML =
-    '<svg width="17" height="17" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" stroke="currentColor" opacity=".27" stroke-width="2.6" fill="none"/><circle cx="10" cy="10" r="7.5" pathLength="100" stroke-dasharray="' +
-    fill +
-    ' 100" stroke="currentColor" stroke-width="2.6" fill="none" transform="rotate(-90 10 10)"/></svg>';
-  ring.classList.toggle('negative', fraction >= 0.85);
-}
-function showContext(anchor) {
-  const { label, limit, fraction, chars, turns, changed } = contextDetails();
-  const percent =
-    fraction == null ? '' : fraction > 0 && fraction < 0.01 ? '<1%' : Math.round(fraction * 100) + '%';
-  popup(
-    'context',
-    anchor,
-    '<div class="ctx"><strong>Session context</strong><b>' +
-      esc(percent) +
-      '</b><p>' +
-      esc(label) +
-      '</p><small>' +
-      (changed
-        ? 'New context on your next message.'
-        : !session?.usage?.calls
-          ? 'Your first request starts a new context.'
-          : 'Latest request and reply. Cached tokens count once.') +
-      (!limit ? ' Model window unknown.' : '') +
-      '</small><hr><strong>Agent history</strong><p>' +
-      (chars || 0).toLocaleString() +
-      ' / ' +
-      (session?.usage?.context?.charLimit ?? bounds.chars).toLocaleString() +
-      ' characters</p><small>' +
-      (turns ? Math.max(0, turns - 1) + ' prior turns used. ' : '') +
-      'Keeps up to ' +
-      bounds.turns +
-      ' prior turns. Long history is shortened to fit.</small></div>',
-  );
 }

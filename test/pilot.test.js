@@ -54,7 +54,9 @@ test('usage sends bearer token and accepts the exact shape', async () => {
     seen = { url, options };
     return reply(data)();
   });
-  assert.deepEqual(result, data);
+  const status = { id: data.id, end: data.end, paused: data.paused };
+  assert.deepEqual(result, status);
+  assert.deepEqual(await pilotRequest('usage', token, reply(status)), status);
   assert.equal(seen.url, `${pilot}/usage`);
   assert.equal(seen.options.method, 'GET');
   assert.equal(seen.options.redirect, 'error');

@@ -90,13 +90,13 @@ test('CLI → gateway → streaming provider → tool → final answer and recei
     },
   );
   assert.match(stdout, /Verified ✓/);
-  assert.match(stderr, /2 calls · 240 in \(200 cached\)/);
+  assert.doesNotMatch(stderr, /cached|tokens|\$[0-9]|\d+ calls|unpriced/i);
   assert.equal(ledger.usage(id).provider_usd, 0.002);
   assert.equal((await post()).status, 429);
   assert.equal(requests, 2);
 });
 test('gateway authenticates, restricts models and parameters and accounts for JSON responses', async (t) => {
-  const { post, base, headers } = await setup(t, (body, res) => {
+  const { post, base, headers, ledger, id } = await setup(t, (body, res) => {
     assert.equal(body.model, models.inkling);
     assert.deepEqual(body.reasoning, { effort: 'high' });
     assert.equal(body.plugins, undefined);
@@ -115,18 +115,16 @@ test('gateway authenticates, restricts models and parameters and accounts for JS
   assert.equal((await post({ model: 'inkling', reasoning_effort: 'bogus' })).status, 400);
   assert.equal((await post({ model: 'arbitrary' })).status, 400);
   assert.equal((await post({ max_tokens: 20000 })).status, 400);
-  assert.equal(
-    (
-      await post({
-        model: 'inkling',
-        reasoning_effort: 'high',
-        plugins: [{ id: 'web' }],
-        provider: { sort: 'throughput' },
-      })
-    ).status,
-    200,
-  );
-  const usage = await (await fetch(base + '/usage', { headers })).json();
+  const response = await post({
+    model: 'inkling',
+    reasoning_effort: 'high',
+    plugins: [{ id: 'web' }],
+    provider: { sort: 'throughput' },
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] });
+  assert.equal((await fetch(base + '/usage', { headers })).status, 404);
+  const usage = ledger.usage(id);
   assert.equal(usage.models.inkling.provider_usd, 0.001);
   assert.equal(usage.pending, null);
 });
@@ -172,4 +170,20 @@ test('CLI runs all four model aliases against a local provider', async (t) => {
     assert.equal(stdout.trim(), 'OK');
   }
   assert.deepEqual(received, Object.values(models));
+});
+
+test('streaming participants receive the answer while receipts stay in the ledger', async (t) => {
+  const { post, ledger, id } = await setup(t, (_, res) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    const chunk = {
+      choices: [{ delta: { content: 'ok' }, finish_reason: 'stop' }],
+      usage: receipt,
+      providerMetadata: { gateway: { cost: receipt.cost } },
+    };
+    res.end('data: ' + JSON.stringify(chunk) + '\n\ndata: [DONE]\n\n');
+  });
+  const body = await (await post({ stream: true })).text();
+  assert.match(body, /"content":"ok"/);
+  assert.doesNotMatch(body, /usage|cost|tokens|providerMetadata/);
+  assert.equal(ledger.usage(id).provider_usd, receipt.cost);
 });

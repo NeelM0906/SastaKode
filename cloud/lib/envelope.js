@@ -99,14 +99,14 @@ function tools(value) {
   });
 }
 
-export function envelope(input) {
+export function envelope(input, allowed = models) {
   if (!plain(input)) fail();
   if (typeof input.model !== 'string') fail();
-  const alias = Object.keys(models).find(
+  const alias = Object.keys(allowed).find(
     (key) =>
       input.model === key ||
-      input.model === models[key] ||
-      input.model === vercelModels[key],
+      input.model === allowed[key] ||
+      (allowed === models && input.model === vercelModels[key]),
   );
   if (!alias) fail();
   if (input.stream !== undefined && input.stream !== true) fail();
@@ -127,7 +127,7 @@ export function envelope(input) {
   }
   if (effort !== undefined && !efforts.has(effort)) fail();
   const body = {
-    model: models[alias],
+    model: allowed[alias],
     messages: list,
     max_tokens: max,
     stream: true,

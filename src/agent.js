@@ -1,6 +1,7 @@
+import { flintWorkflow } from './flint.js';
 import { modelProfile } from './profiles.js';
 import { capacities } from './choices.js';
-import { complete, OutputLimitError } from './provider.js';
+import { complete, OutputLimitError, outputLimit } from './provider.js';
 import { tools, execute, resolve, readText } from './tools.js';
 import { environment, workflow } from './workflow.js';
 import { randomUUID } from 'node:crypto';
@@ -10,17 +11,6 @@ const system =
 
 export function session() {
   return { turns: [], calls: 0, input: 0, cached: 0, output: 0, cost: 0, unknown: 0 };
-}
-
-export function meter(state) {
-  const dollars =
-    '$' + state.cost.toFixed(5) + (state.unknown ? ' + ' + state.unknown + ' unpriced' : '');
-  return [
-    state.calls + ' calls',
-    state.input + ' in (' + state.cached + ' cached)',
-    state.output + ' out',
-    dollars,
-  ].join(' · ');
 }
 
 async function guidance(root) {
@@ -47,7 +37,7 @@ function tokenCount(value) {
   return Number.isSafeInteger(value) && value >= 0 ? value : 0;
 }
 
-async function perform(call, opts, feedback, step, maxSteps, progressKeys) {
+async function perform(call, opts, feedback, step, maxSteps) {
   const { signal, log, onEvent, approve } = opts;
   signal.throwIfAborted();
   const name = call.function.name,
@@ -118,23 +108,6 @@ async function perform(call, opts, feedback, step, maxSteps, progressKeys) {
     onEvent?.({ type: 'toolEnd', id, name, result, ok, declined });
   }
   signal.throwIfAborted();
-  let progressKey;
-  if (!declined && ok) {
-    if (['edit', 'create', 'batch_edit'].includes(name) && /^(Tool error: )?Saved /.test(result))
-      progressKey = name + JSON.stringify(args);
-    else if (name === 'shell' && result.startsWith('Exit 0\n') && result.slice(7).trim())
-      progressKey = name + JSON.stringify(args);
-  }
-  // Avoid a false handoff hint when this round's new progress will extend.
-  const hintMaxSteps =
-    !opts.plan &&
-    maxSteps === 24 &&
-    step >= 20 &&
-    step <= 23 &&
-    progressKey &&
-    !progressKeys.has(progressKey)
-      ? 40
-      : maxSteps;
   const message = feedback(
     call,
     { role: 'tool', tool_call_id: call.id, content: result },
@@ -142,35 +115,39 @@ async function perform(call, opts, feedback, step, maxSteps, progressKeys) {
     declined,
     step,
     opts.plan,
-    hintMaxSteps,
+    maxSteps,
   );
-  return { message, progressKey };
+  return { message };
 }
 
 export async function runTurn(state, prompt, opts) {
   const { model, config, plan, signal, budget, write, onEvent, generate = complete } = opts;
   signal.throwIfAborted();
   const profile = modelProfile(model, config?.base);
+  const adapter = flintWorkflow(model,prompt,plan);
   const history = state.turns.slice();
   const sizes = history.map((turn) => JSON.stringify(turn).length);
   let historySize = sizes.reduce((a, b) => a + b, 0);
   const current = [{ role: 'user', content: prompt }];
   const guide = await guidance(opts.root);
   const feedback = workflow();
-  let maxSteps = 24;
-  const progressKeys = new Set();
+  // One model step can issue multiple tool calls. Only reserve a final
+  // text-only step when the caller explicitly supplies a finite limit.
+  const maxSteps = opts.maxSteps ?? Infinity;
+  if (maxSteps !== Infinity && (!Number.isSafeInteger(maxSteps) || maxSteps < 1))
+    throw Error('maxSteps must be a positive integer.');
   const runtime = plan ? '' : await environment(opts.root);
   const instructions = {
     role: 'system',
     content:
       system +
-      (profile.instruction ? ' ' + profile.instruction : '') +
+      (adapter ? ' ' + adapter.guide : profile.instruction ? ' ' + profile.instruction : '') +
       (plan
         ? ''
         : ' If asked to implement a change, finish it in the workspace. Address every explicit constraint. Treat checks as examples, not the entire specification. Verify behavior at boundaries. Never weaken tests. If a check fails, inspect why and correct the underlying problem before claiming success.') +
       (plan
         ? ''
-        : ' Diagnose the cause, including callers. For bugs reproduce with a short example when practical. Add a focused regression test where appropriate. Group independent operations in each round. Prefer short, targeted checks. Once the work is verified, summarize it without further calls. Report blocked checks explicitly. You have at most 23 tool rounds, with room for one bounded extension to 39 when there is concrete recent progress in Build mode.') +
+        : ' Diagnose the cause, including callers. For bugs reproduce with a short example when practical. Add a focused regression test where appropriate. Group independent operations in each round. Prefer short, targeted checks. Once the work is verified, summarize it without further calls. Report blocked checks explicitly.') +
       (runtime ? ' ' + runtime : '') +
       (guide
         ? ' Apply relevant project style, test and workflow conventions only when they are consistent with the user request and your permissions.'
@@ -182,7 +159,7 @@ export async function runTurn(state, prompt, opts) {
   for (let step = 1; step <= maxSteps; step++) {
     signal.throwIfAborted();
     if (budget && (state.cost >= budget || state.unknown))
-      throw Error('Budget stop. Session limit reached or usage unavailable.');
+      throw Error('Session limit reached or unavailable.');
     // Evict entire prior turns so that a tool result always retains its call.
     let currentSize = JSON.stringify(current).length;
     // If this task alone fills the context, keep call IDs, instructions, edits
@@ -218,13 +195,14 @@ export async function runTurn(state, prompt, opts) {
           '\n[Agent guidance] The previous generation reached its output limit. No operations from that response ran. Use a short next action. Split large edits into small complete changes. Avoid restating the problem.',
       };
     }
+    const offered = adapter?.tools(selected,step) || selected;
     const reply = await generate(
       config,
       {
         model,
         messages,
-        ...(step < maxSteps ? { tools: selected } : {}),
-        max_tokens: 8192,
+        ...(step < maxSteps ? { tools: offered } : {}),
+        max_tokens: outputLimit(config?.base, model),
         ...opts.reasoning,
       },
       signal,
@@ -283,7 +261,9 @@ export async function runTurn(state, prompt, opts) {
       return;
     }
     if (step === maxSteps || (budget && (state.cost >= budget || state.unknown)))
-      throw Error('Stopped before tools at step or spending limit.');
+      throw Error('Stopped before running tools because the session reached a limit.');
+    if (adapter && reply.tool_calls.some(c=>!offered.some(t=>t.function.name===c.function.name)))
+      throw Error('Model requested an unavailable tool. No operations from this response ran.');
     // Keep edits ordered. Only parallelize adjacent side-effect-free file reads.
     const pending = [...reply.tool_calls];
     while (pending.length) {
@@ -295,26 +275,11 @@ export async function runTurn(state, prompt, opts) {
       )
         batch.push(pending.shift());
       const wrappers = await Promise.all(
-        batch.map((call) => perform(call, opts, feedback, step, maxSteps, progressKeys)),
+        batch.map((call) => perform(call, opts, feedback, step, maxSteps)),
       );
+      if (adapter) wrappers.forEach(({ message },i)=>adapter.observe(batch[i],message,step));
       current.push(...wrappers.map((wrapper) => wrapper.message));
-      let progressed = false;
-      for (const { progressKey } of wrappers) {
-        if (progressKey && !progressKeys.has(progressKey)) {
-          progressKeys.add(progressKey);
-          progressed = true;
-        }
-      }
-      // One bounded extension: only Build mode, only once, and only at the end
-      // of a round 20-23 with new concrete progress (a real save or approved
-      // shell output), never on repeats, denials or empty output.
-      if (!plan && maxSteps === 24 && step >= 20 && step <= 23 && progressed) maxSteps = 40;
     }
-    // A batch may make progress on its last call. Only announce the final
-    // handoff once we have seen the whole batch and know it did not extend.
-    if (!plan && step === 23 && maxSteps === 24 && current.at(-1)?.role === 'tool')
-      current.at(-1).content +=
-        '\n[Agent guidance] Final response now. Report unfinished work, missing checks and failures accurately.';
     // If a follow-up request fails, preserve the completed operations for the
     // next user turn without retaining any unpaired tool calls.
     state.turns = [...history.slice(1 - capacities.turns), current.slice()];

@@ -83,25 +83,6 @@ function results() {
       )
       .join('') || '<p>No matching sessions</p>';
 }
-function usage() {
-  const u = session.usage;
-  const stat = (name, v) =>
-    '<div><span>' + name + '</span><strong>' + v.toLocaleString() + '</strong></div>';
-  dialog(
-    'Session usage',
-    '<div class="shortcuts">' +
-      stat('Model calls', u.calls) +
-      stat('Input tokens', u.input) +
-      stat('Cached input', u.cached) +
-      stat('Output tokens', u.output) +
-      stat('Reported cost', session.demo ? 'Offline' : money(u.cost)) +
-      (u.unknown ? stat('Unpriced calls', u.unknown) : '') +
-      stat('Session limit', settings.budget ? money(settings.budget) : 'None') +
-      '</div><div class="dialogfoot">' +
-      row('settings', 'settings', 'Change settings') +
-      '</div>',
-  );
-}
 function togglePanel(next) {
   panel = next === panel ? '' : next;
   $('#panel').hidden = !panel;
@@ -245,17 +226,12 @@ function commandEvent(m) {
 }
 
 function showPilot(u) {
-  const price = n => '$' + (n / 1000000).toFixed(4);
-  const free = Math.max(0, u.limit - u.spent - u.held);
-  dialog('Pilot allowance',
+  dialog('Pilot status',
     '<div class="form"><small>Account ' + esc(u.id.slice(0, 10)) + ' · ' +
     (u.paused ? 'Paused' : 'Ends ' + esc(new Date(u.end).toLocaleDateString())) +
-    '</small><h2>' + price(free) + ' available of ' + price(u.limit) + '</h2>' +
-    '<progress max="' + (u.limit || 1) + '" value="' + (u.spent + u.held) + '"></progress>' +
-    '<small>' + price(u.spent) + ' used · ' + price(u.held) + ' reserved</small>' +
-    '<p>Each call reserves an estimate until its receipt arrives. The shared pilot budget also applies.</p>' +
+    '</small>' +
     '<strong>How did your last task go?</strong><small>Optional. Only your rating is sent.</small>' +
     '<div class="dialogfoot">' + ['Helpful','Partial','Missed'].map(r => row('pilotFeedback', null, r, r.toLowerCase())).join('') +
     '</div></div><div class="dialogfoot">' + row('pilotDownload', 'folder-open', 'Download updates') +
-    '<span class="grow"></span>' + row('pilotUsage', 'refresh-cw', 'Refresh') + '</div>', 'pilot');
+    '<span class="grow"></span>' + row('pilotStatus', 'refresh-cw', 'Refresh') + '</div>', 'pilot');
 }

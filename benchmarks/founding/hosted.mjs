@@ -4,8 +4,8 @@ import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {pilot,pilotRequest} from '../../src/pilot.js';
-import {models} from '../../src/provider.js';
-import {runTurn,session,meter} from '../../src/agent.js';
+import {models,complete} from '../../src/provider.js';
+import {runTurn,session} from '../../src/agent.js';
 const dir=join(homedir(),'Library/Application Support/Sastakode Pilot');
 const file=join(dir,'qa.json');
 const key=readFileSync(join(dir,'operator.key'),'utf8').trim();
@@ -16,6 +16,21 @@ async function call(op,body,token=key,bytes=false){
  return bytes?Buffer.from(await r.arrayBuffer()):r.json();
 }
 const admin=(op,body={})=>call('admin/'+op,body);
+// Only the operator can read the ledger. Preserve the QA session stop between calls.
+async function reviewCompletion(config,payload,signal,write,onUsage){
+ const before=await admin('status');
+ assert(before.testing&&!before.held);
+ let finished=false;
+ try{
+  return await complete(config,payload,signal,write,()=>{finished=true});
+ }finally{
+  if(finished){
+   const after=await admin('status');
+   assert(after.testing&&!after.held&&after.spent>=before.spent);
+   onUsage({cost:(after.spent-before.spent)/1e6});
+  }
+ }
+}
 const s=await admin('status');
 assert.equal(s.testing,true,'Requires QA ledger');
 const [action,...aliases]=process.argv.slice(2);
@@ -56,11 +71,11 @@ if(action==='open'){
    const state=session();let answer='';
    try{
     await runTurn(state,'Review src/'+({flash:'agent',qwen4:'tools',qwen38:'desktop',inkling:'provider'})[alias]+'.js for a real reliability improvement for the Sastakode Mac pilot. Inspect the file using a read tool and report one concrete finding with a suggested regression test in under 150 words. No edits.',{
-     root:resolve('.build/founding/sources/engine2'),config:{base:pilot,key:token},model:models[alias],signal:AbortSignal.timeout(200000),plan:true,budget:.20,approve:async()=>false,write:t=>answer+=t});
+     root:resolve('.build/founding/sources/engine2'),config:{base:pilot,key:token},model:models[alias],signal:AbortSignal.timeout(200000),plan:true,budget:.20,generate:reviewCompletion,approve:async()=>false,write:t=>answer+=t});
     assert(answer.length>0&&state.calls>0&&!state.unknown);
     writeFileSync('.build/founding/qa-'+alias+'.txt',answer);
-    console.log(alias,meter(state));
-   }catch(e){console.log(alias,e.message.replaceAll(token,'***').slice(0,160),meter(state));process.exitCode=1;break}
+    console.log(alias,state.calls,state.cost);
+   }catch(e){console.log(alias,e.message.replaceAll(token,'***').slice(0,160),state.calls,state.cost);process.exitCode=1;break}
   }
  }else if(action==='feedback')console.log(await pilotRequest('feedback',{token,rating:'partial'}));
 }

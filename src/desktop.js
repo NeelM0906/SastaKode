@@ -1,3 +1,5 @@
+import { authorize } from './oauth.js';
+import { personal, freeModels } from './free.js';
 import { pilot, pilotRequest } from './pilot.js';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -16,7 +18,6 @@ import {
   defaultPermissions,
   sessionPermissions,
   reasoning,
-  capacities,
 } from './choices.js';
 import { execute } from './tools.js';
 
@@ -49,10 +50,6 @@ function endpoint(base, key) {
     throw e;
   }
 }
-function usage(data) {
-  const { calls, input, output, cached, cost, unknown } = data.agent;
-  return { calls, input, output, cached, cost, unknown, context: data.agent.context ?? null };
-}
 function interrupt(data, text) {
   for (const item of data.items) {
     if (item.status === 'running') item.status = 'error';
@@ -61,7 +58,8 @@ function interrupt(data, text) {
 }
 
 export class Desktop {
-  constructor(file, emit, credential) {
+  constructor(file, emit, credential, authorizeFree = authorize) {
+    this.authorizeFree = authorizeFree;
     this.emit = emit;
     this.credential = credential;
     this.runs = new Map();
@@ -116,7 +114,8 @@ export class Desktop {
     }
   }
   settingsView() {
-    return { ...this.settings, hasKey: Boolean(this.key), saved: [...this.saved] };
+    const { budget, ...visible } = this.settings;
+    return { ...visible, hasKey: Boolean(this.key), saved: [...this.saved] };
   }
   state() {
     const projects = new Map();
@@ -150,7 +149,6 @@ export class Desktop {
       effort: data.effort ?? 'auto',
       permission: run?.permission ?? data.permission ?? this.settings.permission,
       items,
-      usage: usage(data),
       busy: !!run,
       approval: run?.approval ?? null,
     });
@@ -184,6 +182,18 @@ export class Desktop {
     return data;
   }
 
+  // Show only free models until an activated account advertises other options.
+  async pilotCatalog(token) {
+    const version=this.catalogVersion=(this.catalogVersion||0)+1;
+    let available=lists[personal];
+    if(token){
+      try {
+        const ids=await pilotRequest('models',token);
+        available=lists[pilot].filter(m=>ids.includes(m.id));
+      } catch { /* Offline. Keep the free-only default, never assume paid access. */ }
+    }
+    if(version===this.catalogVersion)this.emit({type:'catalog',lists:{...lists,[pilot]:available}});
+  }
   async configure(input) {
     const base = endpoint(input.base?.trim() || this.settings.base, 'placeholder').base;
     const budget = Number(input.budget ?? this.settings.budget);
@@ -211,6 +221,8 @@ export class Desktop {
       if (key !== undefined && (key.length > 8192 || /[^!-~]/.test(key)))
         throw Error('Check the API key format.');
     }
+    if (changes.get(personal)) throw Error('Use OpenRouter sign-in to link your free account.');
+    if (base === personal && !Object.values(freeModels).includes(model)) throw Error('Choose a curated free model.');
     if (changes.get(pilot)) {
       const invite = changes.get(pilot);
       if (!/^[a-f0-9]{64}$/.test(invite)) throw Error('Paste the 64-character invitation code.');
@@ -232,6 +244,7 @@ export class Desktop {
     this.meta('settings', this.settings);
     this.state();
     this.emit({ type: 'settingsSaved', settings: this.settingsView() });
+    if(changes.has(pilot)) await this.pilotCatalog(changes.get(pilot));
   }
   remove({ type, id, root }) {
     const forget = type === 'forget';
@@ -261,12 +274,37 @@ export class Desktop {
         if (!this.db.prepare('SELECT 1 FROM chats WHERE id=?').get(this.activeId)) this.activeId = null;
         return this.select(this.activeId);
       }
-      case 'pilotUsage':
+      case 'linkFree': {
+        if (this.linking) return;
+        const controller = new AbortController();
+        this.linking = controller;
+        this.emit({type:'freeLink',pending:true});
+        this.authorization=this.authorizeFree({signal:controller.signal}).then(async key=>{
+          if(controller.signal.aborted)return;
+          await this.credential(personal,'save',key);
+          this.saved.add(personal);
+          if(this.settings.base===personal)this.key=key;
+          this.emit({type:'freeLink',connected:true,settings:this.settingsView()});
+        }).catch(()=>this.emit({type:'freeLink',message:controller.signal.aborted?'Sign-in cancelled.':'Sign-in failed or expired. Check Keychain and try again.'}))
+          .finally(()=>{this.linking=null});
+        return;
+      }
+      case 'unlinkFree':
+        if(this.linking)throw Error('Cancel sign-in before disconnecting.');
+        await this.credential(personal,'delete');
+        if(this.settings.base===personal)this.key=undefined;
+        this.saved.delete(personal);
+        this.emit({type:'freeLink',settings:this.settingsView(),message:'Disconnected locally. Revoke the grant in OpenRouter to invalidate the key.'});
+        return;
+      case 'cancelFree':
+        this.linking?.abort();
+        return;
+      case 'pilotStatus':
       case 'pilotFeedback': {
         const token = this.settings.base === pilot ? this.key : await this.credential(pilot, 'get');
         if (!token) throw Error('Activate your invitation in Settings first.');
-        if (type === 'pilotUsage') {
-          this.emit({ type, usage: await pilotRequest('usage', token) });
+        if (type === 'pilotStatus') {
+          this.emit({ type, status: await pilotRequest('usage', token) });
         } else {
           await pilotRequest('feedback', { token, rating: input.rating });
           this.emit({ type });
@@ -274,9 +312,13 @@ export class Desktop {
         return;
       }
       case 'catalog':
-        this.emit({ type: 'catalog', lists, capacities });
+        await this.pilotCatalog();
         await this.discover();
         this.state();
+        if (this.saved.has(pilot)) {
+          const token=this.settings.base===pilot?this.key:await this.credential(pilot,'get');
+          await this.pilotCatalog(token);
+        }
         return;
       case 'settings':
         return this.configure(input);
@@ -440,10 +482,7 @@ export class Desktop {
       timer ??= setTimeout(flush, 32);
     };
     const onEvent = (e) => {
-      if (e.type === 'usage') {
-        this.emit({ type: 'usage', id, usage: usage(data) });
-        return;
-      }
+      if (e.type === 'usage') return;
       flush();
       if (e.type === 'toolStart') {
         const { name, args } = e;
@@ -514,7 +553,8 @@ export class Desktop {
         plan: plan || run.permission === 'read',
         reasoning: run.options,
         config,
-        budget: demo ? 0 : budget,
+        // Pilot limits are enforced by the gateway, which keeps receipts private.
+        budget: demo || data.base === pilot || data.base === personal ? 0 : budget,
         write,
         onEvent,
         approve,
@@ -536,6 +576,8 @@ export class Desktop {
     }
   }
   async close() {
+    this.linking?.abort();
+    await this.authorization;
     const tasks = [...this.runs.values()];
     for (const task of tasks) task.controller.abort();
     for (const command of this.commands.values()) command.abort();

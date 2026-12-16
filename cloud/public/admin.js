@@ -11,8 +11,9 @@ function table(selector,heads,rows,empty,actions){
 }
 function participants(){
  const q=$('#search').value.trim().toLowerCase();
- const list=state.users.filter(u=>(u.id+' '+u.state).includes(q));
- table('#users',['Account','State','Calls','Spent','Held','Limit','Errors','Last request','Actions'],list.map(u=>[u.id.slice(0,10),u.state,u.calls,usd(u.spent),usd(u.held),usd(u.limit),u.errors,date(u.last)]),'No matching participants.',i=>{
+ const emails=new Map(requests.map(r=>[r.account,r.email]));
+ const list=state.users.filter(u=>(u.id+' '+u.state+' '+(emails.get(u.id)||'')).includes(q));
+ table('#users',['Account','State','Calls','Spent','Held','Limit','Errors','Last request','Actions'],list.map(u=>[emails.get(u.id)||u.id.slice(0,10),u.state,u.calls,usd(u.spent),usd(u.held),usd(u.limit),u.errors,date(u.last)]),'No matching participants.',i=>{
   const u=list[i];return u.state==='revoked'?'':cmd('allowance',u.id,'Limit')+' '+cmd('reissue',u.id,'Replace')+' '+cmd('revoke',u.id,'Revoke')
  });
 }
@@ -22,12 +23,21 @@ function render(s){
  $('#state').textContent=s.paused?'Paused':s.end<Date.now()?'Ended':'Active';
  $('#pause').textContent=s.paused?(s.start?'Resume':'Start pilot'):'Pause immediately';
  $('#pause').className=s.paused?'primary':'negative';
- $('#pause').disabled=s.paused&&((s.end&&s.end<Date.now())||!s.provider||s.limit<=s.spent+s.held);
- $('#period').textContent=(s.testing?'Test ledger · ':'')+(s.start?'Ends '+date(s.end):'Awaiting activation')+' · '+(s.provider||'No provider configured')+' · Updated '+date(Date.now());
+ const ready=s.freeQuota?.limit>=1000;
+ $('#shared').checked=s.free.enabled;
+ $('#shared').disabled=!ready&&!s.free.enabled;
+ $('#freeStats').innerHTML=[['Pool attempts',s.free.used+' / 1,000'],['Shared',s.free.shared+' / 200'],['Finishing',s.free.finish+' / 100'],['Provider left',s.freeQuota?.remaining??'Unknown']].map(([label,v])=>'<article><small>'+label+'</small><div class="number">'+escapeText(v)+'</div></article>').join('');
+ $('#freeInfo').textContent=(s.free.enabled?'Enabled':'Disabled')+' · '+s.free.models.join(', ')+' · '+s.free.running+' running. Ten seats, 70 reserved starts each per UTC day. Provider quota includes usage outside this pilot.'+(ready?'':' A verified 1,000-request account is required.');
+ $('#pause').disabled=s.paused&&((s.end&&s.end<Date.now())||(!(s.free.enabled&&ready)&&(!s.provider||s.limit<=s.spent+s.held)));
+ $('#period').textContent=(s.testing?'Test ledger · ':'')+(s.start?'Ends '+date(s.end):'Awaiting activation')+' · '+(s.free.enabled&&s.limit===0?'Shared free pool':s.provider||'No provider configured')+' · Updated '+date(Date.now());
  $('#wave').value=s.seats;$('#budget').value=s.limit/1e6;
  $('#invite').disabled=s.paused||s.end<Date.now()||s.users.filter(u=>u.state!=='revoked').length>=s.seats;
  $('#limitInfo').textContent='Up to '+usd(Math.min(s.limit,s.seats*5000000))+' for this wave. Pausing blocks new requests. In-flight charges can still settle.';
- $('#stats').innerHTML=[['Activated',s.active+' / '+s.seats],['Spent',usd(s.spent)],['Reserved',usd(s.held)],['Remaining',usd(Math.max(0,s.limit-s.spent-s.held))]].map(([k,v])=>'<article><small>'+k+'</small><div class="number">'+escapeText(v)+'</div></article>').join('');
+ const seatsTaken=s.users.filter(u=>u.state!=='revoked').length;
+ const stats=s.free.enabled&&s.limit===0?
+  [['Activated',s.active+' / '+s.seats],['Open seats',Math.max(0,s.seats-seatsTaken)],['Free requests today',s.free.used+' / 1,000'],['Running now',s.free.running]]:
+  [['Activated',s.active+' / '+s.seats],['Spent',usd(s.spent)],['Reserved',usd(s.held)],['Remaining',usd(Math.max(0,s.limit-s.spent-s.held))]];
+ $('#stats').innerHTML=stats.map(([k,v])=>'<article><small>'+k+'</small><div class="number">'+escapeText(v)+'</div></article>').join('');
  table('#models',['Model','Provider','Calls','Input','Cached','Output','Mean time','Charges'],s.models.map(m=>[m.model,m.provider,m.calls,m.input.toLocaleString(),m.cached.toLocaleString(),m.output.toLocaleString(),(m.meanMs/1000).toFixed(1)+' s',usd(m.cost*1e6)]),'No calls yet.');
  $('#feedback').innerHTML=Object.entries(s.outcomes).filter(([k,v])=>v||['helpful','partial','missed'].includes(k)).map(([k,v])=>'<span class="pill">'+escapeText(k)+' · '+escapeText(v)+'</span>').join('');
  participants();
@@ -47,22 +57,23 @@ async function run(op='status',body={}){
  try{
  const result=await api(op,body);
  if(result.invites){
-  $('#codes').value=result.invites.map(row=>row.id.slice(0,10)+'  '+row.invite+'  '+location.origin).join('\n');
+  $('#codes').value=result.invites.map(row=>row.id.slice(0,10)+'  '+row.invite+'  '+location.origin+'/download.html').join('\n');
   $('#inviteBox').hidden=false;$('#inviteBox').scrollIntoView({block:'center'});
  }
  render(op==='status'?result:await api('status'));
+ await refreshInbox();
  clearTimeout(timer);timer=setTimeout(lock,15*60*1000);
  }catch(e){$('#notice').textContent=e.message}
  finally{working=false}
 }
 $('#unlock').onsubmit=e=>{e.preventDefault();credential=$('#secret').value.trim();$('#secret').value='';run()};
 function lock(){
- credential='';state=null;$('#codes').value='';$('#desk').hidden=true;location.reload();
+ $('#confirmSend').close();requests=[];$('#requestRows').replaceChildren();credential='';state=null;$('#codes').value='';$('#desk').hidden=true;location.reload();
 }
 $('#lock').onclick=lock;
 $('#refresh').onclick=()=>run();
-$('#limits').onsubmit=e=>{e.preventDefault();const limit=Math.round(+$('#budget').value*1e6);if(confirm('Set the cohort spending limit to '+usd(limit)+'?'))run('configure',{seats:+$('#wave').value,limit})};
-$('#pause').onclick=()=>{if(!state.paused)return run('pause');if(confirm('Enable paid model requests against '+usd(state.limit)+' of approved cohort budget?'))run('resume',{confirmed:true})};
+$('#limits').onsubmit=e=>{e.preventDefault();const limit=Math.round(+$('#budget').value*1e6);if(confirm('Set the cohort spending limit to '+usd(limit)+'?'))run('configure',{seats:+$('#wave').value,limit,freeEnabled:$('#shared').checked})};
+$('#pause').onclick=()=>{if(!state.paused)return run('pause');if(confirm(state.free.enabled&&state.limit===0?'Start the ten-person free-only pilot? Paid requests remain disabled.':'Enable paid model requests against '+usd(state.limit)+' of approved cohort budget?'))run('resume',{confirmed:true})};
 $('#invite').onclick=()=>{const count=Number(prompt('How many invitation codes?','1'));if(count>0)run('issue',{count})};
 $('#dismiss').onclick=()=>{$('#codes').value='';$('#inviteBox').hidden=true};
 $('#copy').onclick=()=>navigator.clipboard.writeText($('#codes').value).then(()=>$('#notice').textContent='Copied. Clear your clipboard after sharing privately.');

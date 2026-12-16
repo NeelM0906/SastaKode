@@ -58,7 +58,7 @@ test('100 seats, single use, expiry, tenant isolation, feedback and revoke',asyn
  const views=await Promise.all(users.map(u=>call('usage',u.token)));
  for(const [i,u] of views.entries()){
   assert.equal(u.id,users[i].id);
-  assert.deepEqual(Object.keys(u).sort(),['code','end','held','id','limit','paused','spent']);
+  assert.deepEqual(Object.keys(u).sort(),['code','end','id','paused']);
  }
  assert.equal((await call('admin/status',users[0].token,{})).code,401);
  assert.equal((await call('feedback',users[0].token,{rating:'helpful'})).code,200);
@@ -83,8 +83,11 @@ test('atomic race permits only one upstream call, then debits once and honors pa
  assert.equal(calls,1);
  const winner=results.findIndex(r=>r.status===200);
  assert(winner>=0);
- for await(const e of events(results[winner]))assert(!e.error);
- assert.equal((await call('usage',tokens[winner])).spent,120);
+ const received=[];
+ for await(const e of events(results[winner]))received.push(e);
+ assert.deepEqual(received,[{choices:[{delta:{content:'ok'},finish_reason:'stop'}]}]);
+ assert.equal((await admin('status')).spent,120);
+ assert.equal((await call('usage',tokens[winner])).spent,undefined);
  assert.equal(read().pending.length,0);
  assert.equal((await call('chat/completions',tokens[0],chat)).code,402);
  assert(!JSON.stringify(read()).includes('PRIVATE SOURCE'));
@@ -109,7 +112,7 @@ test('disconnect keeps hold, authenticated receipt recovery settles once',async 
  read().pending[0].started-=301000;
  assert.equal((await admin('reconcile')).resolved,1);
  assert.equal((await admin('reconcile')).resolved,0);
- assert.equal((await call('usage',token)).spent,1000);
+ assert.equal((await admin('status')).spent,1000);
 });
 
 test('release requires an active participant or invitation, even after first activation',async t=>{

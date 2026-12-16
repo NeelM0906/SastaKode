@@ -160,7 +160,7 @@ test('interrupted call blocks another budgeted request', async () => {
     },
   };
   await assert.rejects(runTurn(state, 'test', options), /Connection closed/);
-  await assert.rejects(runTurn(state, 'retry', options), /Budget stop/);
+  await assert.rejects(runTurn(state, 'retry', options), /Session limit reached/);
 });
 test('read-only mode rejects a model attempting an edit even if it invents a tool', async (t) => {
   const { root, call } = await project(t);

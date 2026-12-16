@@ -1,0 +1,76 @@
+[
+  {
+    "agent": "opencode",
+    "tools": [
+      "bash",
+      "edit",
+      "glob",
+      "grep",
+      "read",
+      "todowrite",
+      "write"
+    ],
+    "requestFields": [
+      "model",
+      "max_tokens",
+      "messages",
+      "tools",
+      "tool_choice",
+      "stream",
+      "stream_options"
+    ],
+    "toolResultReceived": true,
+    "assistantKeys": [
+      "role",
+      "content",
+      "reasoning_content",
+      "tool_calls"
+    ],
+    "returnedState": [
+      "reasoning_content"
+    ],
+    "calls": 2,
+    "exit": 0,
+    "operations": [
+      "read"
+    ],
+    "errors": 0
+  },
+  {
+    "agent": "sastakode",
+    "tools": [
+      "list",
+      "read",
+      "search",
+      "edit",
+      "create",
+      "batch_edit"
+    ],
+    "requestFields": [
+      "model",
+      "messages",
+      "tools",
+      "max_tokens",
+      "stream",
+      "stream_options"
+    ],
+    "toolResultReceived": true,
+    "assistantKeys": [
+      "role",
+      "content",
+      "reasoning_content",
+      "reasoning_details",
+      "tool_calls"
+    ],
+    "returnedState": [
+      "reasoning_content",
+      "reasoning_details"
+    ],
+    "calls": 2,
+    "exit": 0,
+    "operations": [
+      "read"
+    ],
+    "errors": 0
+  }
+]

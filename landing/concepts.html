@@ -1,0 +1,84 @@
+<div id="sk-preview">
+  <div class="viz-carousel" aria-label="Sastakode early access designs">
+    <section data-variant="Lookout" aria-label="Lookout">
+      <div class="sk-page sk-lookout">
+        <canvas class="sk-hills" aria-hidden="true"></canvas>
+        <canvas class="sk-hills sk-stars" aria-hidden="true"></canvas>
+        <svg class="sk-flock" aria-hidden="true" viewBox="0 0 110 55" fill="currentColor">
+          <path d="M9 29 Q16 28 20 33 Q25 26 33 27 Q24 30 20 37 Q16 32 9 29"/>
+          <path d="M47 13 Q52 12 55 16 Q59 10 65 11 Q59 13 55 19 Q52 15 47 13"/>
+          <path d="M64 39 Q69 37 74 41 Q77 36 83 36 Q78 38 74 44 Q70 40 64 39"/>
+          <path d="M90 24 Q94 23 97 26 Q100 21 105 21 Q100 23 97 28 Q94 25 90 24"/>
+        </svg>
+        <header class="sk-head"></header>
+        <main class="sk-center">
+          <h1>Your coding agent<br><em>on your terms.</em></h1>
+          <p>Pick a model, plan a fix, and review<br class="sk-break"> each change before it lands on your Mac.</p>
+          <div class="sk-sign" data-note="Free pilot · Apple silicon · macOS 13.5+"></div>
+        </main>
+      </div>
+    </section>
+    <section data-variant="Receipt" aria-label="Receipt" hidden>
+      <div class="sk-page sk-receipt">
+        <header class="sk-head"></header>
+        <main class="sk-pair">
+          <div class="sk-intro">
+            <div class="sk-kicker"><i></i> EARLY ACCESS FOR MAC</div>
+            <h1>Review<br> the <em>fix.</em></h1>
+            <p>Sastakode is an AI coding agent for Mac. Review the diff and approve the tests before they run.</p>
+            <div class="sk-sign" data-note="Free pilot · Apple silicon · macOS 13.5+"></div>
+          </div>
+          <div class="sk-desk">
+            <div class="sk-paper">
+              <div class="sk-print"><span class="sk-logo"></span>Sastakode</div>
+              <div class="sk-bill-title">SAMPLE SESSION</div>
+              <div class="sk-line"><b>Fix the cart total</b><span>№ 0042</span></div>
+              <div class="sk-line"><span>Model</span><span>DeepSeek Flash</span></div>
+              <div class="sk-slip"></div>
+              <div class="sk-barcode" aria-hidden="true"></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+    <section data-variant="Terminal" aria-label="Terminal" hidden>
+      <div class="sk-page sk-terminal">
+        <header class="sk-head"></header>
+        <main class="sk-shell">
+          <button type="button" class="sk-type" aria-label="Replay sastakode_ animation" data-name="Sastakode"></button>
+          <h1>Curated models, Generous usage</h1>
+          <div class="sk-sign"></div>
+        </main>
+        <div class="sk-bottom"><span><i></i> Private pilot</span></div>
+      </div>
+    </section>
+  </div>
+  <template id="sk-head-tpl">
+    <div class="sk-word"><span class="sk-logo"></span>Sastakode</div>
+    <nav aria-label="Early access">
+      <button class="sk-info" type="button">How it works</button>
+      <a href="https://sastakode-pilot.vercel.app/" target="_blank" rel="noopener noreferrer">Have an invite?
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg>
+      </a>
+    </nav>
+  </template>
+  <template id="sk-sign-tpl">
+    <form>
+      <input type="email" aria-label="Email address" placeholder="Your email" autocomplete="email" required>
+      <button type="submit">Request access <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></button>
+    </form>
+    <div class="sk-note" role="status"></div>
+  </template>
+  <template id="sk-about-tpl">
+    <h2>How it works</h2>
+    <div class="sk-details">
+      <h3>Start with a project</h3>
+      <p>Open a trusted project. Choose a model and ask it to trace a bug or plan a change. Plan mode is read-only.</p>
+      <h3>Review the work</h3>
+      <p>Switch to Build to make edits. By default, you see the diff before files change and approve commands before they run.</p>
+      <h3>Join the pilot</h3>
+      <p>Invites include a limited model allowance with no recurring charges.</p>
+      <details><summary>What data is shared?</summary><p>Chat history stays on your device. The pilot sends prompts, relevant code and tool output through the gateway to the model provider. Use projects you have permission to share.</p></details>
+    </div>
+  </template>
+</div>

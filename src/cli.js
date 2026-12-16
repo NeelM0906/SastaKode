@@ -4,16 +4,15 @@ import { realpath } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout, stderr } from 'node:process';
 import { modelsAt, connection, vercel, router } from './provider.js';
-import { session, runTurn, meter } from './agent.js';
+import { session, runTurn } from './agent.js';
 import { clean } from './tools.js';
 
 const tty = Boolean(stdin.isTTY && stderr.isTTY);
 const log = (s) => stderr.write(clean(s) + '\n');
-const help = `sastakode [--model flash|qwen4|qwen38|inkling|ID] [--plan] [--budget USD] [task]
+const help = `sastakode [--model flash|qwen4|qwen38|inkling|ID] [--plan] [task]
   --provider    vercel (AI_GATEWAY_API_KEY) or openrouter (OPENROUTER_API_KEY)
   No task       Interactive session in this directory
   --plan        Read-only, no commands or edits (automatic without a TTY)
-  --budget      Stop before the next call once reported session spend reaches USD
   demo          Scripted offline repair inside a new temporary project
   models        Show model IDs
   gateway       Local key management and metered Chat Completions API
@@ -104,18 +103,18 @@ async function main() {
       generate: demoKit?.scripted,
     };
     if (cmd) return await runTurn(state, positionals.join(' '), opts);
-    log('/usage   /clear   /plan   /build   /model NAME   /quit');
+    log('/clear   /plan   /build   /model NAME   /quit');
     while (!controller.signal.aborted) {
       const prompt = (await ask(opts.plan ? 'plan › ' : '› ')).trim();
       if (!prompt) continue;
       if (prompt === '/quit' || prompt === '/exit') break;
       if (prompt === '/usage') {
-        log(meter(state));
+        log('Session usage details are unavailable.');
         continue;
       }
       if (prompt === '/clear') {
         state.turns = [];
-        log('Context cleared. Usage retained.');
+        log('Context cleared.');
         continue;
       }
       if (prompt === '/plan' || prompt === '/build') {
@@ -139,10 +138,8 @@ async function main() {
       } catch (e) {
         if (!controller.signal.aborted) log(e.message);
       }
-      log(meter(state));
     }
   } finally {
-    if (cmd) log(meter(state));
     rl?.close();
   }
 }

@@ -1,0 +1,59 @@
+--- a/agent.js
++++ b/agent.js
+@@ -1,7 +1,7 @@
+ import { flintWorkflow } from './flint.js';
+ import { modelProfile } from './profiles.js';
+ import { capacities } from './choices.js';
+-import { complete, OutputLimitError, outputLimit } from './provider.js';
++import { complete, OutputLimitError, router } from './provider.js';
+ import { tools, execute, resolve, readText } from './tools.js';
+ import { environment, workflow } from './workflow.js';
+ import { randomUUID } from 'node:crypto';
+@@ -202,7 +202,7 @@
+         model,
+         messages,
+         ...(step < maxSteps ? { tools: offered } : {}),
+-        max_tokens: outputLimit(config?.base, model),
++        max_tokens: config?.base === router ? 32000 : 8192,
+         ...opts.reasoning,
+       },
+       signal,
+--- a/provider.js
++++ b/provider.js
+@@ -1,4 +1,4 @@
+-import { personal, freePolicy, freeModels } from './free.js';
++import { personal, freePolicy } from './free.js';
+ import { createParser } from 'eventsource-parser';
+ 
+ export const models = {
+@@ -8,13 +8,6 @@
+   inkling: 'thinkingmachines/inkling-2-mini',
+ };
+ export const router = 'https://openrouter.ai/api/v1';
+-
+-// Keep the conservative fallback for unverified endpoints and smaller models.
+-export function outputLimit(base, model) {
+-  if (base === router && model === models.flash) return 32000;
+-  if ((base === router || base === personal) && model === freeModels.flint) return 32000;
+-  return 8192;
+-}
+ 
+ export const vercel = 'https://ai-gateway.vercel.sh/coding-agent/v1';
+ export const vercelModels = {
+@@ -75,7 +68,7 @@
+     if (!Array.isArray(messages) || messages.some(m=>m.content!==null&&m.content!==undefined&&typeof m.content!=='string') ||
+         (tools && (!Array.isArray(tools)||tools.some(t=>t.type!=='function'))))
+       throw Error('Only text and local tools are supported on Free.');
+-    payload={model,messages,tools,max_tokens:Math.min(outputLimit(base, model),max_tokens||8192),stream:true,
++    payload={model,messages,tools,max_tokens:Math.min(8192,max_tokens||8192),stream:true,
+       stream_options:{include_usage:true},provider:freePolicy(model)};
+     base=router;
+   }
+@@ -213,6 +206,7 @@
+   if (calls.size) {
+     message.tool_calls = [...calls.values()];
+     if (
++      calls.size > 24 ||
+       message.tool_calls.some((c) => typeof c.id !== 'string' || !c.id || !c.function.name) ||
+       new Set(message.tool_calls.map((c) => c.id)).size !== calls.size
+     )
